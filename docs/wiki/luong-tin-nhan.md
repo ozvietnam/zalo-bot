@@ -1,6 +1,6 @@
 # Luồng tin nhắn
 
-> Cập nhật: 2026-11-14 · commit: 401d34a
+> Cập nhật: 2026-12-03 · commit: 3d2f19c
 
 Một tin khách đi qua những hàm nào, từ lúc vào tới lúc gửi đi.
 
@@ -88,6 +88,22 @@ tránh xoá nhầm webhook production (`channels/zalo-bot.js:54`, `channels/zalo
 - **Quét tin hoãn / tin lỗi**: `core/gate.js:176` lấy tin đến hạn rồi chạy lại quyết định (`core/gate.js:156`).
 - **Khởi động lại**: `core/gate.js:198` chuyển tin dở dang sang trạng thái để quét gửi tiếp; `server.js:77` gọi hàm này
   lúc khởi động.
+
+## Bộ gom tin rời (`core/debounce.js`)
+
+Mô-đun tiền xử lý đầu vào theo từng `convId` trước khi đưa vào `core/engine.js:112` (hiện đứng độc lập ở T1201, chưa làm đổi đường chạy mặc định):
+
+- **Cửa sổ trượt 3,5 giây & trần gom:** `createDebouncer` (`core/debounce.js:90-143`) mặc định đợi `windowMs = 3500` ms kể từ tin mới nhất, gom tối đa `maxBatch = 8` tin (`core/debounce.js:90-96`); chạm trần là xả ngay (`core/debounce.js:131`).
+- **Xả tức thì `0 ms`:** `isImmediateUpdate` (`core/debounce.js:8-18`) nhận diện tin nhân viên gõ tay `isEcho === true` (`core/debounce.js:10`), lệnh bắt đầu bằng `/` (`core/debounce.js:13`) và phím tắt một chữ số `0`–`9` trần không có ảnh (`core/debounce.js:17`). Khi gặp tin tức thì hoặc `windowMs <= 0`, `push` xả tồn đọng của `convId` đó trước rồi gọi `onFlush(update)` ngay (`core/debounce.js:114-118`).
+- **Gộp văn bản & ảnh không trùng:** `mergeUpdates` (`core/debounce.js:21-87`) nối các đoạn `text` và `caption` khác rỗng bằng `'\n'` (`core/debounce.js:75-79`), giữ `photoUrl` đầu tiên cùng mảng `photoUrls` loại trùng theo thứ tự khách gửi (`core/debounce.js:45-62`), và lưu `mergedKeys` để tầng gọi đánh dấu xong toàn bộ các dòng `inbox` (`core/debounce.js:64`). Mô-đun không gửi tin trực tiếp (Điều I) và không log mã phòng đầy đủ (Điều IX).
+
+## Kênh hộp chat Website (`channels/web-chat.js`)
+
+Adapter WebChat cho khách vãng lai tuân thủ `specs/001-nen-tang-chung/contracts/channel.md:6-17` với `name: 'web-chat'`, `maxText: 4000`, `capabilities: { detectsHumanReplies: true }` (`channels/web-chat.js:6`, `channels/web-chat.js:88-92`):
+
+- **Xác thực & cô lập phiên khách vãng lai:** `verifyWebhook` kiểm header `x-webchat-secret` bằng `safeEqual` thời gian hằng (`channels/web-chat.js:10-15`, `channels/web-chat.js:94-98`). `parse` bắt buộc `visitorId` hợp lệ (`channels/web-chat.js:7`, `channels/web-chat.js:37`), chuẩn hóa `chatId = 'web:' + visitorId`, `userId = 'visitor:' + visitorId` và `chatType: 'PRIVATE'` (`channels/web-chat.js:46-48`, `channels/web-chat.js:68`) để `convIdOf` (`core/conv.js:10-23`) tách biệt hoàn toàn giữa các khách vãng lai.
+- **Nhận diện nhân viên từ Bàn Lễ Tân:** Khi `role === 'staff'`, `parse` gắn `isEcho: true`, `event: 'message.echo'` và `userId` của nhân viên (`channels/web-chat.js:39`, `channels/web-chat.js:48`, `channels/web-chat.js:58`) khớp chuẩn `core/human-detector.js:36-81` để lõi tự chuyển phòng sang `'human'` và im hoàn toàn.
+- **Bộ đệm tin ra SSE/poll:** `sendText` cân bằng và gỡ thẻ định dạng qua `plain(balanceTags(...))` (`packs/hs/style.js:101`, `packs/hs/style.js:120`), đẩy vào hàng đệm giới hạn `maxBufferPerChat` theo `chatId` để giao diện Web đọc qua `drainMessages(chatId, afterSeq)` (`channels/web-chat.js:100-119`), không gọi mạng ngoài khi không truyền `onDeliver`.
 
 Đặc điểm lớn nhất của đường này: mọi tin ra đều đi qua `core/gate.js:79` (một cửa gửi), và có bản ghi audit
 cho từng lượt (`core/engine.js:100`, `core/engine.js:115`, `core/engine.js:130`).

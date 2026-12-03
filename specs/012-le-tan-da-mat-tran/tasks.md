@@ -1,0 +1,165 @@
+---
+description: "Danh sách việc spec 012: 8 việc T1201–T1208 chia 3 giai đoạn cho Tổng đài Lễ tân Đa mặt trận"
+---
+
+# Tasks: Tổng đài Lễ tân Đa mặt trận (012)
+
+> **Quy trình:** Theo `test-driven-development` (test đỏ → chạy thấy đỏ → code tối thiểu → chạy thấy xanh → verify bằng 4 cổng máy). Từng việc độc lập, không chạm tệp ngoài phạm vi, 0 dependency ngoài.
+
+**Spec:** `specs/012-le-tan-da-mat-tran/spec.md` · **Plan:** `specs/012-le-tan-da-mat-tran/plan.md`
+
+---
+
+## Global Constraints
+
+- Không thêm runtime dependency vào `package.json` (Điều VI).
+- Mỗi tệp mã nguồn mới dưới 300 dòng (`core/debounce.js` < 150 dòng, `channels/web-chat.js` < 200 dòng).
+- Mọi tin nhắn gửi ra khách đi qua duy nhất `core/gate.js` (Điều I, `test/core/one-gate.test.mjs:200`).
+- Phòng ở trạng thái `human` thì bot im hoàn toàn (Điều II).
+- Gói cố định / khóa học / nạp điểm dùng thẻ xác nhận + `VietQR` có `moneyCheck: true`; lô XNK lớn tạo Đơn nháp trên `erp-xnk`.
+- Tuyệt đối không ghi IP nội bộ, khóa bí mật hay SĐT thật vào repo công khai (Điều IX).
+
+---
+
+## Traceability Matrix
+
+| Hạng mục | Nội dung chính | Giai đoạn | Trạng thái |
+|---|---|---|---|
+| **T1201** | Bộ gom tin rời rạc 3–5 giây (`core/debounce.js`) | Giai đoạn 1 | `[x]` Hoàn tất |
+| **T1202** | Kênh hộp chat Website cho khách vãng lai (`channels/web-chat.js`) | Giai đoạn 1 | `[x]` Hoàn tất |
+| **T1203** | Khâu nối hồ sơ đa kênh theo SĐT & tóm tắt ký ức Tầng 2 | Giai đoạn 1 | `[ ]` Kế tiếp |
+| **T1204** | Gói CSKH 4 nấc nối cước `oz-freight-api` + `content-factory` + VietQR / Đơn nháp | Giai đoạn 2 | `[ ]` Chờ |
+| **T1205** | Lưu ảnh bền vững vào MinIO nội bộ + phân loại 4 loại ảnh | Giai đoạn 2 | `[ ]` Chờ |
+| **T1206** | Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ | Giai đoạn 3 | `[ ]` Chờ |
+| **T1207** | Dịch vụ cầu nối tách rời Nick Zalo/FB chính chủ (trễ 3–8s, chủ gõ tay im 100%) | Giai đoạn 3 | `[ ]` Chờ |
+| **T1208** | Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" trên `erp-xnk` (song song phiếu Zalo) | Giai đoạn 3 | `[ ]` Chờ |
+
+---
+
+## Giai đoạn 1 — Nền tảng gom tin, Kênh Web & Hồ sơ liên kênh
+
+### T1201 [x] Bộ gom tin rời rạc 3–5 giây (`core/debounce.js`)
+
+Gom các tin nhắn rời rạc của cùng `convId` theo cửa sổ trượt mặc định `3500 ms` (tối đa `8` tin) trước khi đưa vào `engine.process`. Xả tức thì (`0 ms`) cho lệnh nhân viên `/`, phím tắt 1 chữ số `0`–`9` trần không ảnh, và sự kiện `isEcho === true`.
+
+**Files:** Create `core/debounce.js` · Create `test/core/debounce.test.mjs`
+
+**Interfaces:**
+```js
+export function isImmediateUpdate(update) -> boolean
+export function mergeUpdates(updates) -> MergedUpdate | null
+export function createDebouncer({ windowMs = 3500, maxBatch = 8, setTimer, clearTimer } = {}) -> {
+  push(convId, update, onFlush),
+  flushAll(),
+  pendingCount() -> number
+}
+```
+
+- [x] **Step 1 (Red):** Viết ≥ 10 ca test trong `test/core/debounce.test.mjs`, chạy thấy FAIL vì chưa có `core/debounce.js`.
+- [x] **Step 2 (Green):** Hiện thực `core/debounce.js` (< 150 dòng, 0 dependency, không gọi gửi tin, không log mã phòng).
+- [x] **Step 3 (Verify):** `node --test test/core/debounce.test.mjs` xanh 100%.
+
+---
+
+### T1202 [x] Kênh hộp chat Website cho khách vãng lai (`channels/web-chat.js`)
+
+Hiện thực adapter kênh hộp chat Website tuân thủ `specs/001-nen-tang-chung/contracts/channel.md` (`name: 'web-chat'`, `maxText: 4000`, `capabilities: { detectsHumanReplies: true }`), xác thực `x-webchat-secret` bằng `safeEqual`, cô lập phiên khách vãng lai theo `visitorId`, hỗ trợ tin nhân viên Bàn Lễ Tân (`role: 'staff'` → `isEcho: true`) tương thích `core/human-detector.js`, và đệm tin ra phục vụ SSE/poll `drainMessages(chatId, afterSeq)`.
+
+**Files:** Create `channels/web-chat.js` · Create `test/core/web-chat.test.mjs`
+
+**Interfaces:**
+```js
+export const WEB_CHAT_MAX_TEXT = 4000;
+export function parse(raw) -> Update | null
+export function createChannel({ secret = '', maxBufferPerChat = 50, onDeliver = null } = {}) -> {
+  name: 'web-chat',
+  maxText: 4000,
+  parse(raw),
+  verifyWebhook(req) -> boolean,
+  sendText(chatId, text) -> Promise<void>,
+  drainMessages(chatId, afterSeq) -> Array<{ seq, chatId, text, at }>,
+  typing(chatId) -> Promise<void>,
+  getMe() -> Promise<{ id, name }>,
+  capabilities: { detectsHumanReplies: true }
+}
+```
+
+- [x] **Step 1 (Red):** Viết ≥ 10 ca test trong `test/core/web-chat.test.mjs` (gồm cô lập phiên A/B và tương thích `core/human-detector.js` + `core/engine.js`), chạy thấy FAIL.
+- [x] **Step 2 (Green):** Hiện thực `channels/web-chat.js` (< 200 dòng, 0 gọi `.sendText(`, 0 gọi mạng ngoài khi thiếu `onDeliver`).
+- [x] **Step 3 (Verify):** `node --test test/core/web-chat.test.mjs test/core/one-gate.test.mjs` xanh 100%.
+
+---
+
+### T1203 [ ] Khâu nối hồ sơ đa kênh theo SĐT & tóm tắt ký ức Tầng 2
+
+Khi khách trên WebChat, Messenger, Zalo OA hoặc Zalo Bot để lại số điện thoại hợp lệ, hệ thống khâu nối `convId` đa mặt trận vào chung một hồ sơ khách chuẩn và cập nhật bản tóm tắt ký ức Tầng 2 (nhu cầu hàng hóa, tuyến đi, nấc phễu, ghi chú kinh doanh) để nhân viên mở Bàn Lễ Tân hoặc bot ở kênh mới không hỏi lại từ đầu.
+
+**Files (dự kiến):** Create `core/identity-stitch.js` · Create `core/memory-summary.js` · Create `test/core/identity-stitch.test.mjs`
+
+- [ ] **Step 1:** Viết test đỏ kiểm tra khâu nối hai `convId` khác kênh cùng SĐT và giữ ranh giới che SĐT ở log (Điều IX).
+- [ ] **Step 2:** Hiện thực bảng ánh xạ & API tóm tắt ký ức Tầng 2 (< 300 dòng/tệp).
+- [ ] **Step 3:** Chạy `npm test` & `npm run eval` xanh 100%.
+
+---
+
+## Giai đoạn 2 — Nghiệp vụ CSKH 4 nấc & Kho ảnh bền vững
+
+### T1204 [ ] Gói CSKH 4 nấc nối cước `oz-freight-api` + `content-factory` & ranh giới thu tiền
+
+Hoàn thiện gói `packs/cskh/` theo `specs/003-cskh-bon-nac/spec.md` kết nối đầu ra cước tạm tính từ `oz-freight-api`, tri thức hướng dẫn từ `content-factory`, bật `moneyCheck: true` cho mọi con số cước/phí/học phí. Tách rõ: gói cố định / khóa học / nạp điểm tra cứu trả thẻ xác nhận + mã `VietQR` thu tự động; lô hàng XNK ủy thác hoặc vận chuyển lớn sinh **Đơn nháp trên `erp-xnk`** để nhân sự gọi chốt.
+
+**Files (dự kiến):** Create `packs/cskh/index.js` · Create `packs/cskh/freight-client.js` · Create `packs/cskh/order-handoff.js` · Create `packs/cskh/test/cskh.test.mjs`
+
+- [ ] **Step 1:** Viết test đỏ kiểm tra 4 nấc, `moneyCheck: true`, thẻ `VietQR` gói cố định và tạo Đơn nháp `erp-xnk` cho lô lớn.
+- [ ] **Step 2:** Hiện thực gói + bộ kịch bản eval ≥ 30 hội thoại thật.
+- [ ] **Step 3:** Chạy `npm test`, `npm run eval` và `node scripts/qa-that.mjs --mock` xanh.
+
+---
+
+### T1205 [ ] Lưu ảnh bền vững vào MinIO nội bộ & phân loại 4 loại ảnh
+
+Tải và lưu bền vững ảnh do khách gửi trên các kênh (tránh link CDN Zalo/Meta hết hạn) vào **MinIO nội bộ**, đồng thời phân loại vào 4 nhóm nghiệp vụ: **(1) Hàng hóa**, **(2) Sàn TQ (1688/Taobao)**, **(3) Bill UNC / Chứng từ chuyển khoản**, **(4) Khiếu nại**.
+
+**Files (dự kiến):** Create `core/media-minio.js` · Create `test/core/media-minio.test.mjs`
+
+- [ ] **Step 1:** Viết test đỏ mô phỏng lưu trữ MinIO (mock HTTP/S3 signature v4 bằng `node:crypto`), không lộ thông tin máy chủ nội bộ.
+- [ ] **Step 2:** Hiện thực lưu ảnh bất đồng bộ kèm phân loại 4 loại ảnh gắn vào hồ sơ & phiếu.
+- [ ] **Step 3:** Chạy test xanh 100%, không thêm dependency ngoài.
+
+---
+
+## Giai đoạn 3 — Đa tài khoản, Cầu nối Nick chính chủ & Bàn Lễ Tân ERP
+
+### T1206 [ ] Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ
+
+Quản lý nhiều Fanpage Messenger, nhiều Zalo OA và các điểm WebChat trong cùng một tổng đài qua bảng `channel_accounts`: mã hóa token/secret bằng `AES-256-GCM` (`node:crypto`), cấu hình nhân xưng riêng từng mặt trận/tài khoản, và danh sách loại trừ riêng tư (người thân/nội bộ bot tuyệt đối không trả lời).
+
+**Files (dự kiến):** Create `core/channel-accounts.js` · Create `test/core/channel-accounts.test.mjs`
+
+- [ ] **Step 1:** Viết test đỏ cho mã hóa/giải mã AES-256-GCM, chọn nhân xưng theo tài khoản và chặn theo danh sách loại trừ.
+- [ ] **Step 2:** Hiện thực kho cấu hình `channel_accounts` trong SQLite (< 250 dòng).
+- [ ] **Step 3:** Chạy test xanh và kiểm rà Điều IX (không lộ khóa giải mã).
+
+---
+
+### T1207 [ ] Dịch vụ cầu nối tách rời cho Nick Zalo/Facebook chính chủ
+
+Xây dịch vụ cầu nối chạy tách tiến trình với lõi `zalo-bot` để phục vụ Nick Zalo và Nick Facebook chính chủ được phân công riêng: áp dụng độ trễ mô phỏng gõ tự nhiên `3`–`8` giây, phát hiện chủ nick gõ tay trực tiếp là bot im 100% (Điều II), và đẩy mọi tin nhắn qua cùng `core/debounce.js` và `core/gate.js`.
+
+**Files (dự kiến):** Create `services/personal-bridge/` · Create `test/core/personal-bridge-contract.test.mjs`
+
+- [ ] **Step 1:** Viết test hợp đồng cầu nối: kiểm độ trễ 3–8 giây, khóa im 100% khi chủ nick gõ tay và danh sách loại trừ riêng tư.
+- [ ] **Step 2:** Hiện thực cầu nối tách rời giao tiếp qua HTTP/webhook chuẩn với lõi.
+- [ ] **Step 3:** Xác nhận `npm test` lõi vẫn 0 dependency ngoài.
+
+---
+
+### T1208 [ ] Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" ngay trong `erp-xnk`
+
+Cung cấp bộ API đồng bộ hai chiều giữa lõi `zalo-bot` và phân hệ **"Bàn Lễ Tân Đa Kênh"** bên trong `erp-xnk` (hàng chờ hội thoại đa mặt trận, gõ trả lời trực tiếp phát sự kiện `isEcho: true`, nhận/trả phòng `/nhan`, `/tra-bot`, xem hồ sơ khâu nối SĐT và Đơn nháp), đồng thời giữ song song báo phiếu nhóm Zalo nhân viên (`STAFF_CHAT_ID`).
+
+**Files (dự kiến):** Create `core/erp-reception.js` · Create `test/core/erp-reception.test.mjs`
+
+- [ ] **Step 1:** Viết test đỏ xác thực API Bàn Lễ Tân, đồng bộ song song với phiếu nhóm Zalo và trạng thái `human`.
+- [ ] **Step 2:** Hiện thực đầu nối API bảo mật qua token nội bộ + `safeEqual`.
+- [ ] **Step 3:** Chạy toàn bộ 4 cổng kiểm tra máy xanh 100%.
