@@ -165,14 +165,29 @@ function handleTier4(turn, route, vietQrConfig) {
   return out([`Dạ ${KHOA_HOC_1_1.ten} (${KHOA_HOC_1_1.hinhThuc}) gồm 5 học phần:`, ...KHOA_HOC_1_1.hocPhan, `Học phí niêm yết: ${formatVnd(KHOA_HOC_1_1.hocPhi)}. ${KHOA_HOC_1_1.camKet}`].join('\n'), labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi] });
 }
 
-export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {} } = {}) {
+export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {}, brainDecisions = null } = {}) {
   const isEnabled = (ctx) => ctx?.cskhEnabled !== false && (Boolean(enabled) || /^(1|true|yes)$/i.test(process.env.ENABLE_CSKH_PACK || '') || Boolean(ctx?.cskhEnabled));
   return {
     id: 'cskh', ten: 'CSKH bốn nấc', version: '1.0.0', audience: 'public', moneyCheck: true, requiresTools: [], priority: 20,
-    match(turn, ctx) { return isEnabled(ctx) && Boolean(routeCskh(turn, ctx)); },
+    match(turn, ctx) {
+      if (!isEnabled(ctx)) return false;
+      const bd = brainDecisions?.get?.(turn?.turnId);
+      if (bd) return bd.intent !== 'hs_lookup';
+      return Boolean(routeCskh(turn, ctx));
+    },
     async handle(turn, ctx) {
+      const bd = brainDecisions?.get?.(turn?.turnId) ?? null;
+      if (bd) brainDecisions.delete(turn.turnId);
+      if (bd?.intent === 'handoff_staff') {
+        return out(bd.reply || `Dạ em kết nối chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${HOTLINE}).`, ['le-tan-oz'], {
+          evidence: bd.evidence || [], handoff: { reason: 'le-tan-chuyen-nhan-vien' },
+        });
+      }
+      if (bd?.intent === 'chat_le_tan' && bd.reply) {
+        return out(bd.reply, ['le-tan-oz'], { evidence: bd.evidence || [] });
+      }
       const route = routeCskh(turn, ctx);
-      if (!route) return out('', []);
+      if (!route) return bd?.reply ? out(bd.reply, ['le-tan-oz'], { evidence: bd.evidence || [] }) : out('', []);
       if (route.intent === 'prohibited') return out('Dạ mặt hàng này thuộc danh mục cấm nhập khẩu theo quy định pháp luật Việt Nam nên OZ xin phép từ chối cung cấp dịch vụ vận chuyển và tìm nguồn ạ.', []);
       if (route.intent === 'web-greeting') {
         return out([

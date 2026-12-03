@@ -1,0 +1,219 @@
+// Test đỏ-trước cho Não Lễ Tân Đa Mặt Trận (T1210, Spec 012).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fakeMcp } from '../helpers/fakes.mjs';
+
+const ROOT = resolve(import.meta.dirname, '..', '..');
+
+async function startDemo(t, opts = {}) {
+  const { createWebchatDemoApp } = await import('../../services/webchat-demo/server.js');
+  const mediaDir = mkdtempSync(join(tmpdir(), 'oz-t1210-'));
+  const mcp = opts.mcp ?? fakeMcp({
+    phan_loai_hs: async (args) => ({
+      ok: true, maLuot: 'T1210-HS', verdict: 'NEEDS_FACTS', maHs: '960910',
+      tenHang: args.tenHang || 'Bút chì',
+      suggestions: [{ hs: '960910', score: 55, nameVi: 'Bút chì', note: 'Thiếu chất liệu thân và ruột' }],
+      questions: ['Hàng có phải là "Bút chì đen" không?'],
+    }),
+    tra_thue: async (args) => ({ ok: true, maHs: args.maHs || '96091000', mfn: '25%', acfta: '0%', vat: '8%' }),
+    chinh_sach_nhap_khau: async () => ({ ok: true, items: [] }),
+  });
+  const app = await createWebchatDemoApp({
+    dbPath: ':memory:', mediaDir, debounceMs: 20, adminToken: 't1210-tok',
+    quietHours: false, geminiKey: opts.geminiKey ?? '', brainFetch: opts.brainFetch, mcp,
+    log: { info() {}, warn() {}, error() {}, log() {} },
+  });
+  await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
+  t.after(async () => { await app.close(); rmSync(mediaDir, { recursive: true, force: true }); });
+  return { app, mcp, base: `http://127.0.0.1:${app.server.address().port}` };
+}
+
+async function waitFor(fn, timeoutMs = 2500) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const v = await fn();
+    if (v) return v;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error('waitFor timed out');
+}
+
+async function sendWeb(base, visitorId, text) {
+  return fetch(`${base}/api/webchat/messages`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ visitorId, text }),
+  }).then((r) => r.json());
+}
+
+test('T1210: formatWebchatText gỡ sạch thẻ {b}/{orange} và rút gọn khối NEEDS_FACTS dài', async () => {
+  const { formatWebchatText } = await import('../../core/receptionist-brain.js');
+  const verbose = [
+    '{b}🔎 Phân loại: "but chi"{/b}',
+    '{b}Mã có thể (chưa chốt, cần thêm thông tin):{/b}',
+    '1. {b}9609.10{/b} (55%)',
+    '   Hồ sơ thiếu dữ kiện quyết định mã',
+    '',
+    '{b}❓ Cần bạn cho biết thêm:{/b}',
+    '1. Hàng có phải là "Bút chì đen" không?',
+    '',
+    'Căn cứ phân loại: {b}85/2026/TT-BTC{/b}',
+    ...Array.from({ length: 14 }, (_, i) => `Dòng phụ dài ${i + 1}`),
+    '{orange}ℹ️ Mã HS là GỢI Ý tham khảo.{/orange}',
+  ].join('\n');
+  const clean = formatWebchatText(verbose);
+  assert.equal(/\{b\}|\{\/b\}|\{orange\}|\{\/orange\}/.test(clean), false);
+  assert.ok(clean.split('\n').length <= 10, `còn ${clean.split('\n').length} dòng`);
+  assert.match(clean, /9609\.10/);
+  assert.match(clean, /Bút chì đen/);
+  assert.match(clean, /chi tiết/);
+});
+
+test('T1210: tái hiện lỗi CEO — "tra hs code but chi" rồi "em trả lời dài dòng quá" KHÔNG gọi tra mã HS', async (t) => {
+  const { base, mcp } = await startDemo(t);
+  const vid = 'vis_t1210_ceo_01';
+
+  await sendWeb(base, vid, 'tra hs code but chi');
+  const r1 = await waitFor(async () => {
+    const h = await fetch(`${base}/api/webchat/messages?visitorId=${vid}`).then((x) => x.json());
+    return h.messages.some((m) => m.speaker === 'bot') ? h : null;
+  });
+  const hsCallsAfterTurn1 = mcp.calls.filter((c) => c.name === 'phan_loai_hs').length;
+  assert.equal(hsCallsAfterTurn1, 1);
+  assert.equal(/\{b\}|\{orange\}/.test(r1.messages.at(-1).text), false);
+
+  await sendWeb(base, vid, 'em trả lời dài dòng quá');
+  const r2 = await waitFor(async () => {
+    const h = await fetch(`${base}/api/webchat/messages?visitorId=${vid}`).then((x) => x.json());
+    return h.messages.filter((m) => m.speaker === 'bot').length >= 2 ? h : null;
+  });
+  assert.equal(mcp.calls.filter((c) => c.name === 'phan_loai_hs').length, 1);
+  const reply2 = r2.messages.at(-1).text;
+  assert.equal(/đang tra/i.test(reply2), false);
+  assert.ok(reply2.split('\n').length <= 5, `reply2 dài ${reply2.split('\n').length} dòng`);
+
+  await sendWeb(base, vid, 'loại bút chì gỗ ruột đen em nhé');
+  await waitFor(() => (mcp.calls.filter((c) => c.name === 'phan_loai_hs').length >= 2 ? true : null));
+});
+
+test('T1210: các câu hỏi lễ tân/tư vấn chung KHÔNG bao giờ gọi tra mã HS', async (t) => {
+  const { base, mcp } = await startDemo(t);
+  const queries = [
+    ['vis_t1210_q1', 'bên em văn phòng ở đâu, làm việc mấy giờ?'],
+    ['vis_t1210_q2', 'anh mới tập buôn hàng Trung Quốc chưa biết bắt đầu từ đâu'],
+    ['vis_t1210_q3', 'sao cước đắt thế em, có cách nào rẻ hơn không?'],
+    ['vis_t1210_q4', 'tìm giúp anh từ khóa tiếng Trung kệ để giày thông minh'],
+  ];
+  for (const [vid, q] of queries) {
+    await sendWeb(base, vid, q);
+    const h = await waitFor(async () => {
+      const r = await fetch(`${base}/api/webchat/messages?visitorId=${vid}`).then((x) => x.json());
+      return r.messages.some((m) => m.speaker === 'bot') ? r : null;
+    });
+    const txt = h.messages.at(-1).text;
+    assert.ok(txt.split('\n').length <= 6, `câu "${q}" trả quá dài`);
+    assert.equal(/đang tra mã/i.test(txt), false);
+  }
+  assert.equal(mcp.calls.filter((c) => c.name === 'phan_loai_hs').length, 0);
+});
+
+test('T1210: Gemini Receptionist Brain gửi ngữ cảnh đã che SĐT & chặn giá bịa (Điều III/IX)', async (t) => {
+  let capturedBody = null;
+  const fakeGemini = async (_url, init) => {
+    capturedBody = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: {
+          parts: [{ text: JSON.stringify({ intent: 'chat_le_tan', reply: 'Dạ bên em xử lý nhanh, phí tham khảo 450.000 đ/lô và anh cứ nhắn chi tiết giúp em nhé.' }) }],
+        },
+      }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const { base, mcp } = await startDemo(t, { geminiKey: 'fake-gemini-key', brainFetch: fakeGemini });
+  const vid = 'vis_t1210_gem_01';
+
+  await sendWeb(base, vid, 'chỉ giúp anh cách bắt đầu nhập hàng TQ, số anh 0912345678');
+  const h = await waitFor(async () => {
+    const r = await fetch(`${base}/api/webchat/messages?visitorId=${vid}`).then((x) => x.json());
+    return r.messages.some((m) => m.speaker === 'bot') ? r : null;
+  });
+  assert.ok(capturedBody);
+  assert.equal(JSON.stringify(capturedBody).includes('0912345678'), false);
+  const botReply = h.messages.at(-1).text;
+  assert.equal(botReply.includes('450.000'), false);
+  assert.equal(mcp.calls.filter((c) => c.name === 'phan_loai_hs').length, 0);
+});
+
+test('T1210: câu hỏi hải quan/thuế rõ ràng (kể cả mã 8 số trần) vẫn đi đúng vào gói hs', async (t) => {
+  const { base, mcp } = await startDemo(t);
+  await sendWeb(base, 'vis_t1210_hs1', 'tra mã hs máy xay sinh tố 350W 220V');
+  await waitFor(() => (mcp.calls.some((c) => c.name === 'phan_loai_hs') ? true : null));
+
+  await sendWeb(base, 'vis_t1210_hs2', 'thuế 85094000 CN');
+  await waitFor(() => (mcp.calls.some((c) => c.name === 'tra_thue') ? true : null));
+
+  await sendWeb(base, 'vis_t1210_hs3', '84137090');
+  await waitFor(() => (mcp.calls.filter((c) => c.name === 'tra_thue').length >= 2 ? true : null));
+});
+
+test('T1210: không cắt khoảng trắng quanh URL ảnh khi định dạng WebChat & không cướp câu CSKH / "có...không" khi HS đang mở', async (t) => {
+  const { app, base, mcp } = await startDemo(t);
+  const { formatWebchatText } = await import('../../core/receptionist-brain.js');
+  const mediaId = 'a'.repeat(24);
+  const imgTiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X2cAAAAASUVORK5CYII=';
+
+  await fetch(`${base}/api/webchat/messages`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ visitorId: 'vis_t1210_img1', text: 'hàng bị móp', photoDataUrl: imgTiny }),
+  });
+  const hImg = await waitFor(async () => {
+    const r = await fetch(`${base}/api/webchat/messages?visitorId=vis_t1210_img1`).then((x) => x.json());
+    return r.messages.some((m) => m.text.includes('/api/webchat/media/')) ? r : null;
+  });
+  const imgLine = hImg.messages.find((m) => m.text.includes('/api/webchat/media/')).text;
+  assert.match(imgLine, /^\[ảnh\] http:\/\/[^ ]+\/api\/webchat\/media\/[a-f0-9]{24}\.png hàng bị móp$/);
+  const urlMatch = imgLine.match(/(\/api\/webchat\/media\/[a-f0-9]{24}\.png)/);
+  assert.equal((await fetch(`${base}${urlMatch[1]}`)).status, 200);
+  assert.ok(app && formatWebchatText(`[ảnh] /api/webchat/media/${mediaId}.png hàng bị móp`).includes(' hàng bị móp'));
+
+  await sendWeb(base, 'vis_t1210_cskh2', 'Khóa học 1-1 học phí bao nhiêu?');
+  const hKh = await waitFor(async () => {
+    const r = await fetch(`${base}/api/webchat/messages?visitorId=vis_t1210_cskh2`).then((x) => x.json());
+    return r.messages.some((m) => m.speaker === 'bot') ? r : null;
+  });
+  assert.match(hKh.messages.at(-1).text, /15\.000\.000|15 triệu/i);
+
+  await sendWeb(base, 'vis_t1210_cskh3', 'Cách lọc xưởng uy tín trên 1688?');
+  const h1688 = await waitFor(async () => {
+    const r = await fetch(`${base}/api/webchat/messages?visitorId=vis_t1210_cskh3`).then((x) => x.json());
+    return r.messages.some((m) => m.speaker === 'bot') ? r : null;
+  });
+  assert.match(h1688.messages.at(-1).text, /Đầu trâu|tiêu chí/i);
+
+  await sendWeb(base, 'vis_t1210_open', 'tra hs code but chi');
+  await waitFor(() => (mcp.calls.some((c) => c.name === 'phan_loai_hs') ? true : null));
+  const beforeHs = mcp.calls.filter((c) => c.name === 'phan_loai_hs').length;
+  await sendWeb(base, 'vis_t1210_open', 'bên em có hỗ trợ giao tận nhà không?');
+  const hOpen = await waitFor(async () => {
+    const r = await fetch(`${base}/api/webchat/messages?visitorId=vis_t1210_open`).then((x) => x.json());
+    return r.messages.filter((m) => m.speaker === 'bot').length >= 2 ? r : null;
+  });
+  assert.equal(mcp.calls.filter((c) => c.name === 'phan_loai_hs').length, beforeHs);
+  assert.equal(/đang tra mã/i.test(hOpen.messages.at(-1).text), false);
+});
+
+test('T1210: vệ sinh mã nguồn & Hiến pháp Điều I/VI/IX', async () => {
+  const files = ['core/receptionist-brain.js', 'core/webchat-gateway.js', 'packs/cskh/index.js', 'services/webchat-demo/server.js'];
+  for (const rel of files) {
+    const src = readFileSync(join(ROOT, rel), 'utf8');
+    const n = src.split('\n').length;
+    assert.ok(n < 300, `${rel} dài ${n} dòng (>= 300)`);
+    assert.equal(/\.(?:sendText|sendVoice)\(/.test(src), false, `${rel} vi phạm Điều I`);
+    assert.equal(/\b(?:192\.168|10\.\d+)\./.test(src), false, `${rel} lộ IP nội bộ`);
+    assert.equal(/(oz-gold|to-khai|tờ khai|ecus)/i.test(src), false, `${rel} chứa từ cấm`);
+  }
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(Object.keys(pkg.dependencies || {}).length, 0);
+});

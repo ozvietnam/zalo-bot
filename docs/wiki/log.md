@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-03 · commit: b511753
 > Cập nhật: 2026-12-03 · commit: 39f1ee9
 > Cập nhật: 2026-12-03 · commit: 92f5e2e
 > Cập nhật: 2026-12-03 · commit: 3d2f19c
@@ -19,6 +20,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-03 — T1210 (zalo-bot): Não Lễ Tân Đa Mặt Trận (`core/receptionist-brain.js`) & rút gọn hiển thị WebChat (nhánh `012-t1210-nao-le-tan`, gốc `b511753`)
+
+- **Vì sao:** trên Livesite `letan-web`, khi khách hỏi `"tra hs code but chi"` rồi nhắn `"em trả lời dài dòng quá"`, gói `hs` vẫn đang mở cờ hồ sơ nên đẩy cả câu phàn nàn đi tra `phan_loai_hs` và in tag `{b}/{orange}` thô.
+- **Kết quả:** thêm `core/receptionist-brain.js:1` (151 dòng, Gemini Flash + fallback thông minh phân tách `chat_le_tan` / `cskh_rule` / `handoff_staff` khỏi `hs_lookup` với kiểm chứng số tiền `moneyCheck`, kèm `formatWebchatText` gỡ `{b}/{orange}` & rút gọn khối `NEEDS_FACTS`); nối qua `beforeEngine` trong `core/webchat-gateway.js:1` (288 dòng), `brainDecisions` trong `packs/cskh/index.js:1` (220 dòng), `services/webchat-demo/server.js:1` (257 dòng), và sửa tràn ngang `<pre.code>` ở `public/webchat/demo.html:18` (174 dòng).
+- **Test đỏ trước:** `test/core/receptionist-brain.test.mjs:1` (7 ca tái hiện chính xác lỗi CEO, kiểm tra câu hỏi tư vấn chung 0 gọi HS, mocked Gemini che SĐT & chặn giá bịa Điều III/IX, giữ khoảng trắng URL ảnh, Nấc 2/4 offline & vệ sinh Điều I/VI/IX).
+- **Trang đổi:** `specs/012-le-tan-da-mat-tran/tasks.md`, `specs/012-le-tan-da-mat-tran/plan.md`, `docs/wiki/kien-truc.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
 
 ## 2026-12-03 — T1209 (zalo-bot): Đầu nối WebChat HTTP/SSE, Widget nhúng Shadow DOM & Livesite thử nghiệm (nhánh `012-t1209-webchat-livesite`, gốc `39f1ee9`)
 

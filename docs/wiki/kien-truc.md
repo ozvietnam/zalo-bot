@@ -1,6 +1,6 @@
 # Kiến trúc
 
-> Cập nhật: 2026-12-03 · commit: 39f1ee9
+> Cập nhật: 2026-12-03 · commit: b511753
 
 Từ 07/11/2026 (T016) repo chỉ có **một lớp chạy thật**: lõi `core/` đã được nối vào `server.js`.
 Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào chạy song song.
@@ -75,5 +75,6 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Đầu nối API Bàn Lễ Tân Đa Kênh trên `erp-xnk` (T1208) | `core/erp-reception.js`, `core/store.js` |
 | Đầu nối HTTP/SSE Chatbot Website (T1209) | `core/webchat-gateway.js` |
 | Widget nhúng Shadow DOM & Livesite thử nghiệm (T1209) | `public/webchat/widget.js`, `public/webchat/demo.html`, `services/webchat-demo/server.js` |
+| Não Lễ Tân Đa Mặt Trận & rút gọn WebChat (T1210) | `core/receptionist-brain.js` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).
