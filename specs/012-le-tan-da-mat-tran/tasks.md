@@ -27,12 +27,12 @@ description: "Danh sách việc spec 012: 8 việc T1201–T1208 chia 3 giai đo
 |---|---|---|---|
 | **T1201** | Bộ gom tin rời rạc 3–5 giây (`core/debounce.js`) | Giai đoạn 1 | `[x]` Hoàn tất |
 | **T1202** | Kênh hộp chat Website cho khách vãng lai (`channels/web-chat.js`) | Giai đoạn 1 | `[x]` Hoàn tất |
-| **T1203** | Khâu nối hồ sơ đa kênh theo SĐT & tóm tắt ký ức Tầng 2 | Giai đoạn 1 | `[ ]` Kế tiếp |
-| **T1204** | Gói CSKH 4 nấc nối cước `oz-freight-api` + `content-factory` + VietQR / Đơn nháp | Giai đoạn 2 | `[ ]` Chờ |
-| **T1205** | Lưu ảnh bền vững vào MinIO nội bộ + phân loại 4 loại ảnh | Giai đoạn 2 | `[ ]` Chờ |
-| **T1206** | Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ | Giai đoạn 3 | `[ ]` Chờ |
-| **T1207** | Dịch vụ cầu nối tách rời Nick Zalo/FB chính chủ (trễ 3–8s, chủ gõ tay im 100%) | Giai đoạn 3 | `[ ]` Chờ |
-| **T1208** | Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" trên `erp-xnk` (song song phiếu Zalo) | Giai đoạn 3 | `[ ]` Chờ |
+| **T1203** | Khâu nối hồ sơ đa kênh theo SĐT & tóm tắt ký ức Tầng 2 | Giai đoạn 1 | `[x]` Hoàn tất (`PR #305`) |
+| **T1204** | Gói CSKH 4 nấc nối cước `oz-freight-api` + `content-factory` + VietQR / Đơn nháp | Giai đoạn 2 | `[x]` Hoàn tất (`PR #306`) |
+| **T1205** | Lưu ảnh bền vững vào MinIO nội bộ + phân loại 4 loại ảnh | Giai đoạn 2 | `[x]` Hoàn tất (`PR #304`) |
+| **T1206** | Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ | Giai đoạn 3 | `[x]` Hoàn tất (`PR #307`) |
+| **T1207** | Dịch vụ cầu nối tách rời Nick Zalo/FB chính chủ (trễ 3–8s, chủ gõ tay im 100%) | Giai đoạn 3 | `[x]` Hoàn tất (`PR #308`) |
+| **T1208** | Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" trên `erp-xnk` (song song phiếu Zalo) | Giai đoạn 3 | `[x]` Hoàn tất (`PR #309`) |
 
 ---
 
@@ -90,76 +90,76 @@ export function createChannel({ secret = '', maxBufferPerChat = 50, onDeliver = 
 
 ---
 
-### T1203 [ ] Khâu nối hồ sơ đa kênh theo SĐT & tóm tắt ký ức Tầng 2
+### T1203 [x] Khâu nối hồ sơ đa kênh theo SĐT & tóm tắt ký ức Tầng 2
 
 Khi khách trên WebChat, Messenger, Zalo OA hoặc Zalo Bot để lại số điện thoại hợp lệ, hệ thống khâu nối `convId` đa mặt trận vào chung một hồ sơ khách chuẩn và cập nhật bản tóm tắt ký ức Tầng 2 (nhu cầu hàng hóa, tuyến đi, nấc phễu, ghi chú kinh doanh) để nhân viên mở Bàn Lễ Tân hoặc bot ở kênh mới không hỏi lại từ đầu.
 
-**Files (dự kiến):** Create `core/identity-stitch.js` · Create `core/memory-summary.js` · Create `test/core/identity-stitch.test.mjs`
+**Files:** `core/identity-stitch.js` (208 dòng) · `core/memory-summary.js` (149 dòng) · `test/core/identity-stitch.test.mjs` (14 test)
 
-- [ ] **Step 1:** Viết test đỏ kiểm tra khâu nối hai `convId` khác kênh cùng SĐT và giữ ranh giới che SĐT ở log (Điều IX).
-- [ ] **Step 2:** Hiện thực bảng ánh xạ & API tóm tắt ký ức Tầng 2 (< 300 dòng/tệp).
-- [ ] **Step 3:** Chạy `npm test` & `npm run eval` xanh 100%.
+- [x] **Step 1:** Viết test đỏ kiểm tra khâu nối hai `convId` khác kênh cùng SĐT và giữ ranh giới che SĐT ở log (Điều IX).
+- [x] **Step 2:** Hiện thực bảng ánh xạ & API tóm tắt ký ức Tầng 2 (< 300 dòng/tệp).
+- [x] **Step 3:** Chạy `npm test` & `npm run eval` xanh 100%.
 
 ---
 
 ## Giai đoạn 2 — Nghiệp vụ CSKH 4 nấc & Kho ảnh bền vững
 
-### T1204 [ ] Gói CSKH 4 nấc nối cước `oz-freight-api` + `content-factory` & ranh giới thu tiền
+### T1204 [x] Gói CSKH 4 nấc nối cước `oz-freight-api` + `content-factory` & ranh giới thu tiền
 
-Hoàn thiện gói `packs/cskh/` theo `specs/003-cskh-bon-nac/spec.md` kết nối đầu ra cước tạm tính từ `oz-freight-api`, tri thức hướng dẫn từ `content-factory`, bật `moneyCheck: true` cho mọi con số cước/phí/học phí. Tách rõ: gói cố định / khóa học / nạp điểm tra cứu trả thẻ xác nhận + mã `VietQR` thu tự động; lô hàng XNK ủy thác hoặc vận chuyển lớn sinh **Đơn nháp trên `erp-xnk`** để nhân sự gọi chốt.
+Hoàn thiện gói `packs/cskh/` theo `specs/003-cskh-bon-nac/spec.md` kết nối đầu ra cước tạm tính từ `oz-freight-api`, tri thức hướng dẫn từ `content-factory`, bật `moneyCheck: true` cho mọi con số cước/phí/học phí. Tách rõ: gói cố định / khóa học / nạp điểm tra cứu trả thẻ xác nhận + mã `VietQR` thu tự động; lô hàng XNK ủy thác hoặc vận chuyển lớn sinh **Đơn nháp trên `erp-xnk`** (`POST /api/webhooks/zalo-bot-leads`) để nhân sự gọi chốt.
 
-**Files (dự kiến):** Create `packs/cskh/index.js` · Create `packs/cskh/freight-client.js` · Create `packs/cskh/order-handoff.js` · Create `packs/cskh/test/cskh.test.mjs`
+**Files:** `packs/cskh/data.js` (113 dòng) · `packs/cskh/router.js` (157 dòng) · `packs/cskh/order-handoff.js` (137 dòng) · `packs/cskh/index.js` (191 dòng) · `packs/cskh/fixtures/cskh-bon-nac.jsonl` (32 ca `E01`–`E32`) · `packs/cskh/test/cskh.test.mjs` (15 test) · `packs/cskh/test/cskh-eval.test.mjs` (32 test)
 
-- [ ] **Step 1:** Viết test đỏ kiểm tra 4 nấc, `moneyCheck: true`, thẻ `VietQR` gói cố định và tạo Đơn nháp `erp-xnk` cho lô lớn.
-- [ ] **Step 2:** Hiện thực gói + bộ kịch bản eval ≥ 30 hội thoại thật.
-- [ ] **Step 3:** Chạy `npm test`, `npm run eval` và `node scripts/qa-that.mjs --mock` xanh.
+- [x] **Step 1:** Viết test đỏ kiểm tra 4 nấc, `moneyCheck: true`, thẻ `VietQR` gói cố định và tạo Đơn nháp `erp-xnk` cho lô lớn.
+- [x] **Step 2:** Hiện thực gói + bộ kịch bản eval 32 hội thoại (`E01`–`E32`).
+- [x] **Step 3:** Chạy `npm test`, `npm run eval` và `node scripts/qa-that.mjs --mock` xanh.
 
 ---
 
-### T1205 [ ] Lưu ảnh bền vững vào MinIO nội bộ & phân loại 4 loại ảnh
+### T1205 [x] Lưu ảnh bền vững vào MinIO nội bộ & phân loại 4 loại ảnh
 
 Tải và lưu bền vững ảnh do khách gửi trên các kênh (tránh link CDN Zalo/Meta hết hạn) vào **MinIO nội bộ**, đồng thời phân loại vào 4 nhóm nghiệp vụ: **(1) Hàng hóa**, **(2) Sàn TQ (1688/Taobao)**, **(3) Bill UNC / Chứng từ chuyển khoản**, **(4) Khiếu nại**.
 
-**Files (dự kiến):** Create `core/media-minio.js` · Create `test/core/media-minio.test.mjs`
+**Files:** `core/media-minio.js` (194 dòng) · `test/core/media-minio.test.mjs` (15 test)
 
-- [ ] **Step 1:** Viết test đỏ mô phỏng lưu trữ MinIO (mock HTTP/S3 signature v4 bằng `node:crypto`), không lộ thông tin máy chủ nội bộ.
-- [ ] **Step 2:** Hiện thực lưu ảnh bất đồng bộ kèm phân loại 4 loại ảnh gắn vào hồ sơ & phiếu.
-- [ ] **Step 3:** Chạy test xanh 100%, không thêm dependency ngoài.
+- [x] **Step 1:** Viết test đỏ mô phỏng lưu trữ MinIO (mock HTTP/S3 signature v4 bằng `node:crypto`), không lộ thông tin máy chủ nội bộ.
+- [x] **Step 2:** Hiện thực lưu ảnh bất đồng bộ kèm phân loại 4 loại ảnh gắn vào hồ sơ & phiếu.
+- [x] **Step 3:** Chạy test xanh 100%, không thêm dependency ngoài.
 
 ---
 
 ## Giai đoạn 3 — Đa tài khoản, Cầu nối Nick chính chủ & Bàn Lễ Tân ERP
 
-### T1206 [ ] Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ
+### T1206 [x] Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ
 
 Quản lý nhiều Fanpage Messenger, nhiều Zalo OA và các điểm WebChat trong cùng một tổng đài qua bảng `channel_accounts`: mã hóa token/secret bằng `AES-256-GCM` (`node:crypto`), cấu hình nhân xưng riêng từng mặt trận/tài khoản, và danh sách loại trừ riêng tư (người thân/nội bộ bot tuyệt đối không trả lời).
 
-**Files (dự kiến):** Create `core/channel-accounts.js` · Create `test/core/channel-accounts.test.mjs`
+**Files:** `core/channel-accounts.js` (232 dòng) · `test/core/channel-accounts.test.mjs` (15 test)
 
-- [ ] **Step 1:** Viết test đỏ cho mã hóa/giải mã AES-256-GCM, chọn nhân xưng theo tài khoản và chặn theo danh sách loại trừ.
-- [ ] **Step 2:** Hiện thực kho cấu hình `channel_accounts` trong SQLite (< 250 dòng).
-- [ ] **Step 3:** Chạy test xanh và kiểm rà Điều IX (không lộ khóa giải mã).
+- [x] **Step 1:** Viết test đỏ cho mã hóa/giải mã AES-256-GCM, chọn nhân xưng theo tài khoản và chặn theo danh sách loại trừ.
+- [x] **Step 2:** Hiện thực kho cấu hình `channel_accounts` trong SQLite (< 250 dòng).
+- [x] **Step 3:** Chạy test xanh và kiểm rà Điều IX (không lộ khóa giải mã).
 
 ---
 
-### T1207 [ ] Dịch vụ cầu nối tách rời cho Nick Zalo/Facebook chính chủ
+### T1207 [x] Dịch vụ cầu nối tách rời cho Nick Zalo/Facebook chính chủ
 
 Xây dịch vụ cầu nối chạy tách tiến trình với lõi `zalo-bot` để phục vụ Nick Zalo và Nick Facebook chính chủ được phân công riêng: áp dụng độ trễ mô phỏng gõ tự nhiên `3`–`8` giây, phát hiện chủ nick gõ tay trực tiếp là bot im 100% (Điều II), và đẩy mọi tin nhắn qua cùng `core/debounce.js` và `core/gate.js`.
 
-**Files (dự kiến):** Create `services/personal-bridge/` · Create `test/core/personal-bridge-contract.test.mjs`
+**Files:** `services/personal-bridge/index.js` (225 dòng) · `test/core/personal-bridge-contract.test.mjs` (14 test)
 
-- [ ] **Step 1:** Viết test hợp đồng cầu nối: kiểm độ trễ 3–8 giây, khóa im 100% khi chủ nick gõ tay và danh sách loại trừ riêng tư.
-- [ ] **Step 2:** Hiện thực cầu nối tách rời giao tiếp qua HTTP/webhook chuẩn với lõi.
-- [ ] **Step 3:** Xác nhận `npm test` lõi vẫn 0 dependency ngoài.
+- [x] **Step 1:** Viết test hợp đồng cầu nối: kiểm độ trễ 3–8 giây, khóa im 100% khi chủ nick gõ tay và danh sách loại trừ riêng tư.
+- [x] **Step 2:** Hiện thực cầu nối tách rời giao tiếp qua HTTP/webhook chuẩn với lõi.
+- [x] **Step 3:** Xác nhận `npm test` lõi vẫn 0 dependency ngoài.
 
 ---
 
-### T1208 [ ] Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" ngay trong `erp-xnk`
+### T1208 [x] Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" ngay trong `erp-xnk`
 
 Cung cấp bộ API đồng bộ hai chiều giữa lõi `zalo-bot` và phân hệ **"Bàn Lễ Tân Đa Kênh"** bên trong `erp-xnk` (hàng chờ hội thoại đa mặt trận, gõ trả lời trực tiếp phát sự kiện `isEcho: true`, nhận/trả phòng `/nhan`, `/tra-bot`, xem hồ sơ khâu nối SĐT và Đơn nháp), đồng thời giữ song song báo phiếu nhóm Zalo nhân viên (`STAFF_CHAT_ID`).
 
-**Files (dự kiến):** Create `core/erp-reception.js` · Create `test/core/erp-reception.test.mjs`
+**Files:** `core/erp-reception.js` (246 dòng) · `core/store.js` (`listConvs` dòng 59) · `test/core/erp-reception.test.mjs` (13 test)
 
-- [ ] **Step 1:** Viết test đỏ xác thực API Bàn Lễ Tân, đồng bộ song song với phiếu nhóm Zalo và trạng thái `human`.
-- [ ] **Step 2:** Hiện thực đầu nối API bảo mật qua token nội bộ + `safeEqual`.
-- [ ] **Step 3:** Chạy toàn bộ 4 cổng kiểm tra máy xanh 100%.
+- [x] **Step 1:** Viết test đỏ xác thực API Bàn Lễ Tân, đồng bộ song song với phiếu nhóm Zalo và trạng thái `human`.
+- [x] **Step 2:** Hiện thực đầu nối API bảo mật qua token nội bộ + `safeEqual`.
+- [x] **Step 3:** Chạy toàn bộ 4 cổng kiểm tra máy xanh 100%.
