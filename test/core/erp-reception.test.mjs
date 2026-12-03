@@ -291,11 +291,11 @@ test('T1208: GET /api/staff/convs/:convId/messages giải mã convId có dấu "
   const at1 = '2026-12-03T04:00:00.000Z';
   const at2 = '2026-12-03T04:01:00.000Z';
   store.convs.upsertSeen(convId, 'g1', 'u1', 'Chị Thảo', at1);
-  store.customers.upsert(convId, { chat_id: 'g1', display_name: 'Chị Thảo', phone: FAKE_PHONE, labels: [{ nhan: 'co-sdt', nguon: 'auto', at: at1 }], turns: 2 }, at2);
+  store.customers.upsert(convId, { chat_id: 'g1', display_name: 'Chị Thảo', phone: FAKE_PHONE, note: `Ghi chú ${FAKE_PHONE}`, labels: [{ nhan: 'co-sdt', nguon: 'auto', at: at1 }], turns: 2 }, at2);
   store.tickets.open(convId, 'g1', 'xin-nguoi', at1);
   handoff.toHuman(convId, 'nv-01', 'xin-nguoi');
   store.messages.add({ conv_id: convId, chat_id: 'g1', speaker: 'khach', speaker_id: 'u1', text: 'Tin 1', at: at1 });
-  store.messages.add({ conv_id: convId, chat_id: 'g1', speaker: 'nhan-vien', speaker_id: 'nv-01', text: 'Tin 2 Bearer hideMeSecret99', at: at2 });
+  store.messages.add({ conv_id: convId, chat_id: 'g1', speaker: 'nhan-vien', speaker_id: 'nv-01', text: `Tin 2 ${FAKE_PHONE} Bearer hideMeSecret99`, at: at2 });
   stitch.observeTurn({ convId, channel: 'zalo-bot', displayName: 'Chị Thảo', text: `số ${FAKE_PHONE}` });
 
   const encoded = encodeURIComponent(convId);
@@ -308,9 +308,11 @@ test('T1208: GET /api/staff/convs/:convId/messages giải mã convId có dấu "
   assert.equal(res.data.customer.hasPhone, true);
   assert.equal(res.data.customer.maskedPhone, '***');
   assert.equal('phone' in res.data.customer, false);
+  assert.equal(res.data.customer.note.includes(FAKE_PHONE), false);
   assert.equal(res.data.identity.hasPhone, true);
   assert.equal(res.data.messages.length, 1);
-  assert.equal(res.data.messages[0].text, 'Tin 2 Bearer ***');
+  assert.equal(res.data.messages[0].text.includes('Bearer ***'), true);
+  assert.equal(res.data.messages[0].text.includes(FAKE_PHONE), false);
   assert.equal(JSON.stringify(res.data).includes(FAKE_PHONE), false);
 });
 

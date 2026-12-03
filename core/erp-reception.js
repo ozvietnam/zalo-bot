@@ -54,7 +54,7 @@ const formatCustomer = (c) => (!c ? null : {
   hasPhone: Boolean(c.phone), maskedPhone: c.phone ? maskPhone(c.phone) : null,
   labels: c.labels ?? [], interests: c.interests ?? [],
   firstSeenAt: c.first_seen_at ?? null, lastSeenAt: c.last_seen_at ?? null,
-  turns: c.turns ?? 0, note: c.note == null ? null : redact(String(c.note)),
+  turns: c.turns ?? 0, note: c.note == null ? null : cheSdt(redact(String(c.note))),
 });
 
 function readJsonBody(req, maxBodyBytes) {
@@ -142,7 +142,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
     const messages = store.messages.recent(convId, limit).map((m) => ({
       id: m.id, convId: m.conv_id, chatId: m.chat_id, turnId: m.turn_id ?? null,
       speaker: m.speaker, speakerId: m.speaker_id ?? null,
-      text: m.text == null ? null : redact(String(m.text)), outboxId: m.outbox_id ?? null, at: m.at,
+      text: m.text == null ? null : cheSdt(redact(String(m.text))), outboxId: m.outbox_id ?? null, at: m.at,
     }));
     return json(res, 200, {
       ok: true, convId, state: handoff.stateOf(convId),
