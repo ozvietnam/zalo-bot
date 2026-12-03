@@ -1382,3 +1382,10 @@ Quy ước:
 - **Truy vấn log ca NEEDS (không cần thêm code):** sổ trượt `du-lieu-truot/truot-<ngày VN>.jsonl` ghi từng ca `CAN_DU_KIEN` kèm câu hỏi/`tenHang`/`maLuot` (không lưu mã chat/khách): `jq -c 'select(.loai=="CAN_DU_KIEN")' du-lieu-truot/truot-$(date +%F).jsonl`; số tin bot gửi mỗi lượt: log lõi `[engine] gói hs chat=… tin=…`.
 - **Trang wiki đã sửa:** `docs/wiki/kiem-thu.md` (14 → 15 kịch bản, dòng QA thật, đoạn G11 + lệnh tra log), `docs/wiki/tien-do.md`, trang này.
 - **Cổng:** `npm test` 34 test đạt (exit 0) · `npm run eval` 33/33 · `node scripts/qa-that.mjs --mock` **15/15 ĐẠT** · `MENU_SO_0_3=1 node scripts/qa-that.mjs --mock` **15/15 ĐẠT** · `node scripts/kiem-wiki.mjs --nghiem` ĐẠT.
+
+## 2026-12-03 — OZV-2478 (zalo-bot): bộ đề phân loại HS từ luật 50 → 80 ca, thêm 29 chương mới (nhánh `bo-de-luat-75`)
+
+- **Việc làm:** thêm 30 ca vào `eval/bo-de/phan-loai-tu-luat.json`, mỗi ca một chương chưa có (02 09 11 15 16 17 20 22 23 28 29 31 33 34 35 38 56 57 58 59 61 63 68 74 75 78 80 91 96) + một ca chương 60. Nguồn: Thông báo kết quả xác định trước mã số / phân loại của TCHQ (và Cục Hải quan, số hiệu `…/TB-CHQ`) trong kho tiền lệ của repo hs-code-api, năm 2019–2026; `trich` là đoạn kết luận nguyên văn ("thuộc nhóm … mã số … tại Danh mục"), `tenDongBieuThue` lấy từ bảng biểu thuế tám số của hs-code-api; mã nào không còn trong bảng đó thì bỏ. Mỗi ca kèm `nguon.url` để soát. Không sửa ca cũ. Ngưỡng test nâng ≥ 30 → ≥ 75 (`test/core/do-dung-hs.test.mjs`).
+- **Học được:** câu khách phải là mô tả hàng thuần — có đuôi "mã HS là gì ạ / cho em hỏi" thì bot gọt mất chữ và test giữ dữ kiện đỏ (đã ghi luật thứ tư ở `docs/wiki/kiem-thu.md`).
+- **Chưa có:** `maLan` của 30 ca mới để trống (Thông báo không nêu mã loại trừ).
+- **Trang wiki đã sửa:** `docs/wiki/kiem-thu.md` (số ca, số chương, luật câu khách), trang này.
