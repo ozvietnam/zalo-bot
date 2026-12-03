@@ -11,9 +11,9 @@ import { renderPhanLoaiGiongQuyen } from '../../packs/hs/giong-quyen.js';
 
 const ROOT = resolve(process.cwd());
 
-test('bộ đề: có ≥ 30 ca, mỗi ca đủ mã 8 số + câu khách + căn cứ pháp luật', () => {
+test('bộ đề: có ≥ 75 ca, mỗi ca đủ mã 8 số + câu khách + căn cứ pháp luật', () => {
   const boDe = docBoDe();
-  assert.ok(boDe.length >= 30, `bộ đề phải có ≥ 30 ca, đang có ${boDe.length}`);
+  assert.ok(boDe.length >= 75, `bộ đề phải có ≥ 75 ca, đang có ${boDe.length}`);
   for (const ca of boDe) {
     assert.match(ca.ma, /^\d{8}$/, `mã đáp án phải là 8 số: ${ca.ma}`);
     assert.ok(ca.cauKhach.length >= 40, `câu khách quá ngắn ở ca ${ca.ma}`);

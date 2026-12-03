@@ -785,5 +785,425 @@
       "trich": "Bóng golf là dụng cụ chơi golf tham gia trực tiếp vào động tác chính của môn thể thao → nhóm 95.06, mã 9506.32.00 (TT 31/2022). Mô tả kỹ thuật: Bóng golf (golf balls), dùng riêng hoặc kết hợp với bộ thiết bị đánh golf ảo. Căn cứ: TB-TCHQ số 5725/TCHQ-TXNK.",
       "tepBieuThue": "hs-code-api data/tax.json#95063200"
     }
+  },
+  {
+    "ma": "02109990",
+    "cauKhach": "Bột gan gà dạng bột khô, dùng làm nguyên liệu tạo vị trong chế biến thực phẩm cho người",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "18550/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 02.10 \"Thịt và phụ phẩm dạng thịt ăn được sau giết mổ, muối, ngâm nước muối, làm khô hoặc hun khói; bột mịn và bột thô ăn được làm từ thịt hoặc phụ phẩm dạng thịt sau giết mổ\", phân nhóm \"- Loại khác, kế ca bột mịn và bột thô ăn được làm từ thịt hoặc phụ phẩm dạng thịt sau giết mổ\", phân nhóm 0210.99 \"- - Loại khác\", mã số 0210.99.90 \"- - - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#02109990",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-18550-tb-chq-2026-ket-qua-xac-dinh-ma-so-chicken-liver-powder-t-742e-441519-d6.html"
+    }
+  },
+  {
+    "ma": "09012120",
+    "cauKhach": "Viên nén cà phê sữa cappuccino dùng cho máy pha Dolce Gusto, bên trong là bột cà phê và sữa",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Đã xay",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "8847/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 09.01 \"Cà phê, rang hoặc chưa rang, đã hoặc chưa khử chất caffeine; vỏ quả và vỏ lụa cà phê; các chất thay thế cà phê có chứa cà phê theo tỷ lệ nào đó\", phân nhóm \" - Cà phê, đã rang \", phân nhóm 0901.21 \"- - Chưa khử chất caffeine \", mã số 0901.21.20 \"- - - Đã xay\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#09012120",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-8847-tb-chq-2026-ket-qua-xac-dinh-ma-so-ca-phe-sua-vien-nen-dolce-gusto-425930-d6.html"
+    }
+  },
+  {
+    "ma": "11082000",
+    "cauKhach": "Inulin dạng bột làm phụ gia thực phẩm, hàm lượng inulin trên 94%, đóng bao 20kg",
+    "maLan": [],
+    "tenDongBieuThue": "- Inulin",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "3581/TB-TCHQ",
+      "nam": 2022,
+      "trich": "Inulin (Fuji FF Inulin) — phụ gia nguyên liệu thực phẩm, số CAS 9005-80-5, công thức (C6H10O5)n, hàm lượng inulin ≥ 94,7% tính trên chất khô, hàm lượng chất khô 95-99%, đóng bao 20kg: thuộc nhóm 11.08 “Tinh bột; inulin”, mã số 1108.20.00 “- Inulin” tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#11082000",
+      "url": "https://www.tracuuhs.com/tin-tuc/tchq-3581-2022"
+    }
+  },
+  {
+    "ma": "15041090",
+    "cauKhach": "Thực phẩm bảo vệ sức khỏe dạng lỏng cho trẻ em, thành phần chính là dầu gan cá tuyết chứa DHA, thêm glycerin và hương quả mọng",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "288/TB-TCHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 15.04 “Mỡ và dầu và các phần phân đoạn của chúng, từ cá hoặc các loài động vật có vú sống ở biển, đã hoặc chưa tinh chế, nhưng không thay đổi về mặt hoá”, phân nhóm 1504.10 “- Dầu gan cá và các phần phân đoạn của chúng:”, mã số 1504.10.90 “- - Loại khác” tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam./.",
+      "tepBieuThue": "hs-code-api data/tax.json#15041090",
+      "url": "https://thuvienphapluat.vn/van-ban/Xuat-nhap-khau/Thong-bao-288-TB-TCHQ-2025-ket-qua-xac-dinh-truoc-ma-so-Thuc-pham-bao-ve-suc-khoe-Imochild-DHA-641790.aspx"
+    }
+  },
+  {
+    "ma": "16023290",
+    "cauKhach": "Bột thịt gà nấu chín sấy phun, có chút chiết xuất hương thảo chống oxy hóa, đạm 38%, béo 55%, dùng nấu súp, cà ri",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "362/TB-TCHQ",
+      "nam": 2025,
+      "trich": "Thuộc nhóm 16.02 \"Thịt, các phụ phẩm dạng thịt sau giết mổ, tiết hoặc côn trùng, đã chế biến hoặc bảo quản khác\", phân nhóm \"- Từ gia cầm thuộc nhóm 01.05:\", phân nhóm 1602.32 \"- - Từ gà thuộc loài Gallus domesticus:\", mã số 1602.32.90 \"- - - Loại khác\" tại Danh mục hàng hóa XNK Việt Nam ban hành theo TT 31/2022/TT-BTC.",
+      "tepBieuThue": "hs-code-api data/tax.json#16023290",
+      "url": "https://thuvienphapluat.vn/van-ban/Xuat-nhap-khau/Thong-bao-362-TB-TCHQ-2025-ket-qua-xac-dinh-truoc-ma-so-Powdered-Cooked-Chicken-C-100B-AR-641865.aspx"
+    }
+  },
+  {
+    "ma": "17019100",
+    "cauKhach": "Đường sucrose dạng rắn đã pha màu và hương caramel, sucrose khoảng 90%, đóng thùng 22,68 kg",
+    "maLan": [],
+    "tenDongBieuThue": "- - Đã pha thêm hương liệu hoặc chất màu",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "1551/TB-TCHQ",
+      "nam": 2020,
+      "trich": "Thuộc nhóm 17.01 \"Đường mía hoặc đường củ cải và đường sucroza tinh khiết về mặt hóa học, ở thể rắn\", phân nhóm \"- Loại khác\", mã số 1701.91.00 \"- - Đã pha thêm hương liệu hoặc chất màu\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#17019100",
+      "url": "https://luatvietnam.vn/hai-quan/thong-bao-1551-tb-tchq-2020-ket-qua-phan-loai-doi-voi-hang-hoa-xk-nk-292994-d6.html"
+    }
+  },
+  {
+    "ma": "20089990",
+    "cauKhach": "Bột quả minh quyết (carob) màu nâu, độ ẩm dưới 4%, nguyên liệu tạo mùi vị cho thực phẩm",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "14416/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 20.08 \"Quả, quả hạch (nuts) và các phân ăn được khác của cây, đã chế biến hoặc bảo quản bằng cách khác, đã hoặc chưa pha thêm đường hoặc chất tạo ngọt khác hoặc rượu, chưa được chi tiết hoặc ghiở nơi khác\", phân nhóm \"- Loại khác, kể cả dạng hỗn hợp trừ loại thuộc phân nhóm 2008.19\", phân nhóm 2008.99 \"- - Loại khác\", mã số 2008.99.90 \"- - - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#20089990",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-14416-tb-chq-2026-ket-qua-xac-dinh-ma-so-bot-carob-bot-qua-minh-quyet-429907-d6.html"
+    }
+  },
+  {
+    "ma": "22021020",
+    "cauKhach": "Nước uống đóng lon 320ml vị chanh dây, không cồn không ga, có stevia, hương liệu và bổ sung vitamin",
+    "maLan": [],
+    "tenDongBieuThue": "- - Nước tăng lực có hoặc không có ga(SEN)",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "35250/TB-CHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 22.02 \"Nước, kể cả nước khoáng và nước có ga, đã pha thêm đường hoặc chất tạo ngọt khác hoặc hương liệu, và đồ uống không chứa cồn khác, không bao gồm nước quả ép, nước ép từ quả hạch (nut) hoặc nước rau ép thuộc nhóm 20.09\", phân nhóm 2202.10 \"- Nước, kể cả nước khoáng và nước có ga, đã pha thêm đường hoặc chất tạo ngọt khác hoặc hương liệu\", mã số 2202.10.20 \"- - Nước tăng lực có hoặc không có ga\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#22021020",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-35250-tb-chq-2025-ket-qua-xac-dinh-ma-so-bevgru-nuoc-uong-huong-chanh-day-418566-d6.html"
+    }
+  },
+  {
+    "ma": "23099020",
+    "cauKhach": "Sterol thực vật (plant sterols) dạng chất béo thực vật, nguyên liệu sản xuất thức ăn thủy sản",
+    "maLan": [],
+    "tenDongBieuThue": "- - Chất tổng hợp, chất bổ sung thức ăn hoặc phụ gia thức ăn",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "5644/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 23.09 \" Chế phẩm dùng trong chăn nuôi động vật. \", phân nhóm 309.90 \" – Loại khác: \", mã số 2309.90.20 \" – – Chất tổng hợp, chất bổ sung thức ăn hoặc phụ gia thức ăn \" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam./.",
+      "tepBieuThue": "hs-code-api data/tax.json#23099020",
+      "url": "https://thutucxuatnhapkhau.vn/thong-bao-5644-tb-chq/"
+    }
+  },
+  {
+    "ma": "28429090",
+    "cauKhach": "Lithium sắt phosphat (LiFePO4) gần 100%, dạng bột làm vật liệu điện cực pin lithium",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "4612/TB-TCHQ",
+      "nam": 2024,
+      "trich": "thuộc nhóm 28.42 “Muối khác của axit vô cơ hoặc peroxoaxit (kể cả nhôm silicat đã hoặc chưa xác định về mặt hóa học), trừ các chất azit.” phân nhóm 2842.90 “- Loại khác:”, mã số 2842.90.90 “- - Loại khác” tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam",
+      "tepBieuThue": "hs-code-api data/tax.json#28429090",
+      "url": "https://www.tracuuhs.com/tin-tuc/tchq-4612-2024"
+    }
+  },
+  {
+    "ma": "29011000",
+    "cauKhach": "Khí etan làm nguyên liệu sản xuất ethylene, nhiên liệu và tổng hợp hóa chất công nghiệp",
+    "maLan": [],
+    "tenDongBieuThue": "- No",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "6471/TB-CHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 29.01 \" Hydrocarbon mạch hở.\", mã số 2901.10.00 \"- No \" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam. Mô tả kỹ thuật: Etan. Etan chủ yếu được sử dụng làm nguyên liệu cho sản xuất ethylene, nguồn nhiên liệu, chất làm lạ. Căn cứ: TB-TCHQ số 6471/TB-CHQ.",
+      "tepBieuThue": "hs-code-api data/tax.json#29011000",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-6471-tb-chq-2025-cua-cuc-hai-quan-ve-ket-qua-xac-dinh-ma-so-etan-402376-d1.html"
+    }
+  },
+  {
+    "ma": "31021000",
+    "cauKhach": "Dung dịch AdBlue xử lý khí thải động cơ diesel, gồm urê khoảng 32,5% và nước, đóng can nhựa 10,9 kg",
+    "maLan": [],
+    "tenDongBieuThue": "- Urê, có hoặc không ở trong dung dịch nước",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "4389/TB-TCHQ",
+      "nam": 2022,
+      "trich": "Tên gọi theo cấu tạo, công dụng: Urê trong dung dịch nước (hàm lượng urê ~ 32% tính theo trọng lượng dung dịch), đóng gói 10,9 kg/can. Theo khai báo mặt hàng được sử dụng để xử lý khí thải cho động có diesel. thuộc nhóm 31.02 “Phân khoáng hoặc phân hóa học, có chứa nitơ”, mã số 3102.10.00 “- Urê, có hoặc không ở trong dung dịch nước” tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#31021000",
+      "url": "https://www.tracuuhs.com/tin-tuc/tchq-4389-2022"
+    }
+  },
+  {
+    "ma": "33049990",
+    "cauKhach": "Son dưỡng môi URGO giúp dưỡng ẩm cho môi khô nứt nẻ, hàng mỹ phẩm chăm sóc môi",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "20421/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 33.04 \"Mỹ phẩm hoặc các chế phẩm để trang điểm và các chế phẩm dưỡng da (trừ dược phẩm), kể cả các chế phẩm chống nắng hoặc bắt nắng; các chế phẩm dùng cho móng tay hoặc móng chân\", phân nhóm \"- Loại khác \", phân nhóm 3304.99 \"- - Loại khác \", mã số 3304.99.90 \"- - - Loại khác \" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#33049990",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-20421-tb-chq-2026-ket-qua-xac-dinh-ma-so-son-duong-moi-duong-am-445260-d6.html"
+    }
+  },
+  {
+    "ma": "34029012",
+    "cauKhach": "Chất tẩy rửa gốc nước công nghiệp, chất hoạt động bề mặt 17,5%, chất ức chế ăn mòn kim loại, chất bảo quản kiềm, còn lại là nước",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Chế phẩm giặt, rửa hoặc chế phẩm làm sạch dạng anion, kể cả các chế phẩm tẩy trắng, làm sạch hoặc tẩy nhờn",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "15748/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 34.02 \" Chất hữu cơ hoạt động bề mặt (trừ xà phòng); các chế phẩm hoạt động bề mặt, các chế phẩm dùng để giặt, rửa (kể cả các chế phẩm dùng để giặt, rửa phụ trợ) và các chế phẩm làm sạch, có hoặc không chứa xà phòng, trừ các loại thuộc nhóm 34.01\", phân nhóm 3402.90 \"- Loại khác\", phân nhóm \"- – Dạng lỏng \", mã số 3402.90.12 \"- – – Chế phẩm giặt, rửa hoặc chế phẩm làm sạch dạng anion, kể cả các chế phẩm tẩy trắng, làm sạch hoặc tẩy nhờn\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#34029012",
+      "url": "https://thutucxuatnhapkhau.vn/thong-bao-15748-tb-chq/"
+    }
+  },
+  {
+    "ma": "35061000",
+    "cauKhach": "Keo epoxy đóng rắn bằng tia UV, dùng phủ và dán linh kiện điện tử, độ co ngót thấp",
+    "maLan": [],
+    "tenDongBieuThue": "- Các sản phẩm phù hợp dùng như keo hoặc như các chất kết dính, đã đóng gói để bán lẻ như keo hoặc như các chất kết dính, khối lượng tịnh không quá 1kg",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "577/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 35.06 \"Keo đã điều chế và các chất kết dính đã điều chế khác, chưa được chi tiết hoặc ghiở nơi khác; các sản phẩm phù hợp dùng như keo hoặc các chất kết dính, đã đóng gói để bán lẻ như keo hoặc như các chất kết dính, khối lượng tịnh không quá 1 kg\", mã số 3506.10.00 \"- Các sản phẩm phù hợp dùng như keo hoặc như các chất kết dính, đã đóng gói để bán lẻ như keo hoặc như các chất kết dính, khối lượng tịnh không quá 1kg\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#35061000",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-577-tb-chq-2026-ket-qua-xac-dinh-ma-so-keo-epoxy-dong-ran-bang-tia-uv-425422-d6.html"
+    }
+  },
+  {
+    "ma": "38089490",
+    "cauKhach": "Chế phẩm diệt tảo và diệt nấm mốc pha vào sơn và thạch cao để bảo vệ màng sơn khô, hàng Rocima 363",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "30820/TB-CHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 38.08 \"Thuốc trừ côn trùng, thuốc diệt loài gặm nhấm, thuốc trừ nấm, thuốc diệt cỏ, thuốc chống nẩy mầm và thuốc điều hòa sinh trưởng cây trồng, thuốc khử trùng và các sản phẩm tương tự, được làm thành dạng nhất định hoặc đóng gói để bán lẻ hoặc như các chế phẩm hoặc sản phẩm (ví dụ, băng, bấc và nến đã xử lý lưu huỳnh và giấy bẫy ruồi).\", phân nhóm \"- Loại khác:\", phân nhóm 3808.94 \"- - Thuốc khử trùng:\", mã số 3808.94.90 \"- - - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam./.",
+      "tepBieuThue": "hs-code-api data/tax.json#38089490",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-30820-tb-chq-2025-ket-qua-xac-dinh-ma-so-rocimatm-363-biocide-416414-d6.html"
+    }
+  },
+  {
+    "ma": "56074900",
+    "cauKhach": "Dây tết bện 100% polyethylene đường kính khoảng 1,1 mm dạng cuộn, làm dây giày thể thao",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "2381/TB-CHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 56.07 \"Dây xe, chão bện (cordage), thừng và cáp, đã hoặc chưa tết hoặc bện và đã hoặc chưa ngâm tẩm, tráng, phủ hoặc bao ngoài bằng cao su hoặc plastic.\", phân nhóm \"- Từ polyetylen hoặc polypropylen:\", mã số 5607.49.00 \"- - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#56074900",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-2381-tb-chq-cua-cuc-hai-quan-ve-ket-qua-xac-dinh-truoc-ma-so-doi-voi-day-vai-cho-giay-the-thao-tx6-lace-399818-d6.html"
+    }
+  },
+  {
+    "ma": "57050099",
+    "cauKhach": "Thảm chùi chân chữ WELCOME 48x68cm, mặt trên là sợi nhựa PVC rối dạng không dệt, dày khoảng 1cm",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "1171/TB-TCHQ",
+      "nam": 2020,
+      "trich": "thuộc nhóm 57.05 \"Các loại thảm khác và các loại hàng dệt trải sàn khác, đã hoặc chưa hoàn thiện\", phân nhóm \"- Loại khác\", mã số 5705.00.99 \"- - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#57050099",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-1171-tb-tchq-2020-ket-qua-phan-loai-tham-chui-chan-295559-d6.html"
+    }
+  },
+  {
+    "ma": "58061090",
+    "cauKhach": "Băng vải nylon pha polyester khổ 38mm dạng cuộn màu đen, dệt thoi có vòng lông, dùng trong ngành may",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "129/TB-TCHQ",
+      "nam": 2021,
+      "trich": "thuộc nhóm 58.06 \"Vải dệt thoi khổ hẹp, trừ các loại hàng thuộc nhóm 58.07; vải khổ hẹp gồm toàn sợi dọc không có sợi ngang liên kết với nhau bằng chất keo dính (bolducs)\", phân nhóm 5806.10 \"- Vải dệt thoi có tạo vòng lông (kể cả vải khăn lông và các loại vải dệt nổ i vòng tương tự) và vải dệt từ sợi sơnin (chenille)\", mã số 5806.10.90 \"- - Loại khác\", tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#58061090",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-129-tb-tchq-2021-phan-loai-bang-vai-nylon-dung-trong-nganh-may-mac-294276-d6.html"
+    }
+  },
+  {
+    "ma": "59112000",
+    "cauKhach": "Lưới vải dệt từ sợi monofilament polyester (PET 99%) dạng cuộn, tời ra đưa thẳng vào máy căng lưới",
+    "maLan": [],
+    "tenDongBieuThue": "- Vải dùng để rây sàng (bolting cloth), đã hoặc chưa hoàn thiện",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "3903/TB-TCHQ",
+      "nam": 2023,
+      "trich": "thuộc nhóm 59.11 “Các sản phẩm và mặt hàng dệt, phục vụ cho mục đích kỹ thuật, đã nêu tại Chú giải 7 của Chương này.”, mã số 5911.20.00 “- Vài dùng để rây sàng (bolting cloth), đã hoặc chưa hoàn thiện” tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam",
+      "tepBieuThue": "hs-code-api data/tax.json#59112000",
+      "url": "https://www.tracuuhs.com/tin-tuc/tchq-3903-2023"
+    }
+  },
+  {
+    "ma": "60019290",
+    "cauKhach": "Vải dệt kim tạo lông ngắn một mặt 100% polyester, tẩm PU mặt lông nhưng mắt thường không thấy lớp tẩm, khổ trên 30cm, 345g/m2",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "2544/TB-TCHQ",
+      "nam": 2020,
+      "trich": "thuộc nhóm 60.01 \"Vải có tạo vòng lông, kể cả các loại vải \"vòng lông dài\" và vải khăn lông, dệt kim hoặc móc\", phân nhóm \"- Loại khác:\", phân nhóm 6001.92 \"- - Từ xơ nhân tạo\", mã số 6001.92.90 \"- - - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#60019290",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-2544-tb-tchq-2020-phan-loai-vai-det-pu-synthetic-leather-skin-suede-294820-d6.html"
+    }
+  },
+  {
+    "ma": "61179000",
+    "cauKhach": "Cổ áo dệt kim bo rib 100% polyester dệt từ sợi màu, cỡ 35x8cm, để may quần áo trẻ em",
+    "maLan": [],
+    "tenDongBieuThue": "- Các chi tiết",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "2274/TB-TCHQ",
+      "nam": 2020,
+      "trich": "thuộc nhóm 61.17 \"Hàng phụ kiện may mặc đã hoàn chỉnh khác, dệt kim hoặc móc; các chi tiết dệt kim hoặc móc của quần áo hoặc của hàng may mặc phụ trợ.\", mã số 6117.90.00 \"- Các chi tiết\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#61179000",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-2274-tb-tchq-2020-phan-loai-vai-det-kim-100-polyester-292931-d6.html"
+    }
+  },
+  {
+    "ma": "63079090",
+    "cauKhach": "Bộ toan áo phẫu thuật khớp gối bằng vải không dệt polypropylene, dùng trong phòng mổ để chống nhiễm khuẩn",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "13270/TB-CHQ",
+      "nam": 2026,
+      "trich": "thuộc nhóm 63.07 \"Các mặt hàng đã hoàn thiện khác, kể cả mẫu cắt may\", phân nhóm 6307.90 \"- Loại khác\", mã số 6307.90.90 \"- - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#63079090",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-13270-tb-chq-2026-ket-qua-xac-dinh-ma-so-bo-toan-ao-phau-thuat-khop-goi-427793-d6.html"
+    }
+  },
+  {
+    "ma": "68029900",
+    "cauKhach": "Đá dolomit tự nhiên xẻ tấm dày 3cm, kích thước lớn, đánh bóng một mặt, ốp lát xây dựng",
+    "maLan": [],
+    "tenDongBieuThue": "- - Đá khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "1667/TB-TCHQ",
+      "nam": 2020,
+      "trich": "thuộc nhóm 68.02 \"Đá làm tượng đài hoặc đá xây dựng đã được gia công (trừ đá phiến) và các sản phẩm làm từ các loại đá trên, trừ các sản phẩm thuộc nhóm 68.01; đá khối dùng để khảm và các loại tương tự, bằng đá tự nhiên (kể cả đá phiến), có hoặc không có lớp lót; đá hạt, đá dăm và bột đá đã nhuộm màu nhân tạo, làm bằng đá tự nhiên (kể cả đá phiến).\", phân nhóm \"- Loại khác:\", mã số 6802.99.00 \"- - Đá khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#68029900",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-1667-tb-tchq-2020-phan-loai-da-xe-tu-da-marble-tu-nhien-dang-tam-294117-d6.html"
+    }
+  },
+  {
+    "ma": "74081190",
+    "cauKhach": "Dây đồng tinh luyện 99,95% dạng cuộn, tiết diện tròn đặc đường kính khoảng 20mm",
+    "maLan": [],
+    "tenDongBieuThue": "- - - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "1757/TB-TCHQ",
+      "nam": 2020,
+      "trich": "thuộc nhóm 74.08 \"Dây đồng\", phân nhóm \"- Bằng đồng tinh luyện\", phân nhóm 7408.11 \"- - Có kích thước mặt cắt ngang tối đa trên 6 mm\", mã số 7408.11.90 \"- - - Loại khác\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#74081190",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-1757-tb-tchq-2020-phan-loai-day-dong-don-dang-cuon-294057-d6.html"
+    }
+  },
+  {
+    "ma": "75089090",
+    "cauKhach": "Mặt nạ kim loại (stencil) bằng niken mạ mỏng khoảng 15 micromet gắn trên khung nhôm, dùng quét kem hàn lên bo mạch",
+    "maLan": [],
+    "tenDongBieuThue": "- - Loại khác",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "213/TB-TCHQ",
+      "nam": 2024,
+      "trich": "thuộc nhóm 75.08 “Sản phẩm khác bằng niken”, phân nhóm 7508.90 “- Loại khác”, mã số 7508.90.90 “- - Loại khác” tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam",
+      "tepBieuThue": "hs-code-api data/tax.json#75089090",
+      "url": "https://www.tracuuhs.com/tin-tuc/tchq-213-2024"
+    }
+  },
+  {
+    "ma": "78011000",
+    "cauKhach": "Chì tinh luyện độ tinh khiết 99,99%, chưa gia công, nhập khẩu làm nguyên liệu",
+    "maLan": [],
+    "tenDongBieuThue": "- Chì tinh luyện",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "1120/TB-TCHQ",
+      "nam": 2019,
+      "trich": "thuộc nhóm 78.01 \"Chì (Pb) chưa gia công\", mã số 7801.10.00 \"- Chì (Pb) tinh luyện\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam. Mô tả kỹ thuật: Chì (Pb) tinh luyện, chưa gia công. Căn cứ: TB-TCHQ số 1120/TB-TCHQ.",
+      "tepBieuThue": "hs-code-api data/tax.json#78011000",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-1120-tb-tchq-2019-phan-loai-chi-nau-297126-d6.html"
+    }
+  },
+  {
+    "ma": "80011000",
+    "cauKhach": "Thiếc dạng viên bán cầu đường kính 20mm, độ tinh khiết Sn tối thiểu 99,95%, dùng sản xuất linh kiện điện tử",
+    "maLan": [],
+    "tenDongBieuThue": "- Thiếc, không hợp kim",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "26548/TB-CHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 80.01 \"Thiếc chưa gia công\", mã số 8001.10.00 \"- Thiếc, không hợp ki m\" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam. Mô tả kỹ thuật: Thiếc dạng bán cầu, đường kính 20mm, dùng trong sản xuất linh kiện điện tử, hóa chất và mỹ nghệ, có . Căn cứ: TB-TCHQ số 26548/TB-CHQ.",
+      "tepBieuThue": "hs-code-api data/tax.json#80011000",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-26548-tb-chq-2025-ket-qua-xac-dinh-ma-so-thiec-ban-cau-duong-kinh-20mm-414475-d6.html"
+    }
+  },
+  {
+    "ma": "91021200",
+    "cauKhach": "Vòng đeo tay thông minh Huawei Band 10 màn hình cảm ứng AMOLED, có chức năng xem giờ, kết nối điện thoại",
+    "maLan": [],
+    "tenDongBieuThue": "- - Chỉ có mặt hiển thị bằng quang điện tử",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "18804/TB-CHQ",
+      "nam": 2025,
+      "trich": "thuộc nhóm 91.02 \"Đồng hồ đeo tay, đồng hồ bỏ túi và các loại đồng hồ cá nhân khác, kể cả đồng hồ bấm giờ, trừ các loại thuộc nhóm 91.01\", phân nhóm \"- Đồng hồ đeo tay, hoạt động bằng điện, có hoặc không lắp kèm bộ phận bấm giờ\", mã số 9102.12.00 \"- - Chỉ có mặt hiển thị bằng quang điện tử \" tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#91021200",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-18804-tb-chq-cua-cuc-hai-quan-ve-ket-qua-xac-dinh-truoc-ma-so-doi-voi-thiet-bi-deo-tay-thong-minh-huawei-band-10-khung-nhua-408512-d6.html"
+    }
+  },
+  {
+    "ma": "96039010",
+    "cauKhach": "Bó sợi monofilament polyester dài khoảng 52mm bó tròn đường kính 6cm, làm đầu cọ sơn",
+    "maLan": [],
+    "tenDongBieuThue": "- - Túm và búi đã làm sẵn để làm chổi hoặc bàn chải",
+    "nguon": {
+      "loai": "TB-TCHQ",
+      "soHieu": "3839/TB-TCHQ",
+      "nam": 2019,
+      "trich": "thuộc nhóm 96.03 \"Chổi, bàn chải (kể cả các loại bàn chải là những bộ phận của máy, dụng cụ hoặc xe), dụng cụ cơ học vận hành bằng tay để quét sàn, không có động cơ, giẻ lau sàn và chổi bằng lông vũ; túm và búi đã làm sẵn để làm chổi hoặc bàn chải; miếng thấm và con lăn để sơn hoặc vẽ; chổi cao su (trừ con lăn bằng cao su)\", phân nhóm 9603.90 \"- Loại khác\", mã số 9603.90.10 - - Túm và búi đã làm sẵn để làm chổi hoặc bàn chải tại Danh mục hàng hóa xuất khẩu, nhập khẩu Việt Nam.",
+      "tepBieuThue": "hs-code-api data/tax.json#96039010",
+      "url": "https://luatvietnam.vn/xuat-nhap-khau/thong-bao-3839-tb-tchq-2019-phan-loai-hang-hoa-la-soi-filament-dung-lam-co-son-297139-d6.html"
+    }
   }
 ]
