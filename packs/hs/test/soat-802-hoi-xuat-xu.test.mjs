@@ -223,11 +223,11 @@ test('[OZV-866] câu hỏi thuộc tính gọi phần TÊN MÓN, không đọc l
 // trích biểu thuế / thông báo TCHQ nên không ca nào khai xuất xứ; ca nào khai thì bóc mới là đúng.
 const KHAI_XUAT_XU_RE = /(xu[aấ]t\s*x[uứ]|made\s*in|nh[aậ]p\s*(?:kh[aẩ]u\s*)?t[uừ]|h[aà]ng\s+(?:Nh[aậ]t|H[aà]n|Trung|[ĐD][uứ]c|M[yỹ]))/i;
 
-test('[OZV-866] bocCumXuatXu giữ nguyên chữ 50 ca bộ đề luật khi ca KHÔNG khai xuất xứ', async () => {
+test('[OZV-866] bocCumXuatXu giữ nguyên chữ 100 ca bộ đề luật khi ca KHÔNG khai xuất xứ', async () => {
   const { readFileSync } = await import('node:fs');
   const { bocCumXuatXu } = await import('../ky-luat-hoi.js');
   const bo = JSON.parse(readFileSync(new URL('../../../eval/bo-de/phan-loai-tu-luat.json', import.meta.url), 'utf8'));
-  assert.ok(bo.length >= 50, `bộ đề luật phải còn đủ ca, đang ${bo.length}`);
+  assert.ok(bo.length >= 100, `bộ đề luật phải còn đủ ca, đang ${bo.length}`);
   let soCaDo = 0;
   for (const c of bo) {
     if (KHAI_XUAT_XU_RE.test(c.cauKhach)) continue;    // ca có khai xuất xứ → bóc là ĐÚNG
@@ -236,5 +236,5 @@ test('[OZV-866] bocCumXuatXu giữ nguyên chữ 50 ca bộ đề luật khi ca 
     assert.equal(bocCumXuatXu(c.cauKhach), goc,
       `ca ${c.ma}: bóc mất chữ kỹ thuật của mô tả không khai xuất xứ`);
   }
-  assert.ok(soCaDo >= 45, `lọc quá tay, chỉ còn ${soCaDo}/${bo.length} ca được đo`);
+  assert.ok(soCaDo >= 90, `lọc quá tay, chỉ còn ${soCaDo}/${bo.length} ca được đo`);
 });
