@@ -56,6 +56,7 @@ export function openStore(path = ':memory:') {
      * Ném nếu tệp đích đã có (SQLite không ghi đè) hoặc db hỏng; người gọi tự xử.
      */
     vacuumInto: (path) => { db.prepare('VACUUM INTO ?').run(String(path)); },
+    listConvs: (limit = 100) => db.prepare("SELECT * FROM convs ORDER BY COALESCE(last_inbound_at, state_at, '') DESC, conv_id ASC LIMIT ?").all(Math.max(1, Math.min(500, Number(limit) || 100))),
     close: () => db.close(),
   };
 }
