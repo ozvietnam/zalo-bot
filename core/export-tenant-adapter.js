@@ -70,7 +70,7 @@ export function createTenantProfile({
 
   /** Kiểm tra Giờ Yên theo đúng múi giờ IANA của khách thuê (mặc định 23:00–07:00). */
   function isQuietHour(dateObj = new Date()) {
-    if (quietStartHour === quietEndHour) return false;
+    if (quietStartHour === quietEndHour || dateObj === null) return false;
     const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
     if (Number.isNaN(d.getTime())) return false;
     const hour = Number(hourFormatter.format(d)) % 24;
