@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-03 · commit: 3d2f19c
 > Cập nhật: 2026-11-27 · commit: b625f56
 > Cập nhật: 2026-11-26 · commit: 0ecfb2f
 > Cập nhật: 2026-11-26 · commit: 7b9c55b
@@ -16,6 +17,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-03 — OZV-810 (zalo-bot): đầu nối xuất khẩu đa khách thuê `core/export-tenant-adapter.js` + sổ công nghệ VIP 14 ngày `docs/tech-radar.json` (nhánh `vip-xuat-khau-adapter-radar`, gốc `3d2f19c`)
+
+- **Vì sao:** chuẩn bị đóng gói xuất khẩu đa khách thuê quốc tế và mở đường cho `Spec 009` (tác nhân 25+ công cụ MCP đa lượt) mà không đổi hành vi đường chạy hiện tại (`OFF == main`): (1) cần lớp cấu hình khách thuê theo múi giờ chuẩn `IANA` (`America/Los_Angeles`, `Europe/Berlin`, `Asia/Tokyo`, mặc định `Asia/Ho_Chi_Minh`) cho Giờ Yên `23:00–07:00` kèm câu báo lỗi chung sạch 100% không lộ tên miền riêng; (2) cần bộ chọn `Top-K` công cụ nhẹ khớp cả tiếng Việt có dấu và không dấu qua `normVi` (`core/text.js:3`); (3) cần sổ radar công nghệ chu kỳ VIP 14 ngày gắn hạn rà soát kiến trúc.
+- **Kết quả:** thêm `core/export-tenant-adapter.js:1` (`0` dependency, gọn `< 120` dòng theo Điều VI, không gọi `.sendText` theo Điều I, rơi an toàn về `Asia/Ho_Chi_Minh` khi múi giờ sai chuẩn `IANA` theo Điều VII) và `docs/tech-radar.json:1` (`schemaVersion: "1.1.0"`, `reviewCycleDays: 14`, `xemLaiNgay: "2026-12-17"`, Giờ Yên `23:00-07:00`); ghi lý do tệp mới vào `specs/001-nen-tang-chung/plan.md:95` và cập nhật bảng ánh xạ tại `docs/wiki/kien-truc.md:59`, `docs/wiki/kien-truc.md:67`.
+- **Test đỏ trước:** `test/core/export-tenant-adapter.test.mjs:1` (13 test kiểm biên giờ UTC/IANA quốc tế, khoảng giờ trong ngày & tắt giờ yên, rơi an toàn `IANA`, khử ký tự điều khiển/thẻ màu/URL ở `genericErrorMessage`, rút 26 → 6 công cụ có `stickyToolNames` + thứ tự ổn định, kiểm `docs/tech-radar.json` và ràng buộc Điều I/VI/IX).
+- **Trang đổi:** `docs/wiki/kien-truc.md`, `docs/wiki/log.md`.
 
 ## 2026-11-27 — OZV-2433 (zalo-bot): sửa `laCauTraMonMoiSauHandoff` trong `packs/hs/luong-chu.js` — không chặn nhầm chữ `"ạ"`/từ hàng hoá (`"đo/dây/chứa/rời"`) và chặn đúng câu hỏi `"thủ tục nhập khẩu"` theo mã cũ (nhánh `ozv-2433-sua-mon-moi-sau-handoff`, gốc `b625f56`)
 

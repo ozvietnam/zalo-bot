@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.1.0",
+  "repo": "zalo-bot",
+  "updatedAt": "2026-12-03",
+  "mission": "Sản phẩm Tinh Hoa Xuất Khẩu Thế Giới: Khung tác nhân hội thoại doanh nghiệp đa kênh 0-dependency (Node.js >=22.13 + node:sqlite), có một cửa gửi duy nhất (gate.js), người cầm phòng (handoff) và kiểm toán che PII tuyệt đối.",
+  "invariants": [
+    "0 thư viện ngoài (không NestJS/LangChain); mỗi tệp lõi gọn dưới 300 dòng theo Hiến pháp dự án",
+    "Chỉ core/gate.js được gửi tin ra ngoài; người trước máy (phòng human máy tuyệt đối im 0 tin, SC-002); Giờ Yên mặc định 23:00-07:00",
+    "Không rò rỉ tên miền riêng, khóa bí mật hay SĐT khách thật khi đóng gói xuất khẩu đa khách thuê"
+  ],
+  "radarItems": [
+    {
+      "id": "zalo-bot:export-grade-agent-core",
+      "repo": "zalo-bot",
+      "noiDau": "core/mcp.js còn giữ URL mặc định nội bộ và chờ đồng bộ 150s; Giờ Yên 23:00-07:00 đang khóa cứng UTC+7; khi mở Spec 009 (vòng lặp 25+ công cụ nhớ 4-6 lượt) nếu nạp hết toàn bộ schema công cụ mỗi lượt sẽ chậm >35s và tốn token gấp 5 lần.",
+      "nhuCau": "[VIP Xuất Khẩu 14 Ngày] Định tuyến công cụ động Spec 009, hỗ trợ MCP 2026-07-28 Tasks bất đồng bộ qua core/jobs.js, Giờ Yên 23:00-07:00 theo múi giờ IANA đa quốc gia và Adapter kênh quốc tế (WhatsApp Cloud, Telegram, Messenger)",
+      "trangThai": "THU",
+      "dangDung": "Node.js >=22.13 0-dependency + SQLite WAL 11 bảng + core/gate.js + core/handoff.js + MCP Streamable HTTP 2025-06-18",
+      "dangThu": "core/export-tenant-adapter.js (Giờ Yên 23:00-07:00 theo múi giờ IANA + rút gọn tối đa 6 công cụ/lượt cho Spec 009) + nâng MCP Tasks phối hợp core/jobs.js + kênh Messenger/WhatsApp có detectsHumanReplies",
+      "daBo": [
+        "Đưa framework bên thứ ba (LangChain, NestJS) vào lõi làm mất tính tự chủ 0-dependency",
+        "Để bot tự động gọi chốt đơn hoặc gửi tin quét chăm sóc lại khách đang im lặng (vi phạm Điều II)",
+        "Nhồi toàn bộ 26 schema công cụ nguyên khối vào mọi vòng lặp chat ngắn"
+      ],
+      "adapterFile": "core/mcp.js, channels/ & core/export-tenant-adapter.js",
+      "nguonCanh": [
+        "MCP Specification 2026-07-28 (Tasks, Elicitation, Streamable HTTP)",
+        "WhatsApp Business Cloud API / Meta Graph Webhook / Telegram Bot API changelogs",
+        "Gemini 3.8 / Flash-Lite tool-calling latency benchmarks"
+      ],
+      "reviewCycleDays": 14,
+      "lastReviewedAt": "2026-12-03",
+      "xemLaiNgay": "2026-12-17",
+      "dieuKienXemLai": "VIP 14 ngày: quét định kỳ 2 tuần/lần săn kiến trúc giữ ngữ cảnh đa lượt và kênh giao tiếp quốc tế mới"
+    }
+  ]
+}

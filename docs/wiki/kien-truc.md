@@ -1,6 +1,6 @@
 # Kiến trúc
 
-> Cập nhật: 2026-11-07 · commit: 0842386
+> Cập nhật: 2026-12-03 · commit: 3d2f19c
 
 Từ 07/11/2026 (T016) repo chỉ có **một lớp chạy thật**: lõi `core/` đã được nối vào `server.js`.
 Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào chạy song song.
@@ -57,11 +57,13 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Lưu trữ SQLite | `core/store.js`, `core/store/schema.js` |
 | Chọn gói | `core/registry.js` |
 | Cấu hình đọc từ môi trường | `core/config.js` |
+| Đầu nối xuất khẩu đa khách thuê & chọn công cụ động | `core/export-tenant-adapter.js` |
 | Kênh Zalo | `channels/zalo-bot.js` |
 | Client MCP Cổng OZ | `core/mcp.js` |
 | Gói hải quan | `packs/hs/index.js`, `packs/hs/packages.js` |
 | Sổ ghi lượt "trượt từ vựng" | `packs/hs/miss-log.js` |
 | Não AI | `packs/hs/brain.js`, `packs/hs/editor.js`, `packs/hs/llm2.js` |
 | Giám sát | `scripts/giam-sat.mjs`, `scripts/giam-sat/tinh-hieu.js` |
+| Sổ radar công nghệ VIP (chu kỳ 14 ngày) | `docs/tech-radar.json` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).
