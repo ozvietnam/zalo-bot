@@ -137,12 +137,12 @@ MENU_SO_0_3=1 node scripts/qa-that.mjs --mock   # cờ BẬT
 
 ### Bộ đề dựng từ văn bản pháp luật
 
-Bộ đề nằm ở `eval/bo-de/phan-loai-tu-luat.json`: **80 ca, trải 54 chương** biểu thuế (50 ca đợt đầu, PR #204; 30 ca thêm ở OZV-2478, mỗi ca một chương mới: 02 09 11 15–17 20 22 23 28 29 31 33–35 38 56–59 61 63 68 74 75 78 80 91 96 và một ca chương 60). Mỗi ca dựng từ hai nguồn pháp luật, không từ tờ khai cũ hay bộ vàng nội bộ (`oz-gold-final.jsonl`) — theo chỉ đạo CEO 10/11 "phân loại HS bám luật":
+Bộ đề nằm ở `eval/bo-de/phan-loai-tu-luat.json`: **100 ca, trải 71 chương** biểu thuế (50 ca đợt đầu, PR #204; 30 ca thêm ở OZV-2478; 20 ca hoàn tất mốc 100 ca ở OZV-323 mở rộng thêm 17 chương mới: 03 04 13 14 18 19 26 30 41 44 46 51 53 55 76 81 89). Mỗi ca dựng từ hai nguồn pháp luật, không từ tờ khai cũ hay bộ vàng nội bộ (`oz-gold-final.jsonl`) — theo chỉ đạo CEO 10/11 "phân loại HS bám luật":
 
 - **tên dòng biểu thuế** (trường `tenDongBieuThue`, trỏ về dòng tám số bằng `nguon.tepBieuThue`);
 - **Thông báo kết quả phân loại của Tổng cục Hải quan** (`nguon.loai = "TB-TCHQ"`, kèm `nguon.soHieu`, `nguon.nam` và `nguon.trich` trích nguyên văn đoạn căn cứ; đợt OZV-2478 có thêm `nguon.url` trỏ trang đăng văn bản để soát lại).
 
-Ca nào văn bản đã nêu rõ mã dễ lẫn thì ghi vào `maLan` (50/80 ca có — 30 ca đợt OZV-2478 để trống vì Thông báo chỉ nêu mã kết luận, không nêu mã loại trừ; không tự đặt mã lẫn ngoài văn bản), nên bộ đề nặng về **ranh giới khó** chứ không phải hàng dễ. Câu khách (`cauKhach`) bị máy kiểm bốn điều, vì hỏng một trong bốn là bộ đề chấm oan con bot:
+Ca nào văn bản đã nêu rõ mã dễ lẫn thì ghi vào `maLan` (70/100 ca có — 30 ca đợt OZV-2478 để trống vì Thông báo chỉ nêu mã kết luận, không nêu mã loại trừ; 20 ca đợt OZV-323 đều có mã loại trừ trong văn bản), nên bộ đề nặng về **ranh giới khó** chứ không phải hàng dễ. Câu khách (`cauKhach`) bị máy kiểm bốn điều, vì hỏng một trong bốn là bộ đề chấm oan con bot:
 
 - **không chứa sẵn mã HS** — mớm đáp án thì phép đo thành vô nghĩa;
 - **không phải tên nhóm/dòng biểu thuế chép lại** từ đoạn trích. Khách thật gõ "sạc pin cho điện thoại di động", không gõ nguyên văn tên nhóm trong ngoặc kép của Thông báo; chép như vậy thì ca thiếu hẳn dữ kiện nhận dạng và bot bị chấm trượt dù làm đúng luật;
