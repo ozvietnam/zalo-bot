@@ -104,19 +104,19 @@ specs/012-le-tan-da-mat-tran/
 
 core/
 ├── debounce.js                   # [ĐÃ LÀM - T1201] Thuộc LÕI điều phối đầu vào trước engine.process (< 150 dòng)
-├── identity-stitch.js            # [KẾ HOẠCH - T1203] Thuộc LÕI quản lý khách & ký ức đa mặt trận theo SĐT
-├── memory-summary.js             # [KẾ HOẠCH - T1203] Thuộc LÕI tóm tắt ký ức Tầng 2 dùng chung mọi gói
-├── media-minio.js                # [KẾ HOẠCH - T1205] Thuộc LÕI lưu ảnh bền vào MinIO nội bộ & gắn nhãn 4 loại ảnh
-├── channel-accounts.js           # [KẾ HOẠCH - T1206] Thuộc LÕI đa tài khoản mã hóa AES-256 + nhân xưng + loại trừ
-└── erp-reception.js              # [KẾ HOẠCH - T1208] Thuộc LÕI cầu API đồng bộ Bàn Lễ Tân Đa Kênh trên erp-xnk
+├── identity-stitch.js            # [ĐÃ LÀM - T1203] Thuộc LÕI quản lý khách & ký ức đa mặt trận theo SĐT (208 dòng)
+├── memory-summary.js             # [ĐÃ LÀM - T1203] Thuộc LÕI tóm tắt ký ức Tầng 2 dùng chung mọi gói (149 dòng)
+├── media-minio.js                # [ĐÃ LÀM - T1205] Thuộc LÕI lưu ảnh bền vào MinIO nội bộ & gắn nhãn 4 loại ảnh (194 dòng)
+├── channel-accounts.js           # [ĐÃ LÀM - T1206] Thuộc LÕI đa tài khoản mã hóa AES-256 + nhân xưng + loại trừ (232 dòng)
+└── erp-reception.js              # [ĐÃ LÀM - T1208] Thuộc LÕI cầu API đồng bộ Bàn Lễ Tân Đa Kênh trên erp-xnk (246 dòng)
 
 channels/
-└── web-chat.js                   # [ĐÃ LÀM - T1202] Thuộc KÊNH theo contracts/channel.md cho Website (< 200 dòng)
+└── web-chat.js                   # [ĐÃ LÀM - T1202] Thuộc KÊNH theo contracts/channel.md cho Website (129 dòng)
 
-packs/cskh/                       # [KẾ HOẠCH - T1204] Thuộc GÓI nghiệp vụ: 4 nấc CSKH, nối oz-freight-api,
-                                  # tri thức content-factory, thẻ VietQR gói cố định & Đơn nháp erp-xnk
+packs/cskh/                       # [ĐÃ LÀM - T1204] Thuộc GÓI nghiệp vụ: data/router/order-handoff/index (4 nấc CSKH,
+                                  # 32 ca eval E01-E32, thẻ VietQR gói cố định & Đơn nháp erp-xnk)
 
-services/personal-bridge/         # [KẾ HOẠCH - T1207] Dịch vụ cầu nối TÁCH RỜI cho Nick Zalo/FB chính chủ
+services/personal-bridge/         # [ĐÃ LÀM - T1207] Dịch vụ cầu nối TÁCH RỜI (index.js 225 dòng) cho Nick Zalo/FB chính chủ
                                   # (độ trễ gõ 3-8s, chủ nick gõ tay im 100%, giữ lõi 0 dependency)
 
 test/core/

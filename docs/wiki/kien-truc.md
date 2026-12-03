@@ -1,6 +1,6 @@
 # Kiến trúc
 
-> Cập nhật: 2026-12-03 · commit: 3d2f19c
+> Cập nhật: 2026-12-03 · commit: 92f5e2e
 
 Từ 07/11/2026 (T016) repo chỉ có **một lớp chạy thật**: lõi `core/` đã được nối vào `server.js`.
 Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào chạy song song.
@@ -65,5 +65,13 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Não AI | `packs/hs/brain.js`, `packs/hs/editor.js`, `packs/hs/llm2.js` |
 | Giám sát | `scripts/giam-sat.mjs`, `scripts/giam-sat/tinh-hieu.js` |
 | Sổ radar công nghệ VIP (chu kỳ 14 ngày) | `docs/tech-radar.json` |
+| Bộ gom tin rời rạc 3–5 giây (T1201) | `core/debounce.js` |
+| Kênh hộp chat Website khách vãng lai (T1202) | `channels/web-chat.js` |
+| Khâu nối hồ sơ đa kênh & tóm tắt ký ức Tầng 2 (T1203) | `core/identity-stitch.js`, `core/memory-summary.js` |
+| Gói CSKH 4 nấc & Đơn nháp `erp-xnk` (T1204) | `packs/cskh/index.js`, `packs/cskh/router.js`, `packs/cskh/order-handoff.js` |
+| Kho ảnh MinIO nội bộ & phân loại 4 loại ảnh (T1205) | `core/media-minio.js` |
+| Kho đa tài khoản `AES-256-GCM` & loại trừ (T1206) | `core/channel-accounts.js` |
+| Cầu nối tách rời Nick Zalo/FB chính chủ (T1207) | `services/personal-bridge/index.js` |
+| Đầu nối API Bàn Lễ Tân Đa Kênh trên `erp-xnk` (T1208) | `core/erp-reception.js`, `core/store.js` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).

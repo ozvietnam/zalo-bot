@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-03 · commit: 92f5e2e
 > Cập nhật: 2026-12-03 · commit: 3d2f19c
 > Cập nhật: 2026-11-27 · commit: b625f56
 > Cập nhật: 2026-11-26 · commit: 0ecfb2f
@@ -17,6 +18,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-03 — Spec 012 (T1201–T1208): hoàn tất toàn bộ 8 module Tổng đài Lễ tân đa mặt trận (`PR #301`, `#304`–`#309`, gốc `92f5e2e`)
+
+- **Vì sao:** xây đủ bộ module lõi, kênh WebChat, gói CSKH 4 nấc, lưu ảnh MinIO, đa tài khoản mã hóa, cầu nối Nick chính chủ tách tiến trình và đầu nối Bàn Lễ Tân Đa Kênh cho `erp-xnk` theo kiến trúc lễ tân đa mặt trận đã thống nhất với CEO (giữ nguyên 0 dependency lõi, mọi tin ra qua `core/gate.js`, mỗi tệp < 300 dòng).
+- **Kết quả:** hoàn thành và gộp đủ `T1201` (`core/debounce.js:1`, 143 dòng), `T1202` (`channels/web-chat.js:1`, 129 dòng), `T1203` (`core/identity-stitch.js:1`, 208 dòng + `core/memory-summary.js:1`, 149 dòng), `T1204` (`packs/cskh/index.js:1`, `packs/cskh/router.js:1`, `packs/cskh/order-handoff.js:1`, 32 ca eval `E01`–`E32`), `T1205` (`core/media-minio.js:1`, 194 dòng), `T1206` (`core/channel-accounts.js:1`, 232 dòng), `T1207` (`services/personal-bridge/index.js:1`, 225 dòng), `T1208` (`core/erp-reception.js:1`, 246 dòng + `core/store.js:59`); chốt sổ trạng thái `[x]` tại `specs/012-le-tan-da-mat-tran/tasks.md:24`, `specs/012-le-tan-da-mat-tran/plan.md:105`, bảng ánh xạ `docs/wiki/kien-truc.md:68`, bảng tiến độ `docs/wiki/tien-do.md:88`.
+- **Cổng:** `npm test`, `npm run eval`, `node scripts/qa-that.mjs --mock`, `node scripts/kiem-wiki.mjs --nghiem` xanh 100%.
+- **Trang đổi:** `specs/012-le-tan-da-mat-tran/tasks.md`, `specs/012-le-tan-da-mat-tran/plan.md`, `docs/wiki/kien-truc.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
 
 ## 2026-12-03 — OZV-810 (zalo-bot): đầu nối xuất khẩu đa khách thuê `core/export-tenant-adapter.js` + sổ công nghệ VIP 14 ngày `docs/tech-radar.json` (nhánh `vip-xuat-khau-adapter-radar`, gốc `3d2f19c`)
 
