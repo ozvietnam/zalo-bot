@@ -1,0 +1,191 @@
+// packs/cskh/index.js — Gói CSKH bốn nấc (T1204, specs/003-cskh-bon-nac & specs/012-le-tan-da-mat-tran).
+// Mặc định OFF (`OFF == main`) trừ khi bật `enabled: true`, `ENABLE_CSKH_PACK=1/true/yes` hoặc `ctx.cskhEnabled`.
+import { normVi } from '../../core/text.js';
+import { redact } from '../../core/redact.js';
+import {
+  HOTLINE, BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC,
+  KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms,
+} from './data.js';
+import { routeCskh, lookupFreightRate } from './router.js';
+import { buildDraftLeadPayload, submitDraftLead, buildVietQrCard } from './order-handoff.js';
+
+const out = (text, labels = [], extra = {}) => ({
+  replies: text ? [{ text }] : [],
+  evidence: [],
+  handoff: null,
+  labels,
+  ...extra,
+});
+
+async function resolveFreight(turn, ctx, params, freightMcpTool) {
+  const local = lookupFreightRate(params);
+  const canMcp = ctx?.tools?.has?.(freightMcpTool) && typeof ctx?.mcp?.callTool === 'function';
+  if (!canMcp || local.kind === 'general') return local;
+  try {
+    const r = await ctx.mcp.callTool(freightMcpTool, {
+      route: params.route, mode: params.mode, weightKg: params.weightKg, volumeCbm: params.volumeCbm,
+      itemType: params.itemName || 'hàng tổng hợp',
+    });
+    const unitPrice = Number(r?.unitPriceVnd ?? r?.donGia ?? 0);
+    const totalVnd = Number(r?.totalVnd ?? r?.tongCuoc ?? 0);
+    if (r?.ok !== false && Number.isFinite(totalVnd) && totalVnd > 0) {
+      return { ...local, unitPrice: unitPrice > 0 ? unitPrice : local.unitPrice, totalVnd, evidence: [r, unitPrice, totalVnd, ...local.evidence] };
+    }
+  } catch (e) {
+    ctx.log?.error?.(`[cskh] lỗi gọi công cụ ${freightMcpTool}: ${redact(e?.message)}`);
+  }
+  return local;
+}
+
+async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient }) {
+  const p = route.params;
+  const tNorm = normVi(turn.text || '');
+  const labels = ['cskh-nac-1'];
+  if (route.intent === 'link-san') {
+    return out(`Dạ gợi ý sàn TMĐT Trung Quốc phù hợp nhu cầu của anh/chị:\n${formatPlatforms(tNorm)}`, labels);
+  }
+  if (p.isLargeOrSpecial) {
+    labels.push('tiem-nang-cao');
+    const payload = buildDraftLeadPayload(turn, ctx, {
+      productName: p.itemName || 'Lô hàng lớn / đặc biệt', route: p.route,
+      weightKg: p.weightKg, volumeCbm: p.volumeCbm, staffSummary: `Nấc 1 lô lớn/đặc biệt: ${turn.text}`,
+    });
+    if (payload.phone || (p.weightKg ?? 0) >= BIEU_CUOC.nguongLoLonKg || (p.volumeCbm ?? 0) >= BIEU_CUOC.nguongLoLonCbm || p.isFcl) {
+      await submitDraftLead(payload, { erpLeadClient, log: ctx.log });
+    }
+    return out('Dạ lô hàng quy mô lớn / hàng đặc biệt hoặc đề nghị mức cước riêng cần chuyên viên cước OZ lập đơn nháp và báo giá tối ưu theo chuyến ạ.', labels, {
+      evidence: [BIEU_CUOC], handoff: { reason: 'cskh-nac-1-lo-lon' }, interests: p.itemName ? [{ mon: p.itemName }] : [],
+    });
+  }
+  const quote = await resolveFreight(turn, ctx, p, freightMcpTool);
+  if (p.mode === 'compare') {
+    return out([
+      'Dạ so sánh tuyến vận chuyển Trung Quốc → Việt Nam:',
+      `• ${BIEU_CUOC.duongBoVsBien.bo} (tham khảo từ ${formatVnd(18500)}/kg đến ${formatVnd(28000)}/kg về Hà Nội).`,
+      `• ${BIEU_CUOC.duongBoVsBien.bien} (tham khảo từ ${formatVnd(2100000)}/m3 đến ${formatVnd(2800000)}/m3 về Hà Nội).`,
+      'Giá cước tạm tính chưa bao gồm phí đóng gói gia cố (nếu có) và thuế nhập khẩu chính ngạch.',
+    ].join('\n'), labels, { evidence: [BIEU_CUOC] });
+  }
+  if (quote.kind === 'general') {
+    return out([
+      'Dạ cước vận chuyển Trung Quốc → Việt Nam tạm tính theo bậc:',
+      `• Đường bộ theo kg (${p.route}): từ ${formatVnd(18500)}/kg đến ${formatVnd(32000)}/kg; kiện nhỏ < 1 kg tối thiểu ${formatVnd(BIEU_CUOC.cuocToiThieu)}.`,
+      `• Đường biển/lô cồng kềnh theo m3 (CBM): từ ${formatVnd(2100000)}/m3 đến ${formatVnd(2800000)}/m3.`,
+      'Anh/chị cho em biết loại hàng và khối lượng (kg hoặc m3) cụ thể để em tính cước tạm tính chính xác nhé.',
+    ].join('\n'), labels, { evidence: [BIEU_CUOC] });
+  }
+  const qtyText = quote.kind === 'cbm' ? `${p.volumeCbm} m3 (CBM)` : `${p.weightKg} kg`;
+  const rateText = quote.kind === 'min' ? `mức tối thiểu ${formatVnd(quote.unitPrice)}` : `${formatVnd(quote.unitPrice)}/${quote.kind === 'cbm' ? 'm3' : 'kg'}`;
+  return out([
+    `Dạ cước tạm tính cho ${qtyText} tuyến ${p.route} (bậc ${quote.tierLabel}):`,
+    `• Đơn giá áp dụng: ${rateText}`,
+    `• Tổng cước tạm tính: ${formatVnd(quote.totalVnd)}`,
+    'Lưu ý: Giá cước tạm tính chưa bao gồm phí đóng gói gia cố (nếu có) và thuế nhập khẩu chính ngạch (nếu đi chính ngạch).',
+    formatPlatforms(tNorm),
+  ].join('\n'), labels, { evidence: quote.evidence, interests: p.itemName ? [{ mon: p.itemName }] : [] });
+}
+
+function handleTier2(turn, route) {
+  const t = normVi(turn.text || turn.caption || '');
+  const labels = ['cskh-nac-2'];
+  if (route.intent === 'handoff') {
+    const reason = /\b(tham dinh xuong|nha may|factory audit)\b/.test(t) ? 'cskh-nac-2-tham-dinh-xuong' : 'cskh-nac-2-ket-tai-khoan';
+    return out('Dạ trường hợp tài khoản sàn bị đóng băng, vướng thanh toán hoặc cần thẩm định xưởng thực địa tại Trung Quốc, anh/chị có thể chuyển sang Gói ủy thác trọn gói (Nấc 3) hoặc trao đổi trực tiếp chuyên viên nguồn hàng OZ ạ.', labels, { handoff: { reason } });
+  }
+  if (route.intent === 'photo-guide' || /\b(hinh anh|bang anh|may anh)\b/.test(t)) {
+    return out(`Dạ để tìm bằng hình ảnh: ${CAM_NANG_NAC_2.timAnh} Cẩm nang chi tiết: ${CAM_NANG_NAC_2.url}`, labels);
+  }
+  if (route.params?.keyword || /\b(tu khoa|tieng trung)\b/.test(t)) {
+    const kw = route.params?.keyword;
+    return out(kw
+      ? `Dạ từ khóa tiếng Trung cho "${kw.vi}" là: "${kw.zh}". Anh/chị copy cụm "${kw.zh}" dán vào ô tìm kiếm trên 1688.com hoặc Taobao.com để xem đúng xưởng gốc ạ.`
+      : 'Dạ anh/chị dùng Google Dịch từ khóa sang tiếng Trung giản thể hoặc bấm tìm kiếm bằng máy ảnh trên app 1688.com ạ. Nhắn tên mặt hàng cụ thể để em gửi từ khóa chuẩn nhé.', labels);
+  }
+  if (/\b(phan biet|thuong mai|trung gian)\b/.test(t)) {
+    return out(`Dạ cách phân biệt xưởng trực tiếp và công ty thương mại trên 1688:\n• ${CAM_NANG_NAC_2.phanBiet}\n• Kết hợp lọc 4 tiêu chí uy tín: Đầu trâu (牛头), thâm niên >= 3 năm, huân chương/kim cương và tỷ lệ mua lại >= 20%.`, labels);
+  }
+  if (/\b(dich tu dong|dich trang web|tien ich)\b/.test(t)) return out(`Dạ ${CAM_NANG_NAC_2.dichWeb}`, labels);
+  if (/\bcam nang\b/.test(t)) return out(`Dạ em gửi anh/chị cẩm nang tự tìm nguồn hàng 1688/Taobao từ A-Z tại đây ạ: ${CAM_NANG_NAC_2.url}`, labels);
+  return out(['Dạ bộ 4 tiêu chí lọc xưởng uy tín tránh rủi ro trên 1688 (kèm biểu tượng Đầu trâu 牛头):', ...CAM_NANG_NAC_2.bonTieuChi.map((x) => `• ${x}`), `Xem cẩm nang hướng dẫn đầy đủ tại: ${CAM_NANG_NAC_2.url}`].join('\n'), labels);
+}
+
+async function handleTier3(turn, ctx, route, { erpLeadClient }) {
+  const t = normVi(turn.text || '');
+  const labels = ['cskh-nac-3'];
+  const ev = [DICH_VU_UY_THAC, DICH_VU_UY_THAC.phiToiThieu];
+  if (route.intent === 'chot-uy-thac') {
+    labels.push('tiem-nang-cao');
+    const productName = ctx.session.get().rfqProduct || route.params.productName || 'Lô hàng ủy thác';
+    const payload = buildDraftLeadPayload(turn, ctx, { productName, staffSummary: `Chốt ủy thác Nấc 3: ${productName}` });
+    await submitDraftLead(payload, { erpLeadClient, log: ctx.log });
+    return out(`Dạ em đã tiếp nhận chốt dịch vụ ủy thác (${productName}) và tạo Đơn nháp chuyển bộ phận kinh doanh OZ gửi hợp đồng mẫu và gọi chốt cùng anh/chị ạ.`, labels, {
+      evidence: ev, handoff: { reason: 'cskh-nac-3-don-nhap-uy-thac' }, interests: [{ mon: productName }],
+    });
+  }
+  if (route.intent === 'rfq') {
+    labels.push('tiem-nang-cao');
+    ctx.session.set({ cskhTier: 3, rfqProduct: route.params.productName });
+    return out(`Dạ em đã ghi nhận yêu cầu tìm xưởng: ${route.params.mon}. Anh/chị gửi thêm thông số kỹ thuật, ảnh mẫu và SĐT liên hệ (hoặc nhắn xác nhận) để em tạo Đơn nháp chuyển chuyên viên ủy thác OZ báo giá và gửi hợp đồng mẫu nhé.`, labels, {
+      evidence: ev, interests: [{ mon: route.params.mon }],
+    });
+  }
+  if (/\b(phi|bao nhieu %|bieu phi)\b/.test(t)) return out(`Dạ biểu phí dịch vụ tìm nguồn & ủy thác nhập khẩu chính ngạch của OZ từ ${DICH_VU_UY_THAC.tyLe} giá trị lô hàng (tối thiểu ${formatVnd(DICH_VU_UY_THAC.phiToiThieu)}/hợp đồng).`, labels, { evidence: ev });
+  if (/\b(re hon|dam phan|cam ket)\b/.test(t)) return out(`Dạ văn phòng OZ tại Trung Quốc đàm phán trực tiếp với xưởng bằng tiếng Trung, mục tiêu tối ưu giá sỉ tốt hơn giá niêm yết web từ ${DICH_VU_UY_THAC.damPhan} cho các đơn hàng số lượng lớn ạ.`, labels, { evidence: ev });
+  if (/\b(lay mau|kiem tra chat luong)\b/.test(t)) return out(`Dạ ${DICH_VU_UY_THAC.layMau}`, labels);
+  if (/\b(hoa don|vat)\b/.test(t)) return out(`Dạ ${DICH_VU_UY_THAC.hoaDonVat}`, labels);
+  return out(['Dạ quy trình dịch vụ tìm nguồn & ủy thác trọn gói 5 bước của OZ:', ...DICH_VU_UY_THAC.namBuoc, `Biểu phí dịch vụ từ ${DICH_VU_UY_THAC.tyLe} (tối thiểu ${formatVnd(DICH_VU_UY_THAC.phiToiThieu)}/hợp đồng).`].join('\n'), labels, { evidence: ev });
+}
+
+function handleTier4(turn, route, vietQrConfig) {
+  const t = normVi(turn.text || '');
+  const labels = ['cskh-nac-4'];
+  if (route.intent === 'nap-diem') {
+    if (route.wantsHandoff) {
+      return out(`Dạ yêu cầu xuất hóa đơn VAT / tư vấn gói nạp điểm ${formatVnd(NAP_DIEM_500K.soTien)} đã được chuyển chuyên viên hỗ trợ trực tiếp ạ.`, labels, { evidence: [NAP_DIEM_500K], handoff: { reason: 'cskh-nac-4-dang-ky-khoa-hoc' } });
+    }
+    const card = buildVietQrCard(NAP_DIEM_500K, { convId: turn.convId, turnId: turn.turnId, vietQrConfig });
+    return out(card.text, labels, { evidence: card.evidence });
+  }
+  if (route.wantsHandoff) {
+    const card = route.wantsRegister ? buildVietQrCard(KHOA_HOC_1_1, { convId: turn.convId, turnId: turn.turnId, vietQrConfig }) : null;
+    const text = card
+      ? `${card.text}\nĐồng thời em chuyển tư vấn viên đào tạo xếp lịch học và hỗ trợ hóa đơn VAT cho anh/chị ạ.`
+      : `Dạ em đã tiếp nhận yêu cầu xếp lịch / xuất hóa đơn VAT cho khóa đào tạo 1-1 (${formatVnd(KHOA_HOC_1_1.hocPhi)}). Chuyên viên đào tạo OZ sẽ hỗ trợ anh/chị ngay qua hotline ạ.`;
+    return out(text, labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi], handoff: { reason: 'cskh-nac-4-dang-ky-khoa-hoc' } });
+  }
+  if (route.wantsRegister) {
+    const card = buildVietQrCard(KHOA_HOC_1_1, { convId: turn.convId, turnId: turn.turnId, vietQrConfig });
+    return out(card.text, labels, { evidence: card.evidence });
+  }
+  if (/\bhoc phi\b/.test(t)) return out(`Dạ học phí khóa đào tạo nhập khẩu thực chiến 1 kèm 1 là ${formatVnd(KHOA_HOC_1_1.hocPhi)} (${KHOA_HOC_1_1.soBuoi} buổi kèm 1-1). ${KHOA_HOC_1_1.camKet}`, labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi] });
+  if (/\b(thuc hanh|vnaccs|hai quan)\b/.test(t)) return out('Dạ có ạ! Học phần 4 hướng dẫn thực hành trực tiếp quy trình khai báo hải quan điện tử VNACCS với bộ chứng từ và dữ liệu thực tế cùng giảng viên 1-1.', labels);
+  return out([`Dạ ${KHOA_HOC_1_1.ten} (${KHOA_HOC_1_1.hinhThuc}) gồm 5 học phần:`, ...KHOA_HOC_1_1.hocPhan, `Học phí niêm yết: ${formatVnd(KHOA_HOC_1_1.hocPhi)}. ${KHOA_HOC_1_1.camKet}`].join('\n'), labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi] });
+}
+
+export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {} } = {}) {
+  const isEnabled = (ctx) => ctx?.cskhEnabled !== false && (Boolean(enabled) || /^(1|true|yes)$/i.test(process.env.ENABLE_CSKH_PACK || '') || Boolean(ctx?.cskhEnabled));
+  return {
+    id: 'cskh', ten: 'CSKH bốn nấc', version: '1.0.0', audience: 'public', moneyCheck: true, requiresTools: [], priority: 20,
+    match(turn, ctx) { return isEnabled(ctx) && Boolean(routeCskh(turn, ctx)); },
+    async handle(turn, ctx) {
+      const route = routeCskh(turn, ctx);
+      if (!route) return out('', []);
+      if (route.intent === 'prohibited') return out('Dạ mặt hàng này thuộc danh mục cấm nhập khẩu theo quy định pháp luật Việt Nam nên OZ xin phép từ chối cung cấp dịch vụ vận chuyển và tìm nguồn ạ.', []);
+      ctx.session?.set?.({ cskhActive: true, cskhTier: route.tier });
+      if (route.intent === 'multi-1-4') {
+        const r1 = await handleTier1(turn, ctx, { ...route, intent: 'bao-cuoc' }, { freightMcpTool, erpLeadClient });
+        const r4 = handleTier4(turn, { tier: 4, intent: 'khoa-hoc', wantsHandoff: false, wantsRegister: false }, vietQrConfig);
+        return out(`${r1.replies[0].text}\n\n---\n${r4.replies[0].text}`, [...new Set([...r1.labels, ...r4.labels])], {
+          evidence: [...r1.evidence, ...r4.evidence], handoff: r1.handoff || r4.handoff || null,
+        });
+      }
+      if (route.tier === 1) return handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient });
+      if (route.tier === 2) return handleTier2(turn, route);
+      if (route.tier === 3) return handleTier3(turn, ctx, route, { erpLeadClient });
+      return handleTier4(turn, route, vietQrConfig);
+    },
+    footer() { return `Cần báo cước, tìm nguồn 1688, ủy thác hoặc khóa học 1-1 cứ nhắn em (hotline ${HOTLINE}) ạ.`; },
+  };
+}
+
+export default createCskhPack({ enabled: false });
