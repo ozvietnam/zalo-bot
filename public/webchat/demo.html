@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OZ Việt Nam — Livesite Thử Nghiệm Lễ Tân Đa Mặt Trận</title>
+  <style>
+    :root { --navy: #0f2942; --orange: #ea580c; --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: #0f172a; }
+    header { background: linear-gradient(120deg, #0f2942, #1e4976); color: #fff; padding: 26px 24px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .tag { display: inline-block; background: rgba(234,88,12,.22); border: 1px solid #fb923c; color: #ffedd5; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+    h1 { margin: 10px 0 8px; font-size: 26px; }
+    .lead { margin: 0; color: #cbd5e1; max-width: 720px; font-size: 15px; line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; padding: 22px 24px 100px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--navy); }
+    .btn { background: var(--navy); color: #fff; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .btn.alt { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .btn.warn { background: var(--orange); color: #fff; }
+    .btn:hover { opacity: .92; }
+    .scenarios { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    pre.code { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; font-size: 12px; overflow-x: auto; }
+    .conv-list { display: flex; flex-direction: column; gap: 8px; max-height: 210px; overflow-y: auto; margin-bottom: 12px; }
+    .conv-item { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; cursor: pointer; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+    .conv-item.active { border-color: var(--orange); background: #fff7ed; }
+    .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .pill.bot { background: #dcfce7; color: #166534; }
+    .pill.human { background: #ffedd5; color: #9a3412; }
+    .staff-form { display: flex; gap: 8px; margin-top: 8px; }
+    .staff-form input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+    .meta-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; font-size: 12.5px; white-space: pre-wrap; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span class="tag">LIVESITE THỬ NGHIỆM · SPEC 012 TỔNG ĐÀI LỄ TÂN ĐA MẶT TRẬN</span>
+      <h1>OZ Việt Nam — Nhập Khẩu Chính Ngạch & Vận Chuyển Trung–Việt</h1>
+      <p class="lead">Trang giả lập website thật để anh Thắng bấm thử hộp chat Lễ tân (góc dưới phải), kiểm tra báo cước, thẻ VietQR, Đơn nháp đẩy về ERP và thử nhân viên cướp quyền trả lời trực tiếp.</p>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <section class="card">
+      <h2>1️⃣ Thử nhanh kịch bản khách hàng (bấm để đẩy sang Chatbot)</h2>
+      <div class="scenarios">
+        <button class="btn warn" onclick="firePrompt('Xin chào')">👋 Chào Lễ tân (5 dịch vụ)</button>
+        <button class="btn" onclick="firePrompt('Báo cước 25kg hàng gia dụng Quảng Châu về Hà Nội')">📦 Báo cước 25kg QC→HN</button>
+        <button class="btn" onclick="firePrompt('Từ khóa tiếng Trung máy hút chân không trên 1688')">🔎 Từ khóa 1688</button>
+        <button class="btn" onclick="firePrompt('Ủy thác nhập 8 tấn máy móc, số anh 0912345678')">🤝 Ủy thác 8 tấn + SĐT</button>
+        <button class="btn" onclick="firePrompt('Đăng ký khóa học nhập khẩu 1-1')">🎓 Khóa 1-1 (Thẻ VietQR)</button>
+        <button class="btn alt" onclick="firePrompt('Tra mã HS máy xay sinh tố 350W 220V vỏ nhựa')">🛃 Tra mã HS máy xay</button>
+      </div>
+
+      <h2>2️⃣ Ký ức Tầng 2 & Đơn nháp ERP thu được (T1203 · T1204)</h2>
+      <button class="btn alt" onclick="refreshAll()">↻ Làm mới dữ liệu</button>
+      <div class="meta-box" id="profileBox">Chưa có hồ sơ phiên hiện tại — hãy nhắn thử vào hộp chat!</div>
+      <div class="meta-box" id="leadsBox">Chưa có Đơn nháp InboundLead nào.</div>
+
+      <h2 style="margin-top:16px">3️⃣ Mã nhúng 1 dòng cho WordPress uythacnhapkhau.com</h2>
+      <pre class="code" id="embedSnippet"></pre>
+    </section>
+
+    <section class="card">
+      <h2>🎧 Bàn Lễ Tân Nhân Viên (Mô phỏng T1208 / erp-xnk)</h2>
+      <p style="font-size:12.5px;color:#475569;margin-top:0">Bấm chọn hội thoại bên dưới, thử <b>Gửi lời nhân viên</b> → tin nhảy thẳng vào bong bóng chat khách và bot tự im 100% (Điều II).</p>
+      <div class="conv-list" id="convList">Đang tải hội thoại...</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn alt" onclick="setRoomState('claim')">✋ Nhận phòng (/nhan)</button>
+        <button class="btn alt" onclick="setRoomState('release')">🤖 Trả lại Bot (/tra-bot)</button>
+      </div>
+      <form class="staff-form" onsubmit="sendStaffReply(event)">
+        <input id="staffTxt" placeholder="Gõ lời chuyên viên OZ trả lời khách...">
+        <button class="btn warn" type="submit">Trả lời ngay</button>
+      </form>
+      <div class="meta-box" id="staffStatus">Chọn 1 hội thoại để thao tác.</div>
+    </section>
+  </main>
+
+  <script src="/webchat/widget.js" defer></script>
+  <script>
+    let selectedConvId = '';
+    const ORIGIN = window.location.origin;
+    document.getElementById('embedSnippet').textContent = `<script src="${ORIGIN}/webchat/widget.js" data-endpoint="${ORIGIN}" defer><\\/script>`.replace('<\\/', '</');
+
+    function firePrompt(text) {
+      window.dispatchEvent(new CustomEvent('oz-webchat-open', { detail: { prompt: text } }));
+      setTimeout(refreshAll, 900);
+    }
+
+    async function refreshAll() {
+      const vid = window.__ozWebchat ? window.__ozWebchat.getVisitorId() : localStorage.getItem('oz_webchat_vid');
+      if (vid && !selectedConvId) selectedConvId = 'web:' + vid;
+      const [cRes, lRes] = await Promise.all([
+        fetch('/demo-api/staff/convs?limit=20').then((r) => r.json()).catch(() => ({ items: [] })),
+        fetch('/demo-api/leads').then((r) => r.json()).catch(() => ({ items: [] })),
+      ]);
+      const items = cRes.items || [];
+      if (!selectedConvId && items[0]) selectedConvId = items[0].convId;
+
+      const listEl = document.getElementById('convList');
+      listEl.replaceChildren();
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'color:#64748b;font-size:13px';
+        empty.textContent = 'Chưa có hội thoại nào.';
+        listEl.appendChild(empty);
+      }
+      for (const it of items) {
+        const div = document.createElement('div');
+        div.className = 'conv-item' + (it.convId === selectedConvId ? ' active' : '');
+        const left = document.createElement('div');
+        const title = document.createElement('b');
+        title.textContent = it.convId;
+        const preview = document.createElement('div');
+        preview.style.cssText = 'font-size:11.5px;color:#64748b';
+        preview.textContent = it.lastMessagePreview || '(trống)';
+        left.append(title, preview);
+        const pill = document.createElement('span');
+        pill.className = 'pill ' + (it.state === 'human' ? 'human' : 'bot');
+        pill.textContent = it.state || 'bot';
+        div.append(left, pill);
+        div.onclick = () => { selectedConvId = it.convId; refreshAll(); };
+        listEl.appendChild(div);
+      }
+
+      if (vid) {
+        const wc = await fetch('/api/webchat/messages?visitorId=' + encodeURIComponent(vid)).then((r) => r.json()).catch(() => null);
+        const p = wc && wc.profile;
+        document.getElementById('profileBox').textContent = p
+          ? `Hồ sơ khâu nối: personId=${p.personId} | có SĐT=${p.hasPhone} (${p.maskedPhone || '-'}) | kênh=${(p.linkedConvs || []).map((x) => x.channel).join(', ')}\nTóm tắt Tầng 2:\n${p.summary || '(sẽ tự tóm tắt khi đủ 4 tin nhắn cũ)'}`
+          : 'Chưa có hồ sơ SĐT cho phiên ' + vid;
+      }
+      document.getElementById('leadsBox').textContent = (lRes.items && lRes.items.length)
+        ? 'Đơn nháp ERP mới nhất:\n' + JSON.stringify(lRes.items[0], null, 2)
+        : 'Chưa có Đơn nháp InboundLead nào.';
+    }
+
+    async function setRoomState(action) {
+      if (!selectedConvId) return;
+      const r = await fetch(`/demo-api/staff/convs/${encodeURIComponent(selectedConvId)}/state`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-staff-id': 'nv-thang', 'x-staff-name': encodeURIComponent('Anh Thắng') },
+        body: JSON.stringify({ action }),
+      }).then((x) => x.json());
+      document.getElementById('staffStatus').textContent = 'Trạng thái mới: ' + JSON.stringify(r);
+      refreshAll();
+    }
+
+    async function sendStaffReply(e) {
+      e.preventDefault();
+      const inp = document.getElementById('staffTxt');
+      const text = inp.value.trim();
+      if (!text || !selectedConvId) return;
+      inp.value = '';
+      const r = await fetch(`/demo-api/staff/convs/${encodeURIComponent(selectedConvId)}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-staff-id': 'nv-thang', 'x-staff-name': encodeURIComponent('Anh Thắng') },
+        body: JSON.stringify({ text, idemKey: 'demo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) }),
+      }).then((x) => x.json());
+      document.getElementById('staffStatus').textContent = 'Đã gửi qua gate.send: ' + JSON.stringify(r);
+      refreshAll();
+    }
+
+    window.addEventListener('oz-webchat-sync', refreshAll);
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => { if (window.__ozWebchat) window.__ozWebchat.open(); refreshAll(); }, 300);
+    });
+  </script>
+</body>
+</html>

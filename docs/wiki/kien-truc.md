@@ -1,6 +1,6 @@
 # Kiến trúc
 
-> Cập nhật: 2026-12-03 · commit: 92f5e2e
+> Cập nhật: 2026-12-03 · commit: 39f1ee9
 
 Từ 07/11/2026 (T016) repo chỉ có **một lớp chạy thật**: lõi `core/` đã được nối vào `server.js`.
 Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào chạy song song.
@@ -12,7 +12,7 @@ Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào ch
 | `server.js` | Điểm vào của tiến trình: chỉ nối dây (config → store → kênh → cửa → engine → HTTP), không gửi tin (`server.js:1-2`) |
 | `core/` | Lõi spec 001: engine (một lượt), cửa gửi, store SQLite, registry chọn gói, client MCP, cấu hình |
 | `channels/` | Adapter kênh Zalo Bot Platform (gửi/nhận, định dạng rich text) + chế độ polling |
-| `packs/` | Gói nghiệp vụ. Hiện chỉ có `packs/hs/` (tra cứu hải quan) |
+| `packs/` | Gói nghiệp vụ: `packs/hs/` (tra cứu hải quan), `packs/cskh/` (CSKH 4 nấc & Lễ tân Web) |
 | `scripts/` | Công cụ vận hành: giám sát (`scripts/giam-sat.mjs`), đặt/kiểm webhook, kiểm wiki, 9 tín hiệu (`scripts/giam-sat/tinh-hieu.js`) |
 | `eval/` | Bộ chạy phát lại kịch bản, không cần mạng |
 | `test/` | Test `node:test` của lõi (`test/core/`) + bộ test cũ (`test/test.mjs`) |
@@ -73,5 +73,7 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Kho đa tài khoản `AES-256-GCM` & loại trừ (T1206) | `core/channel-accounts.js` |
 | Cầu nối tách rời Nick Zalo/FB chính chủ (T1207) | `services/personal-bridge/index.js` |
 | Đầu nối API Bàn Lễ Tân Đa Kênh trên `erp-xnk` (T1208) | `core/erp-reception.js`, `core/store.js` |
+| Đầu nối HTTP/SSE Chatbot Website (T1209) | `core/webchat-gateway.js` |
+| Widget nhúng Shadow DOM & Livesite thử nghiệm (T1209) | `public/webchat/widget.js`, `public/webchat/demo.html`, `services/webchat-demo/server.js` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).

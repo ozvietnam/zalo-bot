@@ -33,6 +33,7 @@ description: "Danh sách việc spec 012: 8 việc T1201–T1208 chia 3 giai đo
 | **T1206** | Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ | Giai đoạn 3 | `[x]` Hoàn tất (`PR #307`) |
 | **T1207** | Dịch vụ cầu nối tách rời Nick Zalo/FB chính chủ (trễ 3–8s, chủ gõ tay im 100%) | Giai đoạn 3 | `[x]` Hoàn tất (`PR #308`) |
 | **T1208** | Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" trên `erp-xnk` (song song phiếu Zalo) | Giai đoạn 3 | `[x]` Hoàn tất (`PR #309`) |
+| **T1209** | Đầu nối HTTP/SSE WebChat, Widget nhúng Shadow DOM & Livesite thử nghiệm | Giai đoạn 3 | `[x]` Hoàn tất |
 
 ---
 
@@ -108,7 +109,7 @@ Khi khách trên WebChat, Messenger, Zalo OA hoặc Zalo Bot để lại số đ
 
 Hoàn thiện gói `packs/cskh/` theo `specs/003-cskh-bon-nac/spec.md` kết nối đầu ra cước tạm tính từ `oz-freight-api`, tri thức hướng dẫn từ `content-factory`, bật `moneyCheck: true` cho mọi con số cước/phí/học phí. Tách rõ: gói cố định / khóa học / nạp điểm tra cứu trả thẻ xác nhận + mã `VietQR` thu tự động; lô hàng XNK ủy thác hoặc vận chuyển lớn sinh **Đơn nháp trên `erp-xnk`** (`POST /api/webhooks/zalo-bot-leads`) để nhân sự gọi chốt.
 
-**Files:** `packs/cskh/data.js` (113 dòng) · `packs/cskh/router.js` (157 dòng) · `packs/cskh/order-handoff.js` (137 dòng) · `packs/cskh/index.js` (191 dòng) · `packs/cskh/fixtures/cskh-bon-nac.jsonl` (32 ca `E01`–`E32`) · `packs/cskh/test/cskh.test.mjs` (15 test) · `packs/cskh/test/cskh-eval.test.mjs` (32 test)
+**Files:** `packs/cskh/data.js` (113 dòng) · `packs/cskh/router.js` (171 dòng) · `packs/cskh/order-handoff.js` (137 dòng) · `packs/cskh/index.js` (205 dòng) · `packs/cskh/fixtures/cskh-bon-nac.jsonl` (32 ca `E01`–`E32`) · `packs/cskh/test/cskh.test.mjs` (15 test) · `packs/cskh/test/cskh-eval.test.mjs` (32 test)
 
 - [x] **Step 1:** Viết test đỏ kiểm tra 4 nấc, `moneyCheck: true`, thẻ `VietQR` gói cố định và tạo Đơn nháp `erp-xnk` cho lô lớn.
 - [x] **Step 2:** Hiện thực gói + bộ kịch bản eval 32 hội thoại (`E01`–`E32`).
@@ -163,3 +164,15 @@ Cung cấp bộ API đồng bộ hai chiều giữa lõi `zalo-bot` và phân h�
 - [x] **Step 1:** Viết test đỏ xác thực API Bàn Lễ Tân, đồng bộ song song với phiếu nhóm Zalo và trạng thái `human`.
 - [x] **Step 2:** Hiện thực đầu nối API bảo mật qua token nội bộ + `safeEqual`.
 - [x] **Step 3:** Chạy toàn bộ 4 cổng kiểm tra máy xanh 100%.
+
+---
+
+### T1209 [x] Đầu nối HTTP/SSE WebChat, Widget nhúng Shadow DOM & Livesite thử nghiệm
+
+Đầu nối WebChat (`GET/POST /api/webchat/messages`, `GET /api/webchat/stream`, `GET /api/webchat/media/:name`), widget nhúng 1 dòng cô lập CSS qua `ShadowRoot` (`public/webchat/widget.js`) hỗ trợ thẻ `VietQR`, badge Đơn nháp, đính kèm ảnh và chat song song nhân viên `T1208`, cùng máy chủ Livesite thử nghiệm `services/webchat-demo/server.js`.
+
+**Files:** `core/webchat-gateway.js` (284 dòng) · `public/webchat/widget.js` (253 dòng) · `public/webchat/demo.html` (174 dòng) · `services/webchat-demo/server.js` (232 dòng) · `test/core/webchat-gateway.test.mjs` (7 test)
+
+- [x] **Step 1 (Red):** Viết test đỏ kiểm phục vụ widget/demo, cô lập phiên A/B, debounce, VietQR/Đơn nháp/che SĐT, upload ảnh & SSE handoff.
+- [x] **Step 2 (Green):** Hiện thực gateway, widget Shadow DOM, demo Livesite & chào Lễ tân WebChat trong `packs/cskh/`.
+- [x] **Step 3 (Verify):** Chạy đủ 4 cổng kiểm tra máy xanh 100%.

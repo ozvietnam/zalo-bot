@@ -2,6 +2,7 @@
 // Mặc định OFF (`OFF == main`) trừ khi bật `enabled: true`, `ENABLE_CSKH_PACK=1/true/yes` hoặc `ctx.cskhEnabled`.
 import { normVi } from '../../core/text.js';
 import { redact } from '../../core/redact.js';
+import { cheSdt } from '../../core/sdt.js';
 import {
   HOTLINE, BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC,
   KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms,
@@ -54,7 +55,7 @@ async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient }) 
       await submitDraftLead(payload, { erpLeadClient, log: ctx.log });
     }
     return out('Dạ lô hàng quy mô lớn / hàng đặc biệt hoặc đề nghị mức cước riêng cần chuyên viên cước OZ lập đơn nháp và báo giá tối ưu theo chuyến ạ.', labels, {
-      evidence: [BIEU_CUOC], handoff: { reason: 'cskh-nac-1-lo-lon' }, interests: p.itemName ? [{ mon: p.itemName }] : [],
+      evidence: [BIEU_CUOC], handoff: { reason: 'cskh-nac-1-lo-lon' }, interests: p.itemName ? [{ mon: cheSdt(p.itemName) }] : [],
     });
   }
   const quote = await resolveFreight(turn, ctx, p, freightMcpTool);
@@ -82,7 +83,7 @@ async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient }) 
     `• Tổng cước tạm tính: ${formatVnd(quote.totalVnd)}`,
     'Lưu ý: Giá cước tạm tính chưa bao gồm phí đóng gói gia cố (nếu có) và thuế nhập khẩu chính ngạch (nếu đi chính ngạch).',
     formatPlatforms(tNorm),
-  ].join('\n'), labels, { evidence: quote.evidence, interests: p.itemName ? [{ mon: p.itemName }] : [] });
+  ].join('\n'), labels, { evidence: quote.evidence, interests: p.itemName ? [{ mon: cheSdt(p.itemName) }] : [] });
 }
 
 function handleTier2(turn, route) {
@@ -115,7 +116,7 @@ async function handleTier3(turn, ctx, route, { erpLeadClient }) {
   const ev = [DICH_VU_UY_THAC, DICH_VU_UY_THAC.phiToiThieu];
   if (route.intent === 'chot-uy-thac') {
     labels.push('tiem-nang-cao');
-    const productName = ctx.session.get().rfqProduct || route.params.productName || 'Lô hàng ủy thác';
+    const productName = cheSdt(ctx.session.get().rfqProduct || route.params.productName || 'Lô hàng ủy thác');
     const payload = buildDraftLeadPayload(turn, ctx, { productName, staffSummary: `Chốt ủy thác Nấc 3: ${productName}` });
     await submitDraftLead(payload, { erpLeadClient, log: ctx.log });
     return out(`Dạ em đã tiếp nhận chốt dịch vụ ủy thác (${productName}) và tạo Đơn nháp chuyển bộ phận kinh doanh OZ gửi hợp đồng mẫu và gọi chốt cùng anh/chị ạ.`, labels, {
@@ -124,9 +125,11 @@ async function handleTier3(turn, ctx, route, { erpLeadClient }) {
   }
   if (route.intent === 'rfq') {
     labels.push('tiem-nang-cao');
-    ctx.session.set({ cskhTier: 3, rfqProduct: route.params.productName });
-    return out(`Dạ em đã ghi nhận yêu cầu tìm xưởng: ${route.params.mon}. Anh/chị gửi thêm thông số kỹ thuật, ảnh mẫu và SĐT liên hệ (hoặc nhắn xác nhận) để em tạo Đơn nháp chuyển chuyên viên ủy thác OZ báo giá và gửi hợp đồng mẫu nhé.`, labels, {
-      evidence: ev, interests: [{ mon: route.params.mon }],
+    const safeProd = cheSdt(route.params.productName);
+    const safeMon = cheSdt(route.params.mon);
+    ctx.session.set({ cskhTier: 3, rfqProduct: safeProd });
+    return out(`Dạ em đã ghi nhận yêu cầu tìm xưởng: ${safeMon}. Anh/chị gửi thêm thông số kỹ thuật, ảnh mẫu và SĐT liên hệ (hoặc nhắn xác nhận) để em tạo Đơn nháp chuyển chuyên viên ủy thác OZ báo giá và gửi hợp đồng mẫu nhé.`, labels, {
+      evidence: ev, interests: [{ mon: safeMon }],
     });
   }
   if (/\b(phi|bao nhieu %|bieu phi)\b/.test(t)) return out(`Dạ biểu phí dịch vụ tìm nguồn & ủy thác nhập khẩu chính ngạch của OZ từ ${DICH_VU_UY_THAC.tyLe} giá trị lô hàng (tối thiểu ${formatVnd(DICH_VU_UY_THAC.phiToiThieu)}/hợp đồng).`, labels, { evidence: ev });
@@ -171,6 +174,17 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
       const route = routeCskh(turn, ctx);
       if (!route) return out('', []);
       if (route.intent === 'prohibited') return out('Dạ mặt hàng này thuộc danh mục cấm nhập khẩu theo quy định pháp luật Việt Nam nên OZ xin phép từ chối cung cấp dịch vụ vận chuyển và tìm nguồn ạ.', []);
+      if (route.intent === 'web-greeting') {
+        return out([
+          'Dạ em là Lễ tân tự động của OZ Việt Nam ạ! Em hỗ trợ anh/chị 5 mảng dịch vụ chính:',
+          '1️⃣ Báo cước vận chuyển Trung Quốc → Việt Nam & gợi ý sàn 1688/Taobao/Tmall',
+          '2️⃣ Cẩm nang tự tìm xưởng gốc uy tín & dịch từ khóa tiếng Trung',
+          '3️⃣ Dịch vụ tìm nguồn & ủy thác nhập khẩu chính ngạch trọn gói (xuất VAT)',
+          '4️⃣ Khóa đào tạo XNK thực chiến 1 kèm 1 (hoặc nạp điểm tra cứu tự động)',
+          '5️⃣ Tra cứu mã HS, thuế nhập khẩu/VAT & thủ tục kiểm tra chuyên ngành',
+          'Anh/chị nhắn nhu cầu hoặc gửi ảnh sản phẩm/giỏ hàng ngay bên dưới để em tư vấn nhé!',
+        ].join('\n'), ['le-tan-oz']);
+      }
       ctx.session?.set?.({ cskhActive: true, cskhTier: route.tier });
       if (route.intent === 'multi-1-4') {
         const r1 = await handleTier1(turn, ctx, { ...route, intent: 'bao-cuoc' }, { freightMcpTool, erpLeadClient });

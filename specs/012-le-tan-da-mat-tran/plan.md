@@ -108,20 +108,25 @@ core/
 ├── memory-summary.js             # [ĐÃ LÀM - T1203] Thuộc LÕI tóm tắt ký ức Tầng 2 dùng chung mọi gói (149 dòng)
 ├── media-minio.js                # [ĐÃ LÀM - T1205] Thuộc LÕI lưu ảnh bền vào MinIO nội bộ & gắn nhãn 4 loại ảnh (194 dòng)
 ├── channel-accounts.js           # [ĐÃ LÀM - T1206] Thuộc LÕI đa tài khoản mã hóa AES-256 + nhân xưng + loại trừ (232 dòng)
-└── erp-reception.js              # [ĐÃ LÀM - T1208] Thuộc LÕI cầu API đồng bộ Bàn Lễ Tân Đa Kênh trên erp-xnk (246 dòng)
+├── erp-reception.js              # [ĐÃ LÀM - T1208] Thuộc LÕI cầu API đồng bộ Bàn Lễ Tân Đa Kênh trên erp-xnk (246 dòng)
+└── webchat-gateway.js            # [ĐÃ LÀM - T1209] Thuộc LÕI HTTP/SSE WebChat, lưu ảnh & phát live message (284 dòng)
 
 channels/
 └── web-chat.js                   # [ĐÃ LÀM - T1202] Thuộc KÊNH theo contracts/channel.md cho Website (129 dòng)
 
-packs/cskh/                       # [ĐÃ LÀM - T1204] Thuộc GÓI nghiệp vụ: data/router/order-handoff/index (4 nấc CSKH,
-                                  # 32 ca eval E01-E32, thẻ VietQR gói cố định & Đơn nháp erp-xnk)
+packs/cskh/                       # [ĐÃ LÀM - T1204/T1209] Thuộc GÓI nghiệp vụ: data/router/order-handoff/index (4 nấc CSKH,
+                                  # chào Lễ tân WebChat, 32 ca eval E01-E32, thẻ VietQR & Đơn nháp erp-xnk)
 
-services/personal-bridge/         # [ĐÃ LÀM - T1207] Dịch vụ cầu nối TÁCH RỜI (index.js 225 dòng) cho Nick Zalo/FB chính chủ
-                                  # (độ trễ gõ 3-8s, chủ nick gõ tay im 100%, giữ lõi 0 dependency)
+public/webchat/                   # [ĐÃ LÀM - T1209] Widget Shadow DOM nhúng website (widget.js 253 dòng) + Livesite (demo.html)
+
+services/
+├── personal-bridge/              # [ĐÃ LÀM - T1207] Dịch vụ cầu nối TÁCH RỜI (index.js 225 dòng) cho Nick Zalo/FB chính chủ
+└── webchat-demo/                 # [ĐÃ LÀM - T1209] Máy chủ Livesite thử nghiệm WebChat + Bàn Lễ Tân (server.js 232 dòng)
 
 test/core/
 ├── debounce.test.mjs             # [ĐÃ LÀM - T1201] Bộ test TDD đỏ-trước cho core/debounce.js
-└── web-chat.test.mjs             # [ĐÃ LÀM - T1202] Bộ test TDD đỏ-trước cho channels/web-chat.js
+├── web-chat.test.mjs             # [ĐÃ LÀM - T1202] Bộ test TDD đỏ-trước cho channels/web-chat.js
+└── webchat-gateway.test.mjs      # [ĐÃ LÀM - T1209] Bộ test HTTP/SSE, VietQR, ảnh, handoff & Điều I/VI/IX
 ```
 
 **Vì sao đặt vào các chỗ trên (Điều VI)?**
