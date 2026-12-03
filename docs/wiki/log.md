@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-03 · commit: 39f1ee9
 > Cập nhật: 2026-12-03 · commit: 92f5e2e
 > Cập nhật: 2026-12-03 · commit: 3d2f19c
 > Cập nhật: 2026-11-27 · commit: b625f56
@@ -18,6 +19,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-03 — T1209 (zalo-bot): Đầu nối WebChat HTTP/SSE, Widget nhúng Shadow DOM & Livesite thử nghiệm (nhánh `012-t1209-webchat-livesite`, gốc `39f1ee9`)
+
+- **Vì sao:** CEO yêu cầu nháp sẵn chatbot trên website dạng Livesite thử nghiệm để bấm test thực tế (chào Lễ tân, báo cước, VietQR, Đơn nháp `erp-xnk`, ảnh khiếu nại, nhân viên tiếp quản) trước khi dán 1 dòng `<script>` vào `uythacnhapkhau.com`.
+- **Kết quả:** thêm `core/webchat-gateway.js:1` (284 dòng < 300, HTTP/SSE + upload ảnh + bảo toàn URL media qua `redact` + giữ nguyên `gate.send` theo Điều I), `public/webchat/widget.js:1` (253 dòng, `ShadowRoot` + DOM an toàn không `innerHTML` + VietQR card + badge Đơn nháp), `public/webchat/demo.html:1` (174 dòng, Livesite kèm bảng thử Bàn Lễ Tân `T1208` không `innerHTML`), `services/webchat-demo/server.js:1` (232 dòng); bổ sung nhánh chào `web-greeting` + che SĐT mọi nhánh (`cheSdt`/`extractPhone`) trong `packs/cskh/router.js:1` (171 dòng), `packs/cskh/index.js:1` (205 dòng) và fallback `ZALO_BOT_LEAD_TOKEN` ở `packs/cskh/order-handoff.js:64`.
+- **Test đỏ trước:** `test/core/webchat-gateway.test.mjs:1` (7 ca HTTP/SSE port 0 kiểm tra widget/demo, cô lập `visitorId`, debounce, VietQR/Đơn nháp/che SĐT, ảnh base64 khiếu nại, handoff `human`/`release` & Điều I/VI/IX).
+- **Trang đổi:** `specs/012-le-tan-da-mat-tran/tasks.md`, `specs/012-le-tan-da-mat-tran/plan.md`, `docs/wiki/kien-truc.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
 
 ## 2026-12-03 — Spec 012 (T1201–T1208): hoàn tất toàn bộ 8 module Tổng đài Lễ tân đa mặt trận (`PR #301`, `#304`–`#309`, gốc `92f5e2e`)
 

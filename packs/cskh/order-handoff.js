@@ -61,7 +61,7 @@ export async function submitDraftLead(payload, opts = {}) {
   }
 
   const baseUrl = String(opts.erpBaseUrl ?? process.env.ERP_BASE_URL ?? '').trim().replace(/\/+$/, '');
-  const token = String(opts.token ?? process.env.ERP_ZALO_LEADS_TOKEN ?? '').trim();
+  const token = String(opts.token ?? (process.env.ERP_ZALO_LEADS_TOKEN || process.env.ZALO_BOT_LEAD_TOKEN || '')).trim();
   const fetchFn = opts.fetchImpl ?? globalThis.fetch;
   if (!baseUrl || !token || typeof fetchFn !== 'function') {
     return { ok: true, mode: 'local-draft', duplicate: false, payload };

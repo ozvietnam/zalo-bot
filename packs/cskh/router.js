@@ -1,6 +1,10 @@
 // Định tuyến 4 nấc CSKH, phân tích thông số hàng/cước/RFQ và tra bảng cước chuẩn (Điều VI).
 import { normVi } from '../../core/text.js';
-import { BIEU_CUOC, TU_KHOA_NGANH } from './data.js';
+import { cheSdt } from '../../core/sdt.js';
+import { extractPhone } from '../../core/customers.js';
+import { BIEU_CUOC, HOTLINE, TU_KHOA_NGANH } from './data.js';
+
+const COMPANY_PHONES = new Set([HOTLINE]);
 
 const RE_PROHIBITED = /\b(vu khi|sung dan|sung hoi|chat no|thuoc no|phao hoa|phao no|ma tuy|chat cam|nga voi|te giac|dong vat quy hiem|hang quoc cam)\b/;
 const RE_FIXED_TOPUP = /\b(nap diem|mua diem|goi diem|goi tra cuu|nap 500k|goi 500|500\.000)\b/;
@@ -17,6 +21,7 @@ const RE_TIER2 = /\b(tim.*bang (?:hinh )?anh|hinh anh tren (?:1688|taobao)|tu kh
 
 const RE_TIER1_FREIGHT = /(?:\b(?:cuoc|van chuyen|gia ship|duong bo|duong bien|tieu ngach|fcl|container|ddp|mac ca|giam cuoc|gia dai ly|chiet khau)\b|\d+(?:[.,]\d+)?\s*(?:kg|kilo|cbm|m3|khoi|tan)\b)/;
 const RE_TIER1_PLATFORM = /\b(san nao|trang nao|1688|taobao|tmall|alibaba|mua si.*o dau|mua le.*o dau|hang hieu.*o dau|xem o dau|xem o san)\b/;
+const RE_WEB_GREETING = /^(?:xin chao|chao(?:\s+(?:em|anh|chi|shop|ad|oz|ban))?|hello|hi|alo|tu van(?:\s+giup.*)?|ben minh (?:co|lam) dich vu gi)(?:\s+(?:a|nhe|nha))?$/;
 
 const parseNum = (s) => Number(String(s).replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
 
@@ -42,7 +47,8 @@ export function parseFreightParams(rawText) {
   const isBargain = /\b(bot gia|giam cuoc|mac ca|gia dai ly|chiet khau)\b/.test(t);
 
   const itemMatch = /(?:nhap|chuyen|bao gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tan|m3|khoi)\s+)?([a-z0-9\s]{3,40}?)(?=\s+(?:tu|ve|di|bao nhieu|gia|chinh ngach|$))/i.exec(t);
-  const itemName = itemMatch ? itemMatch[1].trim() : null;
+  const rawItem = itemMatch ? itemMatch[1].trim() : null;
+  const itemName = rawItem ? (cheSdt(rawItem).replace(/\s*\*+$/, '').trim() || null) : null;
 
   return {
     weightKg,
@@ -94,13 +100,14 @@ export function lookupChineseKeyword(rawText) {
 export function extractRfqItem(rawText) {
   const nfc = String(rawText ?? '').normalize('NFC').trim();
   const ascii = nfc.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
-  const m = /\b(?:tim xuong gia cong|tim xuong|gia cong|tim nguon|lo hang|lo)\s+(?:san xuat\s+)?(.+?)(?=\s*(?:so luong|theo mau|gui toi|sdt|,|$))/i.exec(ascii);
+  const m = /\b(?:tim xuong gia cong|tim xuong|gia cong|tim nguon|lo hang|lo|uy thac nhap|uy thac)\s+(?:san xuat\s+)?(.+?)(?=\s*(?:so luong|theo mau|gui toi|so anh|so chi|so dt|sdt|dien thoai|0\d{8}|,|$))/i.exec(ascii);
   const start = m ? m.index + m[0].indexOf(m[1]) : 0;
   const end = m ? start + m[1].length : Math.min(nfc.length, 80);
-  const productName = nfc.slice(start, end).replace(/^(?:lô này|lô hàng|lo nay|lo hang)\s+/i, '').trim().slice(0, 80);
+  const rawProd = nfc.slice(start, end).replace(/^(?:lô này|lô hàng|lo nay|lo hang)\s+/i, '').trim().slice(0, 80);
+  const productName = cheSdt(rawProd).replace(/[\s,;-]*\*+\s*$/, '').trim() || 'Lô hàng ủy thác';
   const qtyM = /(\d+(?:[.,]\d+)?)\s*(?:cai|chiec|bo|sp|san pham|kg|tan)\b/i.exec(ascii);
   const qty = qtyM ? nfc.slice(qtyM.index, qtyM.index + qtyM[0].length) : null;
-  const mon = qty ? `${productName} (${qty})` : productName;
+  const mon = cheSdt(qty ? `${productName} (${qty})` : productName);
   return { productName, qty, mon };
 }
 
@@ -142,7 +149,10 @@ export function routeCskh(turn, ctx) {
     return { tier: 3, intent: 'chot-uy-thac', params: extractRfqItem(raw) };
   }
   if (RE_TIER3.test(t) || (session.cskhTier === 2 && RE_ESCALATE_N3.test(t))) {
-    const isRfq = /\b(so luong|gia cong|theo mau|can tim xuong)\b/.test(t) && !/\b(quy trinh|phi dich vu|cam ket|lay mau|hoa don)\b/.test(t);
+    const hasPhone = Boolean(extractPhone(raw, COMPANY_PHONES));
+    const isInfoOnly = /\b(quy trinh|phi dich vu|cam ket|lay mau|hoa don)\b/.test(t);
+    if (hasPhone && !isInfoOnly) return { tier: 3, intent: 'chot-uy-thac', params: extractRfqItem(raw) };
+    const isRfq = /\b(so luong|gia cong|theo mau|can tim xuong)\b/.test(t) && !isInfoOnly;
     return { tier: 3, intent: isRfq ? 'rfq' : 'tu-van', params: extractRfqItem(raw) };
   }
   if (RE_TIER2_HANDOFF.test(t)) return { tier: 2, intent: 'handoff', params: {} };
@@ -152,6 +162,10 @@ export function routeCskh(turn, ctx) {
   }
   if (RE_TIER1_FREIGHT.test(t) || RE_TIER1_PLATFORM.test(t)) {
     return { tier: 1, intent: RE_TIER1_FREIGHT.test(t) ? 'bao-cuoc' : 'link-san', params: parseFreightParams(raw) };
+  }
+  const isWebChat = turn?.channel === 'web-chat' || String(turn?.chatId || '').startsWith('web:');
+  if (isWebChat && !session.hoSo?.moTa && RE_WEB_GREETING.test(t.trim())) {
+    return { tier: 0, intent: 'web-greeting', params: {} };
   }
   return null;
 }
