@@ -109,24 +109,26 @@ core/
 ├── media-minio.js                # [ĐÃ LÀM - T1205] Thuộc LÕI lưu ảnh bền vào MinIO nội bộ & gắn nhãn 4 loại ảnh (194 dòng)
 ├── channel-accounts.js           # [ĐÃ LÀM - T1206] Thuộc LÕI đa tài khoản mã hóa AES-256 + nhân xưng + loại trừ (232 dòng)
 ├── erp-reception.js              # [ĐÃ LÀM - T1208] Thuộc LÕI cầu API đồng bộ Bàn Lễ Tân Đa Kênh trên erp-xnk (246 dòng)
-└── webchat-gateway.js            # [ĐÃ LÀM - T1209] Thuộc LÕI HTTP/SSE WebChat, lưu ảnh & phát live message (284 dòng)
+├── webchat-gateway.js            # [ĐÃ LÀM - T1209/T1210] Thuộc LÕI HTTP/SSE WebChat, lưu ảnh & lọc thẻ hiển thị (288 dòng)
+└── receptionist-brain.js         # [ĐÃ LÀM - T1210] Thuộc LÕI Não Lễ Tân phân tách ý định & rút gọn WebChat (151 dòng)
 
 channels/
 └── web-chat.js                   # [ĐÃ LÀM - T1202] Thuộc KÊNH theo contracts/channel.md cho Website (129 dòng)
 
-packs/cskh/                       # [ĐÃ LÀM - T1204/T1209] Thuộc GÓI nghiệp vụ: data/router/order-handoff/index (4 nấc CSKH,
-                                  # chào Lễ tân WebChat, 32 ca eval E01-E32, thẻ VietQR & Đơn nháp erp-xnk)
+packs/cskh/                       # [ĐÃ LÀM - T1204/T1209/T1210] Thuộc GÓI nghiệp vụ: data/router/order-handoff/index (220 dòng,
+                                  # hỗ trợ brainDecisions, chào Lễ tân WebChat, 32 ca eval E01-E32, thẻ VietQR & Đơn nháp erp-xnk)
 
-public/webchat/                   # [ĐÃ LÀM - T1209] Widget Shadow DOM nhúng website (widget.js 253 dòng) + Livesite (demo.html)
+public/webchat/                   # [ĐÃ LÀM - T1209/T1210] Widget Shadow DOM (253 dòng) + Livesite (demo.html 174 dòng)
 
 services/
 ├── personal-bridge/              # [ĐÃ LÀM - T1207] Dịch vụ cầu nối TÁCH RỜI (index.js 225 dòng) cho Nick Zalo/FB chính chủ
-└── webchat-demo/                 # [ĐÃ LÀM - T1209] Máy chủ Livesite thử nghiệm WebChat + Bàn Lễ Tân (server.js 232 dòng)
+└── webchat-demo/                 # [ĐÃ LÀM - T1209/T1210] Máy chủ Livesite thử nghiệm WebChat + Bàn Lễ Tân (server.js 257 dòng)
 
 test/core/
 ├── debounce.test.mjs             # [ĐÃ LÀM - T1201] Bộ test TDD đỏ-trước cho core/debounce.js
 ├── web-chat.test.mjs             # [ĐÃ LÀM - T1202] Bộ test TDD đỏ-trước cho channels/web-chat.js
-└── webchat-gateway.test.mjs      # [ĐÃ LÀM - T1209] Bộ test HTTP/SSE, VietQR, ảnh, handoff & Điều I/VI/IX
+├── webchat-gateway.test.mjs      # [ĐÃ LÀM - T1209] Bộ test HTTP/SSE, VietQR, ảnh, handoff & Điều I/VI/IX
+└── receptionist-brain.test.mjs   # [ĐÃ LÀM - T1210] Bộ test Não Lễ Tân, ngắn gọn WebChat & Điều III/IX
 ```
 
 **Vì sao đặt vào các chỗ trên (Điều VI)?**

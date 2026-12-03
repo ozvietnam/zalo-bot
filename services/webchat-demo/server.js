@@ -16,6 +16,7 @@ import { createIdentityStitch } from '../../core/identity-stitch.js';
 import { createMemorySummary } from '../../core/memory-summary.js';
 import { createErpReceptionHandler } from '../../core/erp-reception.js';
 import { createWebchatGateway } from '../../core/webchat-gateway.js';
+import { createReceptionistBrain, formatWebchatText, VERIFIED_OZ_EVIDENCE } from '../../core/receptionist-brain.js';
 import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
 import { createCskhPack } from '../../packs/cskh/index.js';
 import { createVision } from '../../packs/hs/vision.js';
@@ -116,12 +117,14 @@ export async function createWebchatDemoApp(opts = {}) {
     },
   };
 
+  const brainDecisions = new Map();
   const basePacks = await loadPacks(join(ROOT, 'packs'));
   const packs = basePacks.filter((p) => p.id !== 'cskh').concat([
-    createCskhPack({ enabled: true, erpLeadClient }),
+    createCskhPack({ enabled: true, erpLeadClient, brainDecisions }),
   ]);
   const registry = createRegistry(packs);
   const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
+  const receptionBrain = createReceptionistBrain({ apiKey: geminiKey, fetchImpl: opts.brainFetch, log });
   const engine = createEngine({
     config,
     store,
@@ -148,6 +151,28 @@ export async function createWebchatDemoApp(opts = {}) {
     memorySummary,
     mediaDir,
     runTask: (k, fn) => queue.run(k, fn),
+    formatText: (s) => formatWebchatText(s),
+    async beforeEngine(chatId, merged) {
+      if (merged.isEcho || handoff.stateOf(chatId) !== 'bot') return;
+      const sess = store.sessions.get(chatId, config.sessionTtlMs, now().toISOString());
+      const recentMessages = store.messages.recent(chatId, 8);
+      const summary = identityStitch.getProfileByConv(chatId)?.summary || '';
+      const dec = await receptionBrain.decide({
+        text: merged.text || merged.caption || '',
+        hasPhoto: Boolean(merged.photoUrl),
+        recentMessages,
+        hsSession: {
+          hasOpenQuestion: Boolean(sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai)),
+          lastHs: sess?.last?.maHs || null,
+        },
+        summary,
+      });
+      if (brainDecisions.size > 500) brainDecisions.clear();
+      brainDecisions.set(merged.updateKey, {
+        ...dec,
+        evidence: [VERIFIED_OZ_EVIDENCE, ...recentMessages.filter((m) => m.speaker === 'bot').map((m) => m.text)],
+      });
+    },
     now,
     log,
   });

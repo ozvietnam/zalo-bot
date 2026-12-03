@@ -33,7 +33,8 @@ description: "Danh sách việc spec 012: 8 việc T1201–T1208 chia 3 giai đo
 | **T1206** | Bảng `channel_accounts` mã hóa AES-256 đa Fanpage/Zalo OA + nhân xưng + loại trừ | Giai đoạn 3 | `[x]` Hoàn tất (`PR #307`) |
 | **T1207** | Dịch vụ cầu nối tách rời Nick Zalo/FB chính chủ (trễ 3–8s, chủ gõ tay im 100%) | Giai đoạn 3 | `[x]` Hoàn tất (`PR #308`) |
 | **T1208** | Đầu nối API cho phân hệ "Bàn Lễ Tân Đa Kênh" trên `erp-xnk` (song song phiếu Zalo) | Giai đoạn 3 | `[x]` Hoàn tất (`PR #309`) |
-| **T1209** | Đầu nối HTTP/SSE WebChat, Widget nhúng Shadow DOM & Livesite thử nghiệm | Giai đoạn 3 | `[x]` Hoàn tất |
+| **T1209** | Đầu nối HTTP/SSE WebChat, Widget nhúng Shadow DOM & Livesite thử nghiệm | Giai đoạn 3 | `[x]` Hoàn tất (`PR #311`) |
+| **T1210** | Não Lễ Tân Đa Mặt Trận (`core/receptionist-brain.js`) & rút gọn hiển thị WebChat | Giai đoạn 3 | `[x]` Hoàn tất |
 
 ---
 
@@ -175,4 +176,16 @@ Cung cấp bộ API đồng bộ hai chiều giữa lõi `zalo-bot` và phân h�
 
 - [x] **Step 1 (Red):** Viết test đỏ kiểm phục vụ widget/demo, cô lập phiên A/B, debounce, VietQR/Đơn nháp/che SĐT, upload ảnh & SSE handoff.
 - [x] **Step 2 (Green):** Hiện thực gateway, widget Shadow DOM, demo Livesite & chào Lễ tân WebChat trong `packs/cskh/`.
+- [x] **Step 3 (Verify):** Chạy đủ 4 cổng kiểm tra máy xanh 100%.
+
+---
+
+### T1210 [x] Não Lễ Tân Đa Mặt Trận (`core/receptionist-brain.js`) & rút gọn hiển thị WebChat
+
+Khắc phục lỗi hỏi câu hội thoại/phàn nàn lại bị đẩy vào tra mã HS: thêm lớp định tuyến ý định Gemini Flash + fallback thông minh phân tách `chat_le_tan` / `cskh_rule` / `handoff_staff` khỏi `hs_lookup` (`moneyCheck: true`), kèm `formatWebchatText` gỡ sạch tag `{b}`/`{orange}` và rút gọn khối `NEEDS_FACTS` trên WebChat.
+
+**Files:** `core/receptionist-brain.js` (151 dòng) · `core/webchat-gateway.js` (288 dòng) · `packs/cskh/index.js` (220 dòng) · `services/webchat-demo/server.js` (257 dòng) · `public/webchat/demo.html` (174 dòng) · `test/core/receptionist-brain.test.mjs` (7 test)
+
+- [x] **Step 1 (Red):** Viết test đỏ tái hiện lỗi `"tra hs code but chi"` → `"em trả lời dài dòng quá"`, các câu tư vấn chung & kiểm soát `moneyCheck` / che SĐT.
+- [x] **Step 2 (Green):** Hiện thực `core/receptionist-brain.js` và nối qua `beforeEngine` + `brainDecisions` giữ nguyên 100% đường chạy Zalo cũ.
 - [x] **Step 3 (Verify):** Chạy đủ 4 cổng kiểm tra máy xanh 100%.

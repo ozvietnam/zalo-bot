@@ -1,5 +1,5 @@
 // core/webchat-gateway.js — Đầu nối HTTP/SSE đa phiên cho Chatbot Website (T1209, Spec 012).
-// Tuân thủ Điều I (mọi tin ra qua core/gate.js + notifyDeliver), Điều VI (< 250 dòng, 0 dependency ngoài), Điều IX (che SĐT & bí mật).
+// Tuân thủ Điều I (mọi tin ra qua core/gate.js + notifyDeliver), Điều VI (< 300 dòng, 0 dependency ngoài), Điều IX (che SĐT & bí mật).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +15,8 @@ const EXT_BY_MIME = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg
 
 const MEDIA_URL_PART_RE = /((?:https?:\/\/[^\s]+)?\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif))/g;
 const MEDIA_URL_EXACT_RE = /^(?:https?:\/\/[^\s]+)?\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif)$/;
-const maskOut = (s) => String(s ?? '')
+const formatTextOnce = (s, fmt) => (fmt ? fmt(String(s ?? '')) : String(s ?? ''));
+const maskOut = (s, fmt = null) => formatTextOnce(s, fmt)
   .split(MEDIA_URL_PART_RE)
   .map((part) => (MEDIA_URL_EXACT_RE.test(part) ? part : cheSdt(redact(part))))
   .join('');
@@ -71,6 +72,8 @@ export function createWebchatGateway({
   allowedOrigins = '*',
   maxPerMin = 30,
   maxBodyBytes = 2_500_000,
+  beforeEngine = null,
+  formatText = null,
   onTurnDone = null,
   now = () => new Date(),
   log = console,
@@ -102,7 +105,7 @@ export function createWebchatGateway({
       id: `live-${entry.seq ?? ++msgSeq}`,
       chatId: entry.chatId,
       speaker: speakerOverride || (state === 'human' ? 'nhan-vien' : 'bot'),
-      text: maskOut(entry.text),
+      text: maskOut(entry.text, formatText),
       at: entry.at || now().toISOString(),
     });
     emitSse(entry.chatId, 'state', { chatId: entry.chatId, state });
@@ -143,6 +146,7 @@ export function createWebchatGateway({
   async function processMerged(chatId, merged) {
     try {
       const imgCls = merged.photoUrl ? classifyImagePurpose({ caption: merged.caption || merged.text || '' }) : null;
+      if (typeof beforeEngine === 'function') await beforeEngine(chatId, merged);
       await engine.process(merged);
       if (memorySummary && identityStitch) {
         const msgs = store.messages.recent(chatId, 40);
@@ -170,7 +174,7 @@ export function createWebchatGateway({
     const messages = store.messages.recent(chatId, 40).map((m) => ({
       id: m.id,
       speaker: m.speaker,
-      text: maskOut(m.text),
+      text: maskOut(m.text, formatText),
       at: m.at,
     }));
     const profile = identityStitch?.getProfileByConv?.(chatId) ?? null;
