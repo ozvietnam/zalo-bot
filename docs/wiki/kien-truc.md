@@ -1,5 +1,6 @@
 # Kiến trúc
 
+> Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
 
 Từ 07/11/2026 (T016) repo chỉ có **một lớp chạy thật**: lõi `core/` đã được nối vào `server.js`.
@@ -85,5 +86,6 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Cầu nối Nick Zalo & FB chính chủ tách tiến trình (T1402) | `core/personal-bridge-gateway.js:49`, `services/personal-bridge/server.js:1` |
 | Giao diện Bàn Lễ Tân Đa Kênh `/ban-le-tan` (T1403) | `public/reception/index.html:1`, `public/reception/app.js:1` |
 | Máy chủ Hub Đa Mặt Trận hợp nhất & Livesite nâng cấp (T1404) | `services/omnichannel/channels-setup.js:31`, `services/omnichannel/server.js:36`, `services/webchat-demo/server.js:44` |
+| Chuẩn hóa Luồng Lễ tân — Hải quan & Cổng duyệt câu hỏi (Spec 015) | `packs/hs/ho-so-thuoc-tinh.js:23`, `packs/hs/cong-duyet-cau-hoi.js:52`, `packs/hs/packages.js:38`, `packs/hs/flow-turn.js:65`, `packs/hs/render.js:434`, `core/receptionist-brain.js:39` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).

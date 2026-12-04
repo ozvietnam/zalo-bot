@@ -62,7 +62,7 @@ export function result(st, texts, { jobs = [], known = {}, calls = st.calls, han
   // dữ liệu nguồn của lượt — kết quả Cổng của lượt, căn cứ Cổng đã lưu trong phiên, lời khách, mẫu tĩnh.
   // Dòng có số lạ (thường do não AI viết) bị bỏ và ghi log; không bao giờ gửi số văn bản không có nguồn.
   const nguon = [...st.calls, ...(calls === st.calls ? [] : calls)].map((c) => c.result)
-    .concat([st.session?.canCu ?? null, st.session?.hoSo ?? null, st.khach ?? []]);
+    .concat([st.session?.canCu ?? null, st.session?.chiTiet?.nguon ?? null, st.session?.hoSo ?? null, st.khach ?? []]);
   const sach = texts.map((t) => {
     const r = chanBia(t, nguon, { mau: MAU_TINH() });
     if (r.la.length) st.log?.error?.(`[hs] chặn số hiệu văn bản không có nguồn Cổng: ${r.la.join(', ')}`);

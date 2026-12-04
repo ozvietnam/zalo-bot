@@ -1,5 +1,6 @@
 # Triển khai và vận hành
 
+> Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
 
 Trang này nói cách cài, chạy, theo dõi và khôi phục bot. Mọi nhận định về code kèm
@@ -374,6 +375,11 @@ Không có gì khác phải làm: **không dependency mới** (repo không khai,
 - **Điểm vào hợp nhất:** `services/omnichannel/server.js:36` dựng `createOmnichannelApp()` nối trọn 6 mặt trận (`web-chat`, `zalo-bot`, `zalo-oa`, `messenger`, `zalo_personal`, `fb_personal`) qua bộ chia đầu ra `channels/multi-channel.js:27` bảo toàn đúng một cửa gửi `core/gate.js`.
 - **Các đầu nối:** webhook đa tài khoản `core/omnichannel-webhooks.js:61` (`/webhook/messenger/:accountId`, `/webhook/zalo-oa/:accountId`), cầu nối Nick chính chủ `core/personal-bridge-gateway.js:49` (`/api/personal-bridge/inbound`) nối tiến trình `services/personal-bridge/server.js:1`, WebChat `core/webchat-gateway.js:62` (hỗ trợ `WEBCHAT_ALLOWED_ORIGINS`), cầu `ai-live-v1` hỗ trợ `AI_LIVE_BRAIN_KEY` lẫn `ZALO_BOT_NAO_KEY` (`services/webchat-demo/neural-wiring.js:94`), và giao diện **Bàn Lễ Tân Đa Kênh** `/ban-le-tan` (`public/reception/index.html:1`, `public/reception/app.js:1`, hỗ trợ `?embed=1` nhúng ERP và `?demo=1`).
 - **Thể tích dữ liệu bền vững (Docker volume):** Ảnh Docker định sẵn `VOLUME /app/data` (`Dockerfile:11`); khi triển khai WebChat Livesite hoặc Hub Đa Mặt Trận luôn gắn named volume vào `/app/data` (UID `1000` của `node`) để giữ DB hội thoại, `identity-stitch`, `channel-accounts` và media tải lên sau mỗi lần nâng cấp container.
+
+## 12. Cổng Nghiệm Thu Thực Địa Cổng OZ Thật (`npm run qa:cong-that` — Spec 015)
+
+- **Script nghiệm thu bắt buộc sau deploy:** `scripts/nghiem-thu-cong-that.mjs:1` (khai báo tại `package.json`, lệnh `npm run qa:cong-that`) khởi chạy `createWebchatDemoApp` gắn DB bộ nhớ và gọi **Cổng OZ thật (`OZ_MCP_TOKEN`) + Gemini thật (`GEMINI_API_KEY`)** qua 5 kịch bản thực địa (phân loại động cơ DC 24V 2.2W khóa ở `8501.10` không rò `8501.31.60` hay hỏi lại công suất/số pha, bổ sung `"động cơ bước dùng cho máy in 3D"` cùng phiên, chốt mã 8 số `8509.40.00` cho máy xay sinh tố 350W 220V, hỏi đáp tri thức `C/O mẫu E` không gọi nhầm tra HS, và nhân viên tiếp quản trên Bàn Lễ Tân `/demo-api/staff` thì bot im 100%).
+- **Kỷ luật chạy khi thiếu khóa:** nếu thiếu `OZ_MCP_TOKEN` hoặc `GEMINI_API_KEY`, script thoát ngay với mã lỗi khác 0 (`scripts/nghiem-thu-cong-that.mjs:10`), không giả lập thay thế. Chạy trực tiếp bên trong container livesite sau mỗi lần triển khai ảnh mới.
 
 ## Trang liên quan
 

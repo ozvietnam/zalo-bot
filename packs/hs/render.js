@@ -7,6 +7,7 @@ import { tenNuoc } from './input.js';
 // Ngoại lệ có chủ ý với luật "gói chỉ import core/types.js": dùng đúng một bộ dò lộ của cửa gửi (Hiến pháp IX), không chép bản thứ hai.
 import { findLeak } from '../../core/redact.js';
 import { b, balanceTags } from './style.js';
+import { locCauHoiCong } from './cong-duyet-cau-hoi.js';
 
 export const MAX_REPLY = 5600;   // ~3 tin Zalo
 
@@ -399,7 +400,7 @@ export function renderResult(r, { title, renderer } = {}) {
  * Kết quả phân loại (phan_loai_hs / ket_qua_phan_loai / bo_sung_du_kien) — GỌN cho Zalo:
  * trạng thái, tối đa 3 mã kèm lý do ngắn, tối đa 5 câu cần hỏi, văn bản căn cứ. Bỏ dữ liệu kỹ thuật (engine, dossier…).
  */
-export function renderClassify(r, { title } = {}) {
+export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   if (!r) return '⚠️ Không có kết quả.';
   if (r.ok === false || r.isError) return (title ? `${title}\n` : '') + renderError(r);
   const top = r.data && typeof r.data === 'object' ? r.data : r;
@@ -429,7 +430,8 @@ export function renderClassify(r, { title } = {}) {
     l.push(`✅ Mã đề xuất: {b}${fmtHs(pickCode(kq))}{/b}`);
   }
 
-  const qs = (Array.isArray(top.hoi) && top.hoi) || kq.nextAction?.questions || (Array.isArray(kl?.cauHoi) && kl.cauHoi) || [];
+  const rawQs = (Array.isArray(top.hoi) && top.hoi) || kq.nextAction?.questions || (Array.isArray(kl?.cauHoi) && kl.cauHoi) || [];
+  const qs = locCauHoiCong(rawQs, { hoSoThuocTinh, results: list });
   if (canHoi && qs.length) {
     l.push('', '{b}❓ Cần bạn cho biết thêm:{/b}');
     qs.slice(0, 5).forEach((q, i) => l.push(`${i + 1}. ${clip(typeof q === 'string' ? q : q.questionVi || q.question || q.cauHoi || q.vi || q.nhanVi || '', 160)}`));

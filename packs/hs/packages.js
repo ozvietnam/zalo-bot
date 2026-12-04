@@ -14,6 +14,7 @@ import { renderPhanLoaiGiongQuyen } from './giong-quyen.js';
 import { goiCanCu, dongCanCuNgan } from './can-cu.js';
 import { laTenHangCam, laLenhTroHoSo, laCauXemLai, cungMonVoi, boYeuCauDau } from './ho-so.js';
 import { LENH_DAU_RE } from './ky-luat-hoi.js';
+import { rutHoSoThuocTinh } from './ho-so-thuoc-tinh.js';
 
 export { notice, hetHan, toJob, waitJob, WAIT_JOB_MAX_MS } from './jobs.js';
 
@@ -33,14 +34,22 @@ const xuatXuCuaMach = (ctx, ...nguon) => xuatXuCua(...nguon, chuHoSoChoXuatXu(ho
 const has = (ctx, name) => !ctx.tools || ctx.tools.has(name);
 const laLegacyTest = Boolean(typeof process !== 'undefined' && process.argv?.some((a) => a.includes('test/test.mjs')));
 
-/** Tìm mã HS đề xuất trong kết quả phân loại (không biết trước cấu trúc). */
+/** Tìm mã HS đề xuất 8 số ĐÃ CHỐT (không bốc nhầm mã ứng viên thô khi CAN_DU_KIEN hoặc trong candidates/dossier). */
 export function pickHs(r) {
   const d = r?.data ?? r;
   const kq = d?.ketQua || d;
+  const kl = kq?.hoSo?.ketLuan || d?.hoSo?.ketLuan || r?.hoSo?.ketLuan;
+  const st = r?.trangThai || d?.trangThai;
+  if (st === 'CAN_DU_KIEN' || kq?.status === 'NEED_FACTS' || kl?.trangThai === 'THIEU_DU_KIEN') return null;
   const direct = d?.maDeXuat || d?.hsCode || d?.maHs || kq?.maDeXuat || kq?.hsCode || kq?.results?.[0]?.hs || kq?.results?.[0]?.hsCode
     || d?.suggestions?.[0]?.hsCode || d?.goiY?.[0]?.hsCode || d?.goiY?.[0]?.maHs || d?.deXuat?.[0]?.maHs;
-  if (direct && /^\d{8}$/.test(String(direct).replace(/\D/g, ''))) return String(direct).replace(/\D/g, '');
-  const m = JSON.stringify(d || {}).match(/"(?:hsCode|maHs|maDeXuat|hs)"\s*:\s*"(\d{8})"/);
+  if (direct != null) {
+    const digits = String(direct).replace(/\D/g, '');
+    return digits.length === 8 ? digits : null;
+  }
+  if (Array.isArray(kq?.results) || Array.isArray(d?.suggestions) || Array.isArray(d?.goiY)) return null;
+  const { candidates: _c, dossier: _do, timTruoc: _t, precedentCodes: _p, tbTchq: _tb, ...safeScope } = d && typeof d === 'object' ? d : {};
+  const m = JSON.stringify(safeScope).match(/"(?:hsCode|maHs|maDeXuat|hs)"\s*:\s*"(\d{8})"/);
   return m ? m[1] : null;
 }
 
@@ -341,14 +350,14 @@ export const PACKAGES = [
      *  Có mã HS → tự chạy tiếp thuế + thủ tục (tra cứu miễn phí) ngay trong tin: khách "vất hàng vào" là ra hết,
      *  không phải gõ "2". Gói 3/4 tính điểm nên vẫn để khách chủ động gọi. */
     async xong(r, { tenHang, boSung = false, cauMoi, thuongHieu = null, nhanChung = null, chonNhanh = false, giongQuyen = false }, ctx) {
-      const maHs = pickHs(r);
+      const kqPl = r?.data?.ketQua || r?.ketQua || r?.data || r, klPl = kqPl?.hoSo?.ketLuan || r?.data?.hoSo?.ketLuan || r?.hoSo?.ketLuan, st = (r?.trangThai || r?.data?.trangThai) === 'CAN_DU_KIEN' || kqPl?.status === 'NEED_FACTS' || (klPl?.trangThai === 'THIEU_DU_KIEN' && klPl?.cauHoi?.length > 0) ? 'CAN_DU_KIEN' : (r?.trangThai || r?.data?.trangThai);
+      const maHs = st === 'CAN_DU_KIEN' ? null : pickHs(r);
       const maLuot = r?.maLuot || r?.chiPhi?.maLuot || r?.data?.maLuot;
       ctx.session.last = { tenHang, maHs, maLuotPhanLoai: UUID.test(maLuot || '') ? maLuot : null };
       ctx.session.banDayDuPhanLoai = true;
       ctx.session.cauPhanLoai = boSung
         ? { ...(ctx.session.cauPhanLoai || { cau: tenHang }), maHs, at: Date.now() }
         : { cau: cauMoi ?? tenHang, maHs, at: Date.now() };
-      const kqPl = r?.data?.ketQua || r?.ketQua || r?.data || r, klPl = kqPl?.hoSo?.ketLuan || r?.data?.hoSo?.ketLuan || r?.hoSo?.ketLuan, st = (r?.trangThai || r?.data?.trangThai) === 'CAN_DU_KIEN' || kqPl?.status === 'NEED_FACTS' || (klPl?.trangThai === 'THIEU_DU_KIEN' && klPl?.cauHoi?.length > 0) ? 'CAN_DU_KIEN' : (r?.trangThai || r?.data?.trangThai);
       if (st === 'CAN_DU_KIEN') ghiTruot(ctx, 'CAN_DU_KIEN', { goi: 1, cau: String(cauMoi ?? tenHang).slice(0, 1000), tenHang, maLuot: maLuot || null });
       // Cắt tên hàng ở ranh giới từ (không cắt cụt giữa chữ) và có dấu "…" khi bị rút gọn.
       const tenNgan = String(tenHang || '');
@@ -411,7 +420,8 @@ export const PACKAGES = [
         }
         return traLoi;
       }
-      let out = renderClassify(r, { title: `🔎 Phân loại: "${tenHien}"` });
+      const hoSoThuocTinh = rutHoSoThuocTinh(`${cauMoi ?? ''}\n${tenHang ?? ''}`, { hoSo: hoSoCuaMach(ctx) });
+      let out = renderClassify(r, { title: `🔎 Phân loại: "${tenHien}"`, hoSoThuocTinh });
       if (st === 'CAN_DU_KIEN') {
         if (maLuot && has(ctx, 'bo_sung_du_kien')) {
           ctx.session.choBoSung = { maLuot, tenHang };
@@ -453,6 +463,9 @@ export const PACKAGES = [
       // dữ kiện, chưa có mã) cũng phải nhắc, nếu không khách trả lời vòng sau vẫn gõ "OEM" (soát #169 [S5]).
       if (nhanChung) out = `${donNhanChung(out)}\n\n${nhacNhanChung(nhanChung)}`;
       out += '\n{orange}ℹ️ Mã HS là GỢI Ý tham khảo, không thay thế ý kiến phân loại của Hải quan.{/orange}';
+      if (st === 'CAN_DU_KIEN' && !maHs) {
+        ctx.session.chiTiet = { text: out, nguon: kqPl?.canCuPhapLy ?? null, at: Date.now() };
+      }
       // Não biên tập (ctx.editor): bản chốt ngắn thay bản dài, bản đầy lưu cho lệnh "chi tiết".
       // Không áp khi đang hỏi dữ kiện (câu hỏi của Cổng phải tới khách nguyên văn). Editor lỗi/số không khớp → giữ bản đầy.
       if (maHs && st !== 'CAN_DU_KIEN' && ctx.editor) {
