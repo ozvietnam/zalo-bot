@@ -8,7 +8,7 @@ import { createKnowledgeHub } from '../../core/knowledge-hub.js';
 import { decide, evidenceNumbers } from '../../core/gate-decide.js';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const KB_PATH = join(ROOT, 'data', 'knowledge', 'oz-tri-thuc-co-so.json');
+const KB_PATH = join(ROOT, 'core', 'knowledge', 'oz-tri-thuc-co-so.json');
 
 test('QUYEN_PERSONA khớp OZCharacterSchema và đủ 4 nhóm bắt buộc', () => {
   const res = validatePersona(QUYEN_PERSONA);
@@ -209,7 +209,7 @@ test('kiểm tra giới hạn dòng và vệ sinh bảo mật cho 3 tệp sản 
   const specs = [
     ['core/quyen-persona.js', 130],
     ['core/knowledge-hub.js', 200],
-    ['data/knowledge/oz-tri-thuc-co-so.json', 180],
+    ['core/knowledge/oz-tri-thuc-co-so.json', 180],
   ];
   const sendRe = new RegExp('\\.send' + '(?:Text|Voice)\\(');
   const bannedRe = new RegExp(['oz-gold', 'to-khai', 'tờ ' + 'khai', 'ecus'].join('|'), 'i');
