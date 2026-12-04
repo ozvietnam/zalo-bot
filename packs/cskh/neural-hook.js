@@ -1,5 +1,6 @@
 // packs/cskh/neural-hook.js — Khâu nối Agent đa công cụ & ngữ cảnh 3 tầng cho packs/cskh (Spec 013).
 import { cheSdt } from '../../core/sdt.js';
+import { redact } from '../../core/redact.js';
 import { normVi } from '../../core/text.js';
 import { firstValidHs } from '../../core/neural-context.js';
 import { stripUnverifiedAiBlocks, verifyGroundedReply } from '../../core/quyen-tool-policy.js';
@@ -16,7 +17,7 @@ export function resolveContextItem(routeItemName, activeItem) {
 
 export async function runFreightQuote(turn, ctx, params, freightMcpTool, freightAdapter) {
   if (typeof freightAdapter?.quote === 'function') {
-    try { return await freightAdapter.quote(params, ctx); } catch (e) { ctx.log?.error?.(`[cskh] lỗi freightAdapter: ${e?.message || 'err'}`); }
+    try { return await freightAdapter.quote(params, ctx); } catch (e) { ctx.log?.error?.(`[cskh] lỗi freightAdapter: ${redact(e?.message || 'err')}`); }
   }
   const local = lookupFreightRate(params);
   const canMcp = ctx?.tools?.has?.(freightMcpTool) && typeof ctx?.mcp?.callTool === 'function';
@@ -32,7 +33,7 @@ export async function runFreightQuote(turn, ctx, params, freightMcpTool, freight
       return { ...local, unitPrice: unitPrice > 0 ? unitPrice : local.unitPrice, totalVnd, evidence: [r, unitPrice, totalVnd, ...local.evidence] };
     }
   } catch (e) {
-    ctx.log?.error?.(`[cskh] lỗi gọi công cụ ${freightMcpTool}: ${e?.message || 'err'}`);
+    ctx.log?.error?.(`[cskh] lỗi gọi công cụ ${freightMcpTool}: ${redact(e?.message || 'err')}`);
   }
   return local;
 }
