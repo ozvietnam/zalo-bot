@@ -37,9 +37,10 @@
 <body>
   <header>
     <div class="wrap">
-      <span class="tag">LIVESITE THỬ NGHIỆM · SPEC 012 TỔNG ĐÀI LỄ TÂN ĐA MẶT TRẬN</span>
-      <h1>OZ Việt Nam — Nhập Khẩu Chính Ngạch & Vận Chuyển Trung–Việt</h1>
-      <p class="lead">Trang giả lập website thật để anh Thắng bấm thử hộp chat Lễ tân (góc dưới phải), kiểm tra báo cước, thẻ VietQR, Đơn nháp đẩy về ERP và thử nhân viên cướp quyền trả lời trực tiếp.</p>
+      <span class="tag">LIVESITE THỬ NGHIỆM · SPEC 013 NÂNG NÃO &amp; THẦN KINH BÉ QUYÊN</span>
+      <h1>OZ Việt Nam — Nhập Khẩu Chính Ngạch &amp; Vận Chuyển Trung–Việt</h1>
+      <p class="lead">Trang thử nghiệm Lễ tân Bé Quyên (Đa công cụ Cổng OZ · Trí nhớ 3 tầng · Tri thức FTS5 · Đầu nối ai-live-v1 &amp; ERP).</p>
+      <div id="neural-bar" class="meta-box" style="margin-top:10px;background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.2);color:#e2e8f0">🧠 Đang kiểm tra kết nối hệ thần kinh Bé Quyên...</div>
     </div>
   </header>
 
@@ -48,6 +49,8 @@
       <h2>1️⃣ Thử nhanh kịch bản khách hàng (bấm để đẩy sang Chatbot)</h2>
       <div class="scenarios">
         <button class="btn warn" onclick="firePrompt('Xin chào')">👋 Chào Lễ tân (5 dịch vụ)</button>
+        <button class="btn" onclick="firePrompt('nhập máy bơm nước ly tâm 1.5HP 220V từ TQ thuế bao nhiêu, có cần giấy phép không?')">🧠 Đa công cụ: Thuế + GP máy bơm</button>
+        <button class="btn" onclick="firePrompt('thế còn nhập từ Nhật thì thuế sao em?')">🔗 Nối mạch: Đổi sang Nhật</button>
         <button class="btn" onclick="firePrompt('Báo cước 25kg hàng gia dụng Quảng Châu về Hà Nội')">📦 Báo cước 25kg QC→HN</button>
         <button class="btn" onclick="firePrompt('Từ khóa tiếng Trung máy hút chân không trên 1688')">🔎 Từ khóa 1688</button>
         <button class="btn" onclick="firePrompt('Ủy thác nhập 8 tấn máy móc, số anh 0912345678')">🤝 Ủy thác 8 tấn + SĐT</button>
@@ -94,10 +97,15 @@
     async function refreshAll() {
       const vid = window.__ozWebchat ? window.__ozWebchat.getVisitorId() : localStorage.getItem('oz_webchat_vid');
       if (vid && !selectedConvId) selectedConvId = 'web:' + vid;
-      const [cRes, lRes] = await Promise.all([
+      const [cRes, lRes, nRes] = await Promise.all([
         fetch('/demo-api/staff/convs?limit=20').then((r) => r.json()).catch(() => ({ items: [] })),
         fetch('/demo-api/leads').then((r) => r.json()).catch(() => ({ items: [] })),
+        fetch('/demo-api/neural-status').then((r) => r.json()).catch(() => null),
       ]);
+      const bar = document.getElementById('neural-bar');
+      if (bar && nRes && nRes.ok) {
+        bar.textContent = `🧠 ${nRes.persona} · ${nRes.mcpToolCount} công cụ Cổng OZ (${nRes.freeTools} miễn phí / ${nRes.paidTools} chuyên sâu) · ${nRes.knowledgeCards} thẻ tri thức FTS5 · Cước: ${nRes.freightMode} · Cầu ai-live-v1: ${nRes.aiLiveBridgeReady ? 'SẴN SÀNG' : 'TẮT'}`;
+      }
       const items = cRes.items || [];
       if (!selectedConvId && items[0]) selectedConvId = items[0].convId;
 
@@ -117,7 +125,7 @@
         title.textContent = it.convId;
         const preview = document.createElement('div');
         preview.style.cssText = 'font-size:11.5px;color:#64748b';
-        preview.textContent = it.lastMessagePreview || '(trống)';
+        preview.textContent = (it.lastMessagePreview || '(trống)').replace(/\{[^}]+\}/g, '');
         left.append(title, preview);
         const pill = document.createElement('span');
         pill.className = 'pill ' + (it.state === 'human' ? 'human' : 'bot');

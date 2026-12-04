@@ -51,7 +51,7 @@ function parseLogistics(text) {
   };
 }
 
-function firstValidHs(text) {
+export function firstValidHs(text) {
   for (const m of String(text ?? '').matchAll(HS_RE)) {
     const code = `${m[1]}${m[3]}${m[4]}`;
     if (looksLikeHsCode(code)) return code;

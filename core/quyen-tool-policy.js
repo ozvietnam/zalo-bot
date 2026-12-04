@@ -139,6 +139,7 @@ function extractHsCandidates(text) {
     const before = text.slice(Math.max(0, m.index - 8), m.index);
     const after = text.slice(m.index + raw.length, m.index + raw.length + 10);
     if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before))) continue;
+    if (digits.length === 4 && (digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
     if (digits.length === 4 && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k)\b/i.test(after)) continue;
     out.push({ raw, digits });
   }

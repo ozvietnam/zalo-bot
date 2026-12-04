@@ -21,6 +21,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-04 — Spec 013 (`T1301`–`T1305`): Nâng Não & Kết Nối Hệ Thần Kinh Bé Quyên (nhánh `013-nang-nao-than-kinh-quyen`, gốc `6cdda17`)
+
+- **Vì sao:** mở khóa 28 công cụ Cổng OZ (`Spec 009`), nối kho tri thức một chiều `SQLite FTS5` (`docs/su-menh-4-repo.md`), thống nhất nhân cách `QUYEN_PERSONA`, nối mạch ngữ cảnh 3 tầng giữa `packs/hs` ↔ `packs/cskh` ↔ `erp-xnk`, và cấp cầu nối `POST /api/brain/ai-live-v1` cho sân khấu `ai-live`.
+- **Kết quả:** thêm `core/quyen-tool-policy.js:1` (197 dòng), `core/quyen-agent-loop.js:1` (244 dòng), `core/quyen-persona.js:1` (105 dòng), `core/knowledge-hub.js:1` (182 dòng) + `data/knowledge/oz-tri-thuc-co-so.json:1` (12 thẻ), `core/ai-live-bridge.js:1` (166 dòng), `core/freight-neural-adapter.js:1` (129 dòng), `core/neural-context.js:1` (192 dòng); nối trung tâm qua `core/receptionist-brain.js:1` (191 dòng), `packs/cskh/index.js:1` (205 dòng), `packs/cskh/neural-hook.js:1` (70 dòng), `services/webchat-demo/neural-wiring.js:1` (175 dòng), `services/webchat-demo/server.js:1` (244 dòng), `public/webchat/demo.html:1` (182 dòng).
+- **Kiểm thử:** bổ sung 51 ca test mới (`test/core/quyen-agent-loop.test.mjs:1` 13 ca, `test/core/knowledge-persona.test.mjs:1` 12 ca, `test/core/neural-bridges.test.mjs:1` 12 ca, `test/core/neural-context.test.mjs:1` 11 ca, `test/core/quyen-neural-e2e.test.mjs:1` 3 ca E2E xuyên mạch).
+- **Trang đổi:** `specs/013-nang-nao-than-kinh-quyen/spec.md`, `specs/013-nang-nao-than-kinh-quyen/plan.md`, `specs/013-nang-nao-than-kinh-quyen/tasks.md`, `docs/ROADMAP.md`, `docs/tech-radar.json`, `docs/wiki/kien-truc.md`, `docs/wiki/nao-ai.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
+
 ## 2026-12-03 — T1210 (zalo-bot): Não Lễ Tân Đa Mặt Trận (`core/receptionist-brain.js`) & rút gọn hiển thị WebChat (nhánh `012-t1210-nao-le-tan`, gốc `b511753`)
 
 - **Vì sao:** trên Livesite `letan-web`, khi khách hỏi `"tra hs code but chi"` rồi nhắn `"em trả lời dài dòng quá"`, gói `hs` vẫn đang mở cờ hồ sơ nên đẩy cả câu phàn nàn đi tra `phan_loai_hs` và in tag `{b}/{orange}` thô.

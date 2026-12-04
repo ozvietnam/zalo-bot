@@ -76,5 +76,9 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Đầu nối HTTP/SSE Chatbot Website (T1209) | `core/webchat-gateway.js` |
 | Widget nhúng Shadow DOM & Livesite thử nghiệm (T1209) | `public/webchat/widget.js`, `public/webchat/demo.html`, `services/webchat-demo/server.js` |
 | Não Lễ Tân Đa Mặt Trận & rút gọn WebChat (T1210) | `core/receptionist-brain.js` |
+| Vòng lặp 28 công cụ Spec 009 & kiểm chứng chống bịa (T1301) | `core/quyen-tool-policy.js`, `core/quyen-agent-loop.js` |
+| Nhân cách Bé Quyên & Kho tri thức `FTS5` 12 thẻ (T1302) | `core/quyen-persona.js`, `core/knowledge-hub.js`, `data/knowledge/oz-tri-thuc-co-so.json` |
+| Cầu nối `ai-live-v1` & Adapter cước OZ Rates (T1303) | `core/ai-live-bridge.js`, `core/freight-neural-adapter.js` |
+| Đồng bộ ngữ cảnh thần kinh 3 tầng liên gói (T1304/T1305) | `core/neural-context.js`, `packs/cskh/neural-hook.js`, `services/webchat-demo/neural-wiring.js` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).
