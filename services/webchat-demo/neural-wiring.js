@@ -91,9 +91,10 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     });
   }
 
+  const aiLiveKey = opts.aiLiveKey ?? (env.AI_LIVE_BRAIN_KEY || env.ZALO_BOT_NAO_KEY || '');
   const aiLiveBridge = createAiLiveBridge({
-    apiKey: opts.aiLiveKey ?? (env.AI_LIVE_BRAIN_KEY || ''),
-    allowDemoNoAuth: opts.allowDemoAiLive ?? (demoPanel && !(opts.aiLiveKey ?? env.AI_LIVE_BRAIN_KEY)),
+    apiKey: aiLiveKey,
+    allowDemoNoAuth: opts.allowDemoAiLive ?? (demoPanel && !aiLiveKey),
     now,
     log,
     async onAsk({ kenh, cauHoi, phienKey, lichSuPhien }) {
@@ -153,6 +154,8 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
       knowledgeTopics: knowledgeHub.topics,
       geminiConfigured: Boolean(geminiKey),
       aiLiveBridgeReady: true,
+      receptionConsole: '/ban-le-tan',
+      channelsReady: ['web-chat', 'zalo-bot', 'zalo-oa', 'messenger', 'zalo_personal', 'fb_personal'],
       freightMode: env.OZ_RATES_URL || env.OZ_FREIGHT_API_URL ? 'oz-freight-api+mcp+table' : 'mcp+table',
       erpWebhookConfigured: Boolean((opts.erpWebhookUrl ?? env.ERP_LEAD_WEBHOOK_URL) && (opts.erpWebhookToken ?? env.ERP_LEAD_WEBHOOK_TOKEN)),
     };

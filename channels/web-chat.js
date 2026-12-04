@@ -85,6 +85,20 @@ export function createChannel({ secret = '', maxBufferPerChat = 50, onDeliver = 
   const buffers = new Map();
   let seq = 0;
 
+  async function deliver(chatId, text) {
+    const id = String(chatId ?? '');
+    const clean = plain(balanceTags(String(text ?? '')));
+    const entry = { seq: ++seq, chatId: id, text: clean, at: new Date().toISOString() };
+    let list = buffers.get(id);
+    if (!list) {
+      list = [];
+      buffers.set(id, list);
+    }
+    list.push(entry);
+    while (list.length > limit) list.shift();
+    if (typeof onDeliver === 'function') await onDeliver(entry);
+  }
+
   return {
     name: 'web-chat',
     maxText: WEB_CHAT_MAX_TEXT,
@@ -97,19 +111,8 @@ export function createChannel({ secret = '', maxBufferPerChat = 50, onDeliver = 
       return typeof header === 'string' && safeEqual(header, secret);
     },
 
-    async sendText(chatId, text) {
-      const id = String(chatId ?? '');
-      const clean = plain(balanceTags(String(text ?? '')));
-      const entry = { seq: ++seq, chatId: id, text: clean, at: new Date().toISOString() };
-      let list = buffers.get(id);
-      if (!list) {
-        list = [];
-        buffers.set(id, list);
-      }
-      list.push(entry);
-      while (list.length > limit) list.shift();
-      if (typeof onDeliver === 'function') await onDeliver(entry);
-    },
+    sendText: deliver,
+    deliver,
 
     drainMessages(chatId, afterSeq = 0) {
       const id = String(chatId ?? '');

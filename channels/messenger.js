@@ -200,60 +200,63 @@ export function createChannel({
     }
   }
 
+  async function deliver(chatId, text) {
+    const clean = plain(balanceTags(String(text ?? '')));
+    let res;
+    try {
+      res = await fetchImpl(`${cleanBase}/me/messages`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${pageToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipient: { id: String(chatId) },
+          message: { text: clean },
+          messaging_type: 'RESPONSE',
+        }),
+        signal: AbortSignal.timeout(sendTimeoutMs),
+      });
+    } catch (e) {
+      // Quá hạn giờ hoặc lỗi mạng là lỗi TẠM: gate xử theo lối đã có (như packs/hs/vision.js),
+      // không ném lỗi thô ra ngoài hàng đợi.
+      const laQuaHan = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+      const desc = laQuaHan ? `quá ${sendTimeoutMs} ms không phản hồi` : String(e?.message ?? e);
+      const err = new Error(`Messenger gửi tin lỗi: ${che(desc)}`);
+      err.status = Number(e?.status) || 504;
+      err.tamThoi = true;
+      throw err;
+    }
+
+    if (!res.ok) {
+      let desc = `HTTP ${res.status}`;
+      try {
+        const raw = typeof res.text === 'function' ? await res.text() : '';
+        try {
+          const data = JSON.parse(raw);
+          desc = data?.error?.message || data?.message || raw || desc;
+        } catch {
+          if (raw) desc = raw;
+        }
+      } catch {
+        // Bỏ qua lỗi đọc response
+      }
+      if (pageToken && typeof desc === 'string') {
+        desc = desc.replaceAll(pageToken, '[REDACTED]');
+      }
+      const err = new Error(`Messenger gửi tin lỗi: ${desc}`);
+      err.status = res.status;
+      throw err;
+    }
+  }
+
   return {
     name: 'messenger',
     maxText: MESSENGER_MAX_TEXT,
     parse,
     parseAll,
-    async sendText(chatId, text) {
-      const clean = plain(balanceTags(String(text ?? '')));
-      let res;
-      try {
-        res = await fetchImpl(`${cleanBase}/me/messages`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${pageToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            recipient: { id: String(chatId) },
-            message: { text: clean },
-            messaging_type: 'RESPONSE',
-          }),
-          signal: AbortSignal.timeout(sendTimeoutMs),
-        });
-      } catch (e) {
-        // Quá hạn giờ hoặc lỗi mạng là lỗi TẠM: gate xử theo lối đã có (như packs/hs/vision.js),
-        // không ném lỗi thô ra ngoài hàng đợi.
-        const laQuaHan = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-        const desc = laQuaHan ? `quá ${sendTimeoutMs} ms không phản hồi` : String(e?.message ?? e);
-        const err = new Error(`Messenger gửi tin lỗi: ${che(desc)}`);
-        err.status = Number(e?.status) || 504;
-        err.tamThoi = true;
-        throw err;
-      }
-
-      if (!res.ok) {
-        let desc = `HTTP ${res.status}`;
-        try {
-          const raw = typeof res.text === 'function' ? await res.text() : '';
-          try {
-            const data = JSON.parse(raw);
-            desc = data?.error?.message || data?.message || raw || desc;
-          } catch {
-            if (raw) desc = raw;
-          }
-        } catch {
-          // Bỏ qua lỗi đọc response
-        }
-        if (pageToken && typeof desc === 'string') {
-          desc = desc.replaceAll(pageToken, '[REDACTED]');
-        }
-        const err = new Error(`Messenger gửi tin lỗi: ${desc}`);
-        err.status = res.status;
-        throw err;
-      }
-    },
+    sendText: deliver,
+    deliver,
     typing,
     verifyWebhook,
     verifyChallenge,

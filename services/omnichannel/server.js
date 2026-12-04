@@ -1,0 +1,256 @@
+// services/omnichannel/server.js — Máy chủ hợp nhất Đa Mặt Trận OZ (WebChat + Zalo Bot/OA + Messenger + Nick CN + Bàn Lễ Tân /ban-le-tan).
+// Tuân thủ Điều I (chỉ core/gate.js gọi gửi), Điều VI (< 260 dòng, 0 dep ngoài), Điều IX (che SĐT & bí mật).
+import http from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { openStore } from '../../core/store.js';
+import { createGate } from '../../core/gate.js';
+import { createHandoff } from '../../core/handoff.js';
+import { createEngine } from '../../core/engine.js';
+import { createQueue } from '../../core/queue.js';
+import { loadPacks, createRegistry } from '../../core/registry.js';
+import { createMcpClient } from '../../core/mcp.js';
+import { createDebouncer } from '../../core/debounce.js';
+import { createIdentityStitch } from '../../core/identity-stitch.js';
+import { createMemorySummary } from '../../core/memory-summary.js';
+import { createErpReceptionHandler } from '../../core/erp-reception.js';
+import { createWebchatGateway } from '../../core/webchat-gateway.js';
+import { createOmnichannelWebhooks } from '../../core/omnichannel-webhooks.js';
+import { createWebhookHandler } from '../../core/webhook.js';
+import { createOps } from '../../core/ops.js';
+import { createBackup } from '../../core/backup.js';
+import { formatWebchatText } from '../../core/receptionist-brain.js';
+import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
+import { createCskhPack } from '../../packs/cskh/index.js';
+import { createVision } from '../../packs/hs/vision.js';
+import { createBrain } from '../../packs/hs/brain.js';
+import { createEditor } from '../../packs/hs/editor.js';
+import { createWebchatNeuralWiring } from '../webchat-demo/neural-wiring.js';
+import { buildOmnichannelAdapters } from './channels-setup.js';
+import { redact } from '../../core/redact.js';
+import { cheSdt } from '../../core/sdt.js';
+
+const ROOT = resolve(import.meta.dirname, '..', '..');
+const WIDGET_FILE = join(ROOT, 'public', 'webchat', 'widget.js');
+const RECEPTION_HTML_FILE = join(ROOT, 'public', 'reception', 'index.html');
+const RECEPTION_JS_FILE = join(ROOT, 'public', 'reception', 'app.js');
+
+/** Khởi tạo máy chủ hợp nhất Đa Mặt Trận OZ. */
+export async function createOmnichannelApp(opts = {}) {
+  const env = opts.env ?? process.env;
+  const dataDir = opts.dataDir ?? (env.DATA_DIR || './data');
+  const dbPath = opts.dbPath ?? (dataDir === ':memory:' ? ':memory:' : join(dataDir, 'omnichannel.db'));
+  const stitchPath = dbPath === ':memory:' ? ':memory:' : join(dataDir, 'omnichannel-stitch.db');
+  const mediaDir = opts.mediaDir ?? (dataDir === ':memory:' ? join('/tmp', 'oz-omni-media') : join(dataDir, 'omnichannel-media'));
+  if (dataDir !== ':memory:') mkdirSync(dataDir, { recursive: true });
+  mkdirSync(mediaDir, { recursive: true });
+
+  const now = opts.now ?? (() => new Date());
+  const log = opts.log ?? console;
+  const store = openStore(dbPath);
+  const identityStitch = createIdentityStitch({ dbPath: stitchPath, store, now });
+  const memorySummary = createMemorySummary({ maxRecentTurns: opts.summaryThreshold ?? 4 });
+  const debouncer = createDebouncer({ windowMs: opts.debounceMs ?? Number(env.OMNICHANNEL_DEBOUNCE_MS || env.WEBCHAT_DEBOUNCE_MS || 1500) });
+  const queue = createQueue();
+  const erpLeads = [];
+  const adminToken = opts.adminToken ?? (env.STAFF_ADMIN_TOKEN || env.WEBCHAT_ADMIN_TOKEN || randomBytes(24).toString('hex'));
+  const pendingStaffChats = new Set();
+  let gateway = null;
+  let reception = null;
+  let engine = null;
+
+  const webChatChannel = createWebChatChannel({
+    secret: opts.webchatSecret ?? env.WEBCHAT_SECRET ?? 'omni-webchat-secret',
+    onDeliver(entry) {
+      gateway?.notifyDeliver?.(entry, pendingStaffChats.has(entry.chatId) ? 'nhan-vien' : null);
+      reception?.publishEvent?.({ type: 'bot-reply', convId: entry.chatId, text: cheSdt(redact(entry.text)), at: entry.at });
+    },
+  });
+
+  const config = {
+    staffChatId: opts.staffChatId ?? (env.STAFF_CHAT_ID || ''),
+    staffUsers: new Set(),
+    botNames: ['Lễ tân OZ', 'OZ Bot', 'Bé Quyên'],
+    hotline: env.HOTLINE || '0972 433 318',
+    webhookPath: env.ZALO_WEBHOOK_PATH || '/webhook/zalo-bot',
+    capChatDay: opts.capChatDay ?? 200,
+    capGroupDay: 500,
+    capAllDay: opts.capAllDay ?? 5000,
+    capVoiceDay: Number(env.CAP_VOICE_DAY || 20),
+    voiceReplies: env.VOICE_REPLIES || 'off',
+    dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
+    bannedPatterns: [],
+    humanIdleMs: 7_200_000,
+    sessionTtlMs: 7_200_000,
+    rateLimitPerMin: 30,
+    dangTraSauMs: 1500,
+    cauTamSauMs: 60_000,
+  };
+
+  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : {
+    async listTools() { return []; },
+    async callTool() { return { ok: false, error: 'mcp-not-configured' }; },
+  });
+  const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
+  const brainDecisions = new Map();
+  let handoff;
+
+  const neural = createWebchatNeuralWiring({
+    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot' },
+    mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel: Boolean(opts.demoPanel),
+  });
+
+  const observeInbound = async (chatId, merged, acc = null) => {
+    try {
+      identityStitch.observeTurn({
+        convId: chatId,
+        channel: merged?.channel || 'zalo-bot',
+        displayName: merged?.userName || null,
+        text: `${merged?.text || ''} ${merged?.caption || ''}`.trim(),
+        labels: acc?.persona?.labels || [],
+      });
+    } catch (e) { log?.warn?.('[omnichannel] observeTurn:', redact(e?.message)); }
+    await neural.beforeEngine(chatId, merged);
+  };
+
+  const adapters = buildOmnichannelAdapters({
+    env, opts, dataDir, webChatChannel, getEngine: () => engine, debouncer, beforeEngine: observeInbound, queue, now, log,
+  });
+
+  const gate = createGate({
+    store,
+    channel: adapters.multiChannel,
+    now,
+    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
+    onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
+    log: (...a) => log.error?.('[omni-gate]', redact(a.join(' '))),
+  });
+  handoff = createHandoff({ store, gate, config, now, log: (...a) => log.error?.('[omni-handoff]', redact(a.join(' '))) });
+
+  const cskhPack = createCskhPack({
+    enabled: true, erpLeadClient: neural.erpLeadClient, brainDecisions, agentLoop: neural.agentLoop, freightAdapter: neural.freightAdapter, neuralContext: neural.neuralContext,
+  });
+  neural.setCskhPack(cskhPack);
+  const packs = (await loadPacks(join(ROOT, 'packs'))).filter((p) => p.id !== 'cskh').concat([cskhPack]);
+  engine = createEngine({
+    config, store, channel: adapters.multiChannel, mcp,
+    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest' }) : null,
+    brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
+    editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
+    registry: createRegistry(packs), gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
+  });
+  neural.setEngine(engine);
+
+  gateway = createWebchatGateway({
+    webChatChannel, engine, store, handoff, debouncer, identityStitch, memorySummary, mediaDir,
+    runTask: (k, fn) => queue.run(k, fn),
+    allowedOrigins: opts.allowedOrigins ?? env.WEBCHAT_ALLOWED_ORIGINS ?? '*',
+    formatText: (s) => formatWebchatText(s),
+    beforeEngine: neural.beforeEngine,
+    now, log,
+  });
+  const omnichannelWebhooks = createOmnichannelWebhooks({
+    getAccount: adapters.getAccount,
+    isExcludedUser: adapters.isExcludedUser,
+    getMessengerChannel: adapters.getMessengerChannel,
+    getZaloOaChannel: adapters.getZaloOaChannel,
+    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: observeInbound,
+    runTask: (k, fn) => queue.run(k, fn), now, log,
+  });
+  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, now, log });
+  const ops = createOps({ store, gate, config, mcp, channel: adapters.zaloBotChannel || adapters.multiChannel, now, log });
+  const backup = createBackup({ store, dataDir: config.dataDir, now, log });
+  const zaloWebhook = adapters.zaloBotChannel ? createWebhookHandler({
+    config, channel: adapters.zaloBotChannel, engine, store,
+    health: () => ops.health(), metrics: (since) => ops.metrics(since), runTask: (k, fn) => queue.run(k, fn), now, log,
+  }) : null;
+
+  const widgetJs = existsSync(WIDGET_FILE) ? readFileSync(WIDGET_FILE, 'utf8') : '';
+  const receptionHtml = existsSync(RECEPTION_HTML_FILE) ? readFileSync(RECEPTION_HTML_FILE, 'utf8') : '';
+  const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
+
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    const pathName = url.pathname;
+    if (req.method === 'GET' && pathName === '/health') {
+      void ops.health().then((h) => {
+        res.writeHead(h.ok === false ? 503 : 200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ...h, service: 'oz-omnichannel-hub', receptionConsole: '/ban-le-tan', channels: ['web-chat', 'zalo-bot', 'zalo-oa', 'messenger', 'zalo_personal', 'fb_personal'] }));
+      }).catch(() => { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false })); });
+      return;
+    }
+    if (req.method === 'GET' && pathName === '/metrics') {
+      const rawSince = (url.searchParams.get('since') ?? '').trim();
+      if (rawSince && Number.isNaN(Date.parse(rawSince))) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'invalid-since' }));
+        return;
+      }
+      const since = rawSince ? new Date(Date.parse(rawSince)).toISOString() : undefined;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(ops.metrics(since)));
+      return;
+    }
+    if (req.method === 'GET' && (pathName === '/ban-le-tan' || pathName === '/ban-le-tan/' || pathName === '/reception')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(receptionHtml);
+      return;
+    }
+    if (req.method === 'GET' && (pathName === '/ban-le-tan/app.js' || pathName === '/reception/app.js')) {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(receptionJs);
+      return;
+    }
+    if (req.method === 'GET' && pathName === '/webchat/widget.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' });
+      res.end(widgetJs);
+      return;
+    }
+    if (neural.aiLiveBridge.handler(req, res)) return;
+    if (gateway.handler(req, res)) return;
+    if (omnichannelWebhooks(req, res)) return;
+    if (adapters.personalBridgeGateway.handler(req, res)) return;
+    if (pathName.startsWith('/api/staff/')) {
+      const mStaff = /^\/api\/staff\/convs\/([^/]+)\/(state|reply)$/.exec(pathName);
+      if (req.method === 'POST' && mStaff) {
+        let convId = '';
+        try { convId = decodeURIComponent(mStaff[1]); } catch {}
+        if (convId && mStaff[2] === 'reply') pendingStaffChats.add(convId);
+        res.on('finish', () => { pendingStaffChats.delete(convId); gateway?.notifyState?.(convId); });
+      }
+      reception(req, res);
+      return;
+    }
+    if (zaloWebhook) return zaloWebhook(req, res);
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: false, error: 'not-found' }));
+  });
+
+  const timer = setInterval(() => {
+    engine.drain().catch(() => {});
+    ops.digest().catch(() => {});
+    if (dataDir !== ':memory:') backup.run().catch(() => {});
+  }, 4000);
+  timer.unref?.();
+
+  async function close() {
+    clearInterval(timer);
+    debouncer.flushAll();
+    gateway.closeStreams();
+    reception.closeStreams();
+    await new Promise((r) => server.close(r));
+    neural.close();
+    adapters.close();
+    identityStitch.close();
+    store.close();
+  }
+
+  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters };
+}
+
+if (import.meta.filename && process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  const port = Number(process.env.PORT || 3000);
+  const app = await createOmnichannelApp();
+  app.server.listen(port, '0.0.0.0', () => console.log(`[omnichannel] listening on ${port}`));
+}

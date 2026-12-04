@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-04 · commit: e80ab2f
 > Cập nhật: 2026-12-03 · commit: b511753
 > Cập nhật: 2026-12-03 · commit: 39f1ee9
 > Cập nhật: 2026-12-03 · commit: 92f5e2e
@@ -20,6 +21,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-04 — Spec 014 (`T1401`–`T1405`): Hợp nhất Lõi Đa Mặt Trận, Bàn Lễ Tân `/ban-le-tan` & Cầu nối Nick chính chủ (nhánh `014-trien-khai-da-mat-tran`, gốc `e80ab2f`)
+
+- **Vì sao:** đồng bộ toàn bộ 6 mặt trận đầu ra (`web-chat`, `zalo-bot`, `zalo-oa`, `messenger`, `zalo_personal`, `fb_personal`) qua đúng một cửa gửi `core/gate.js`, dựng giao diện Bàn Lễ Tân `/ban-le-tan` dùng chung cho Hub và iframe `erp-xnk`, chuẩn hóa tiến trình cầu nối Nick chính chủ, và giữ nguyên 0 dependency ngoài.
+- **Kết quả:** thêm `channels/multi-channel.js:1` (124 dòng), `core/omnichannel-webhooks.js:1` (211 dòng), `core/personal-bridge-gateway.js:1` (165 dòng), `services/personal-bridge/server.js:1` (233 dòng), `public/reception/index.html:1` (164 dòng), `public/reception/app.js:1` (236 dòng), `services/omnichannel/channels-setup.js:1` (200 dòng), `services/omnichannel/server.js:1` (256 dòng); chuẩn hóa `deliver` trên `channels/{web-chat,zalo-oa,messenger,zalo-bot}.js`; mở `/ban-le-tan`, `WEBCHAT_ALLOWED_ORIGINS` & `ZALO_BOT_NAO_KEY` trên `services/webchat-demo/neural-wiring.js:94` (178 dòng) và `services/webchat-demo/server.js:44` (284 dòng).
+- **Kiểm thử:** bổ sung 43 ca test mới (`test/core/omnichannel-webhooks.test.mjs:1` 13 ca, `test/core/personal-bridge-server.test.mjs:1` 14 ca, `test/core/reception-console.test.mjs:1` 10 ca, `test/core/omnichannel-e2e.test.mjs:1` 6 ca E2E).
+- **Trang đổi:** `specs/014-trien-khai-da-mat-tran/{spec.md,plan.md,tasks.md}`, `docs/ROADMAP.md`, `docs/tech-radar.json`, `docs/wiki/kien-truc.md`, `docs/wiki/trien-khai-van-hanh.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
 
 ## 2026-12-04 — Spec 013 (`T1301`–`T1305`): Nâng Não & Kết Nối Hệ Thần Kinh Bé Quyên (nhánh `013-nang-nao-than-kinh-quyen`, gốc `6cdda17`)
 
