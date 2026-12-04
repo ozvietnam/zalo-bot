@@ -30,9 +30,11 @@ import { createWebchatNeuralWiring } from '../webchat-demo/neural-wiring.js';
 import { buildOmnichannelAdapters } from './channels-setup.js';
 import { redact } from '../../core/redact.js';
 import { cheSdt } from '../../core/sdt.js';
+import { DEFAULT_WEBCHAT_ORIGINS, canReadMetrics, resolveWebchatSecret } from '../../core/webchat-security.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const WIDGET_FILE = join(ROOT, 'public', 'webchat', 'widget.js');
+const LANDING_FILE = join(ROOT, 'public', 'webchat', 'landing.html');
 const RECEPTION_HTML_FILE = join(ROOT, 'public', 'reception', 'index.html');
 const RECEPTION_JS_FILE = join(ROOT, 'public', 'reception', 'app.js');
 
@@ -142,10 +144,16 @@ export async function createOmnichannelApp(opts = {}) {
   });
   neural.setEngine(engine);
 
+  const sessionSecret = resolveWebchatSecret({ dataDir, env, opts, fallback: `wc-${adminToken}` });
+  const requireVisitorToken = opts.requireVisitorToken ?? !/^(0|false|no)$/i.test(env.WEBCHAT_REQUIRE_TOKEN || '1');
   gateway = createWebchatGateway({
     webChatChannel, engine, store, handoff, debouncer, identityStitch, memorySummary, mediaDir,
     runTask: (k, fn) => queue.run(k, fn),
-    allowedOrigins: opts.allowedOrigins ?? env.WEBCHAT_ALLOWED_ORIGINS ?? '*',
+    allowedOrigins: opts.allowedOrigins ?? (env.WEBCHAT_ALLOWED_ORIGINS || DEFAULT_WEBCHAT_ORIGINS),
+    sessionSecret, requireVisitorToken,
+    ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
+    ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
+    publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
     formatText: (s) => formatWebchatText(s),
     beforeEngine: neural.beforeEngine,
     now, log,
@@ -167,6 +175,7 @@ export async function createOmnichannelApp(opts = {}) {
   }) : null;
 
   const widgetJs = existsSync(WIDGET_FILE) ? readFileSync(WIDGET_FILE, 'utf8') : '';
+  const landingHtml = existsSync(LANDING_FILE) ? readFileSync(LANDING_FILE, 'utf8').replaceAll('{{WEBCHAT_ORIGIN}}', '') : '';
   const receptionHtml = existsSync(RECEPTION_HTML_FILE) ? readFileSync(RECEPTION_HTML_FILE, 'utf8') : '';
   const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
 
@@ -181,6 +190,9 @@ export async function createOmnichannelApp(opts = {}) {
       return;
     }
     if (req.method === 'GET' && pathName === '/metrics') {
+      if (!canReadMetrics(req, opts.metricsToken ?? env.METRICS_TOKEN ?? '')) {
+        res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'unauthorized' })); return;
+      }
       const rawSince = (url.searchParams.get('since') ?? '').trim();
       if (rawSince && Number.isNaN(Date.parse(rawSince))) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -190,6 +202,11 @@ export async function createOmnichannelApp(opts = {}) {
       const since = rawSince ? new Date(Date.parse(rawSince)).toISOString() : undefined;
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(ops.metrics(since)));
+      return;
+    }
+    if (req.method === 'GET' && (pathName === '/' || pathName === '/webchat' || pathName === '/chat')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(landingHtml);
       return;
     }
     if (req.method === 'GET' && (pathName === '/ban-le-tan' || pathName === '/ban-le-tan/' || pathName === '/reception')) {

@@ -151,6 +151,7 @@ test('015-4 E2E WebChat: động cơ điện 1 chiều 24V 2.2W trả gọn đú
   const app = await createWebchatDemoApp({
     dataDir: ':memory:',
     debounceMs: 10,
+    requireVisitorToken: false,
     geminiKey: '',
     now: clock,
     log: silent,

@@ -20,7 +20,7 @@
 
 import { findPhoneSpans, isDomestic, looksLikeHsCode } from '../core/sdt.js';
 import { timKhoangStk } from '../core/sanitizer.js';
-import { redact } from '../core/redact.js';
+import { redactSecrets } from '../core/redact.js';
 import { norm } from '../packs/hs/input.js';
 
 const PHONE_TAG = '[SĐT]';
@@ -246,7 +246,7 @@ export function anonymizePrompt({
   const src = String(text ?? '').normalize('NFKC');
   const ten = String(customerName ?? '').normalize('NFKC').trim();
 
-  let out = redact(src).replace(RE_TOKEN, TOKEN_TAG);
+  let out = redactSecrets(src).replace(RE_TOKEN, TOKEN_TAG);
   out = cheSdtVaStk(out);
 
   const anonymizeMap = new Map();

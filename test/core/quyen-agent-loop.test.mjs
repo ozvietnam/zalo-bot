@@ -438,7 +438,12 @@ test('12. Mô hình trả số bịa trong run() hoặc lỗi/quá vòng → rơ
     ? jsonResponse({ error: { message: 'models/m1-404 not available' } }, 404)
     : jsonResponse({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ mã gợi ý 8413.70.90 có thuế 0% ạ.' }] } }] }));
   const agent404 = createQuyenAgentLoop({ apiKey: 'k', models: ['m1-404', 'm2-ok'], fetchImpl: fallback404Fetch });
-  const r404 = await agent404.run({ text: 'thuế mã 84137090 là 0% phải không', tools: ALL_28_TOOLS, mcp: { async callTool() { return {}; } } });
+  const r404 = await agent404.run({
+    text: 'thuế mã 84137090 là 0% phải không',
+    knowledgeNotes: ['Mã 8413.70.90 thuế NK ưu đãi 0%'],
+    tools: ALL_28_TOOLS,
+    mcp: { async callTool() { return {}; } },
+  });
   assert.equal(r404.ok, true);
   assert.equal(r404.status, 'answered');
 

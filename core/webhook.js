@@ -5,13 +5,16 @@
 // Ack trước khi ghi là mất tin: Zalo đã nhận 200 nên không gửi lại, mà tiến trình có thể chết ở khe hở đó.
 // `health` là hàm trả payload /health (bất đồng bộ: có mốc chặn khi hỏi Cổng OZ/Zalo);
 // `metrics` là hàm trả số liệu vận hành (đồng bộ). Cả hai do server.js nối từ core/ops.js.
-import { existsSync, createReadStream } from 'node:fs';
+import { existsSync, createReadStream, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { convIdOf } from './conv.js';
 import { isGroup } from './mention.js';
 import { redact } from './redact.js';
+import { canReadMetrics } from './webchat-security.js';
 
 const MAX_BODY = 1_000_000;   // 1 MB tính theo BYTE (không theo ký tự: 1 ký tự tiếng Việt là 2-3 byte)
+const LANDING_PATH = join(import.meta.dirname, '..', 'public', 'webchat', 'landing.html');
+const FALLBACK_HTML = '<!doctype html><html lang="vi"><meta charset="utf-8"><title>OZ Việt Nam</title><body><h1>Lễ tân OZ Việt Nam</h1></body></html>';
 
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
@@ -57,12 +60,25 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
     return null;
   }
 
+  const webchatOrigin = String(config?.webchatPublicUrl || 'https://letan-web.uythacnhapkhau.com').trim().replace(/\/+$/, '');
+  const landingHtml = (existsSync(LANDING_PATH) ? readFileSync(LANDING_PATH, 'utf8') : FALLBACK_HTML).replaceAll('{{WEBCHAT_ORIGIN}}', webchatOrigin);
+
   return (req, res) => {
     try {
       const duongDan = req.url.split('?')[0];
-      if (req.method === 'GET' && (duongDan === '/health' || duongDan === '/')) {
-        // health() nay BẤT ĐỒNG BỘ (có mốc chặn khi hỏi Cổng OZ/Zalo) → phải await.
-        // Lỗi của nó → 500 (giữ hành vi cũ); ok=false → 503 kèm chính payload đó.
+      const wantsHtml = /text\/html/i.test(String(req.headers?.accept || ''));
+      if (req.method === 'GET' && (duongDan === '/webchat' || duongDan === '/chat' || (duongDan === '/' && wantsHtml))) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(landingHtml);
+        return;
+      }
+      if (req.method === 'GET' && duongDan === '/') {
+        return Promise.resolve()
+          .then(() => health())
+          .then((h) => json(res, h?.ok === false ? 503 : 200, { ok: h?.ok !== false, mode: h?.mode || config?.mode || 'webhook' }))
+          .catch((e) => loi500(res, e));
+      }
+      if (req.method === 'GET' && duongDan === '/health') {
         return Promise.resolve()
           .then(() => health())
           .then((h) => json(res, h?.ok === false ? 503 : 200, h))
@@ -70,6 +86,7 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
       }
       if (req.method === 'GET' && duongDan === '/metrics') {
         if (!metrics) return json(res, 404, { ok: false });
+        if (!canReadMetrics(req, config?.metricsToken)) return json(res, 401, { ok: false, error: 'unauthorized' });
         // `?since=<ISO>`: lọc số liệu từ mốc đó. Sai định dạng là lỗi THAM SỐ của người gọi → 400, không phải 500.
         const thamSo = new URLSearchParams(req.url.split('?')[1] ?? '');
         const raw = (thamSo.get('since') ?? '').trim();

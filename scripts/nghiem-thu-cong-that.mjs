@@ -15,11 +15,27 @@ if (!env.OZ_MCP_TOKEN || !env.GEMINI_API_KEY) {
 
 const silent = { info() {}, warn() {}, error() {}, log() {} };
 
-async function sendWeb(base, visitorId, text) {
-  const res = await fetch(`${base}/api/webchat/messages`, {
+const tokens = new Map();
+async function getSessionToken(base, visitorId) {
+  if (tokens.has(visitorId)) return tokens.get(visitorId);
+  const res = await fetch(`${base}/api/webchat/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ visitorId, userName: 'Nghiệm thu 015', text }),
+    body: JSON.stringify({ visitorId }),
+  });
+  assert.equal(res.status, 200, `POST /api/webchat/session lỗi HTTP ${res.status}`);
+  const j = await res.json();
+  assert.ok(j.visitorToken, 'Phải cấp visitorToken cho phiên');
+  tokens.set(visitorId, j.visitorToken);
+  return j.visitorToken;
+}
+
+async function sendWeb(base, visitorId, text) {
+  const tok = await getSessionToken(base, visitorId);
+  const res = await fetch(`${base}/api/webchat/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-visitor-token': tok },
+    body: JSON.stringify({ visitorId, userName: 'Nghiệm thu 016', text }),
   });
   assert.equal(res.status, 200, `POST /api/webchat/messages lỗi HTTP ${res.status}`);
 }
@@ -34,20 +50,23 @@ const PROGRESS_TEXTS = new Set([
 const isProgressReply = (txt) => PROGRESS_TEXTS.has(String(txt || '').trim()) || /^Dạ để em tra|^Dạ hệ thống tra cứu/.test(String(txt || ''));
 
 async function waitBotReply(app, base, visitorId, prevCount, timeoutMs = 45_000) {
+  const tok = await getSessionToken(base, visitorId);
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 1200));
     await app.engine.drain().catch(() => {});
-    const data = await (await fetch(`${base}/api/webchat/messages?visitorId=${visitorId}`)).json();
+    const data = await (await fetch(`${base}/api/webchat/messages?visitorId=${visitorId}`, { headers: { 'x-visitor-token': tok } })).json();
     const bots = (data.messages || []).filter((m) => m.speaker === 'bot' && !isProgressReply(m.text));
     if (bots.length > prevCount) return { total: bots.length, latest: bots.at(-1).text, profile: data.profile };
   }
   throw new Error(`Hết ${timeoutMs}ms không nhận được phản hồi bot mới cho ${visitorId}`);
 }
 
+const QA_ADMIN_TOKEN = `qa-staff-016-${Date.now()}`;
 const app = await createWebchatDemoApp({
   dataDir: ':memory:',
   debounceMs: 100,
+  adminToken: QA_ADMIN_TOKEN,
   env,
   log: silent,
 });
@@ -112,13 +131,20 @@ try {
     return r.latest;
   });
 
-  // Ca 5: Nhân viên tiếp quản trên Bàn Lễ Tân → bot im 100% ở tin tiếp theo
-  await runCase('Ca 5: Bàn Lễ Tân /demo-api/staff trả lời → chuyển human & bot im', async () => {
+  // Ca 5: Mặc định production đóng /demo-api/* (404), khóa IDOR (403), nhân viên /api/staff trả lời → bot im 100%
+  await runCase('Ca 5: Production hardening (/demo-api 404, IDOR 403) + Bàn Lễ Tân → bot im', async () => {
+    assert.equal((await fetch(`${base}/demo-api/leads`)).status, 404, '/demo-api/leads phải tắt mặc định');
     await sendWeb(base, vidStaff, 'Xin chào bên mình hỗ trợ nhập hàng không?');
     await waitBotReply(app, base, vidStaff, 0, 25_000);
-    const staffRes = await fetch(`${base}/demo-api/staff/convs/${encodeURIComponent(`web:${vidStaff}`)}/reply`, {
+    assert.equal((await fetch(`${base}/api/webchat/messages?visitorId=${vidStaff}`)).status, 403, 'Đọc thiếu token phải 403');
+    const staffRes = await fetch(`${base}/api/staff/convs/${encodeURIComponent(`web:${vidStaff}`)}/reply`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-staff-id': 'nv-nt', 'x-staff-name': encodeURIComponent('Lễ tân OZ') },
+      headers: {
+        Authorization: `Bearer ${QA_ADMIN_TOKEN}`,
+        'Content-Type': 'application/json',
+        'x-staff-id': 'nv-nt',
+        'x-staff-name': encodeURIComponent('Lễ tân OZ'),
+      },
       body: JSON.stringify({ text: 'Chào anh, em trực tiếp hỗ trợ mình ạ', idemKey: `nt-${Date.now()}` }),
     });
     assert.equal(staffRes.status, 200);
@@ -126,7 +152,8 @@ try {
     assert.equal(staffJson.state, 'human');
     await sendWeb(base, vidStaff, 'Anh cần hỏi báo giá lô hàng tiếp');
     await new Promise((r) => setTimeout(r, 1500));
-    const after = await (await fetch(`${base}/api/webchat/messages?visitorId=${vidStaff}`)).json();
+    const tok = await getSessionToken(base, vidStaff);
+    const after = await (await fetch(`${base}/api/webchat/messages?visitorId=${vidStaff}`, { headers: { 'x-visitor-token': tok } })).json();
     assert.equal((after.messages || []).filter((m) => m.speaker === 'bot').length, 1, 'Bot phải im tuyệt đối sau khi nhân viên nhận phòng');
     return `state=${staffJson.state}`;
   });

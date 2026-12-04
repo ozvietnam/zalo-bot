@@ -153,7 +153,10 @@ export function createQuyenAgentLoop({
     const nowStr = nowIso || new Date().toISOString();
     const nowMs = Date.parse(nowStr) || Date.now();
     const userText = String(text ?? '').trim();
-    const extraEvidence = [userText, recentMessages, knowledgeNotes, contextText];
+    const botRecent = (Array.isArray(recentMessages) ? recentMessages : [])
+      .filter((m) => m?.speaker === 'bot' || m?.role === 'model' || m?.role === 'assistant')
+      .map((m) => m.text ?? m.content);
+    const extraEvidence = [botRecent, knowledgeNotes];
 
     const paid = await runPaidConfirmation({ text: userText, pendingPaidCall, mcp, nowMs, extraEvidence });
     if (paid.handled) return paid.result;

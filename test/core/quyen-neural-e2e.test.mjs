@@ -64,6 +64,7 @@ async function startNeuralDemo(t, opts = {}) {
   const mcp = opts.mcp ?? makeRichMcp();
   const app = await createWebchatDemoApp({
     dbPath: ':memory:', mediaDir, debounceMs: 15, adminToken: 't1305-admin',
+    demoPanel: true, requireVisitorToken: false,
     quietHours: false, geminiKey: opts.geminiKey ?? '', mcp,
     brainFetch: opts.brainFetch, agentFetch: opts.agentFetch, freightFetch: opts.freightFetch,
     aiLiveKey: opts.aiLiveKey ?? 'live-secret-123', allowDemoAiLive: false,

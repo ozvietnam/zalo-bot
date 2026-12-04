@@ -6,9 +6,15 @@
   const scriptEl = document.currentScript || document.querySelector('script[src*="webchat/widget.js"]');
   const endpoint = ((scriptEl && scriptEl.getAttribute('data-endpoint')) || window.location.origin).replace(/\/+$/, '');
   const KEY = 'oz_webchat_vid';
-  const genVid = () => 'vis_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const TOK_KEY = 'oz_webchat_tok';
+  const genVid = () => {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return 'vis_' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+  };
   let visitorId = localStorage.getItem(KEY) || '';
   if (!/^[A-Za-z0-9_-]{6,80}$/.test(visitorId)) { visitorId = genVid(); localStorage.setItem(KEY, visitorId); }
+  let visitorToken = localStorage.getItem(TOK_KEY) || '';
 
   const host = document.createElement('div');
   host.id = 'oz-webchat-host';
@@ -170,8 +176,34 @@
     $('sub').textContent = roomState === 'human' ? '🎧 Chuyên viên đang trực tiếp chat' : 'Tự động 24/7 · Nối tiếp nhân viên';
   }
 
+  let sessionReady = null;
+  async function ensureSession(forceNew = false) {
+    if (!forceNew && visitorToken) return visitorToken;
+    if (!forceNew && sessionReady) return sessionReady;
+    sessionReady = (async () => {
+      try {
+        const hdr = { 'Content-Type': 'application/json' };
+        if (visitorToken) hdr['x-visitor-token'] = visitorToken;
+        let res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: hdr, body: JSON.stringify({ visitorId }) });
+        if (res.status === 403) {
+          visitorId = genVid(); visitorToken = '';
+          localStorage.setItem(KEY, visitorId); localStorage.removeItem(TOK_KEY);
+          res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId }) });
+        }
+        const j = await res.json().catch(() => null);
+        if (j && j.ok && j.visitorToken) { visitorToken = j.visitorToken; localStorage.setItem(TOK_KEY, visitorToken); }
+        return visitorToken;
+      } finally {
+        sessionReady = null;
+      }
+    })();
+    return sessionReady;
+  }
+
   async function loadHistory() {
-    const r = await fetch(`${endpoint}/api/webchat/messages?visitorId=${encodeURIComponent(visitorId)}`).then((x) => x.json());
+    await ensureSession();
+    const hdr = visitorToken ? { 'x-visitor-token': visitorToken } : {};
+    const r = await fetch(`${endpoint}/api/webchat/messages?visitorId=${encodeURIComponent(visitorId)}`, { headers: hdr }).then((x) => x.json());
     if (!r.ok) return;
     $('msgs').innerHTML = '';
     seenSig.clear();
@@ -184,9 +216,11 @@
     $('msgs').scrollTop = $('msgs').scrollHeight;
   }
 
-  function connectStream() {
+  async function connectStream() {
+    await ensureSession();
     if (es) es.close();
-    es = new EventSource(`${endpoint}/api/webchat/stream?visitorId=${encodeURIComponent(visitorId)}`);
+    const tokQ = visitorToken ? `&token=${encodeURIComponent(visitorToken)}` : '';
+    es = new EventSource(`${endpoint}/api/webchat/stream?visitorId=${encodeURIComponent(visitorId)}${tokQ}`);
     es.addEventListener('message', (ev) => {
       try {
         const d = JSON.parse(ev.data);
@@ -200,14 +234,17 @@
   async function sendTextOrPhoto(textVal) {
     const text = String(textVal || '').trim();
     if (!text && !pendingPhoto) return;
+    await ensureSession();
     const photoDataUrl = pendingPhoto;
     pendingPhoto = null; pendingPhotoName = '';
     $('preview').classList.remove('show');
     $('txt').value = '';
     appendMsg({ speaker: 'khach', text: text || '📷 Ảnh đính kèm', photoPreview: photoDataUrl, dedupe: false });
+    const hdr = { 'Content-Type': 'application/json' };
+    if (visitorToken) hdr['x-visitor-token'] = visitorToken;
     await fetch(`${endpoint}/api/webchat/messages`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: hdr,
       body: JSON.stringify({ visitorId, text, photoDataUrl, pageUrl: window.location.href }),
     });
     setTimeout(() => window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } })), 400);
@@ -232,9 +269,11 @@
   $('closeBtn').onclick = () => { $('box').classList.remove('open'); $('fab').style.display = 'flex'; };
   $('resetBtn').onclick = () => {
     visitorId = genVid();
+    visitorToken = '';
     localStorage.setItem(KEY, visitorId);
-    connectStream();
-    loadHistory();
+    localStorage.removeItem(TOK_KEY);
+    void connectStream();
+    void loadHistory();
     window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } }));
   };
   $('camBtn').onclick = () => $('fileInp').click();
