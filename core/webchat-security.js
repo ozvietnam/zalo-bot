@@ -82,10 +82,10 @@ export function isPrivateOrReservedIp(ip) {
   return head.startsWith('fc') || head.startsWith('fd') || /^fe[89ab]/.test(head) || head.startsWith('ff');
 }
 
-export function resolveClientIp(req) {
+export function resolveClientIp(req, { trustCf = /^(1|true|yes)$/i.test(process.env.TRUST_CF || '0') } = {}) {
   const remote = String(req?.socket?.remoteAddress || req?.connection?.remoteAddress || '').trim();
   if (remote && isPrivateOrReservedIp(remote)) {
-    const cf = String(req?.headers?.['cf-connecting-ip'] || '').trim();
+    const cf = trustCf ? String(req?.headers?.['cf-connecting-ip'] || '').trim() : '';
     if (cf && isIP(cf)) return cf;
     const xffList = String(req?.headers?.['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
     for (let i = xffList.length - 1; i >= 0; i--) {

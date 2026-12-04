@@ -129,7 +129,8 @@ test('016-4 [SEC-ZALO-03]: Chặn SSRF qua photoUrl / vision.readSpecs & bỏ qu
   const internalPrivUrl = `http://${[10, 0, 0, 1].join('.')}/internal.png`;
   await assert.rejects(vision.readSpecs(internalPrivUrl), /không hợp lệ/);
 
-  assert.equal(resolveClientIp({ headers: { 'x-forwarded-for': '9.9.9.9, 198.51.100.7' }, socket: { remoteAddress: '127.0.0.1' } }), '198.51.100.7');
+  assert.equal(resolveClientIp({ headers: { 'x-forwarded-for': '9.9.9.9, 198.51.100.7', 'cf-connecting-ip': '203.0.113.99' }, socket: { remoteAddress: '127.0.0.1' } }), '198.51.100.7');
+  assert.equal(resolveClientIp({ headers: { 'x-forwarded-for': '198.51.100.7', 'cf-connecting-ip': '203.0.113.99' }, socket: { remoteAddress: '127.0.0.1' } }, { trustCf: true }), '203.0.113.99');
 
   const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X2cAAAAASUVORK5CYII=';
   const spo = await fetch(`${base}/api/webchat/messages`, {
@@ -157,6 +158,7 @@ test('016-5 [SEC-ZALO-04]: redact/findLeak che PII & API key; agentLoop không t
   assert.equal(redact(s3Url), 'https://s3.amazonaws.com/bucket/a.png?X-Amz-Signature=***');
   assert.equal(findLeak(fbUrl), 'secret');
   assert.equal(findLeak(s3Url), 'secret');
+  assert.equal(findLeak(redact(fbUrl)), null);
   const vqr = 'https://img.vietqr.io/image/VCB-123-compact2.png?amount=15000000&addInfo=OZ123';
   assert.equal(redact(vqr), vqr);
   assert.equal(redact('Mã HS 84137090, 8501.10.22 và link https://uythacnhapkhau.com/huong-dan'), 'Mã HS 84137090, 8501.10.22 và link https://uythacnhapkhau.com/huong-dan');

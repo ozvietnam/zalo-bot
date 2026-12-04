@@ -10,7 +10,7 @@ const PATH = /(?:^|[\s@"'(=:])(?:\/home\/|\/opt\/|[A-Za-z]:\\)/;
 const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/;
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
 const SECRET_SHAPES = /\bBearer\s+\S+|\bbot\d+:[\w-]+|\bAIza[A-Za-z0-9_-]{30,}|\bsk-[\w-]{16,}|\bEAA[A-Za-z0-9]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/;
-const SECRET_QUERY_RE = /([?&](?:access_token|token|secret|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)[^&#\s]+/gi;
+const SECRET_QUERY_RE = /([?&](?:access_token|token|secret|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)(?!\*\*\*(?:[&#\s]|$))[^&#\s]+/gi;
 const URL_RE = /https?:\/\/\S+|\b[\w-]+\.(?:com|vn|net|org|cn)\S*/gi;
 const URL_SPLIT_RE = /(https?:\/\/[^\s"'<>]+|\b[\w.-]+\.(?:com|vn|net|org|cn|io)\/[^\s"'<>]*)/gi;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
