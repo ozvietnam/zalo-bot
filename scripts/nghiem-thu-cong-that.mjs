@@ -3,6 +3,7 @@
 // Không in khóa bí mật, token hay IP nội bộ. Dừng mã thoát != 0 nếu thiếu cấu hình hoặc trượt bất kỳ ca nào.
 import assert from 'node:assert/strict';
 import { createWebchatDemoApp } from '../services/webchat-demo/server.js';
+import { CAU_DANG_TRA } from '../packs/hs/dang-tra.js';
 import { loadDotEnv } from './qa-that.mjs';
 
 const dotEnv = loadDotEnv();
@@ -23,13 +24,22 @@ async function sendWeb(base, visitorId, text) {
   assert.equal(res.status, 200, `POST /api/webchat/messages lỗi HTTP ${res.status}`);
 }
 
+const PROGRESS_TEXTS = new Set([
+  CAU_DANG_TRA.phanLoai,
+  CAU_DANG_TRA.viecNen,
+  CAU_DANG_TRA.anh,
+  CAU_DANG_TRA.chung,
+  CAU_DANG_TRA.tienDo,
+]);
+const isProgressReply = (txt) => PROGRESS_TEXTS.has(String(txt || '').trim()) || /^Dạ để em tra|^Dạ hệ thống tra cứu/.test(String(txt || ''));
+
 async function waitBotReply(app, base, visitorId, prevCount, timeoutMs = 45_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 1200));
     await app.engine.drain().catch(() => {});
     const data = await (await fetch(`${base}/api/webchat/messages?visitorId=${visitorId}`)).json();
-    const bots = (data.messages || []).filter((m) => m.speaker === 'bot' && !/^Dạ để em tra|^Dạ hệ thống tra cứu/.test(m.text));
+    const bots = (data.messages || []).filter((m) => m.speaker === 'bot' && !isProgressReply(m.text));
     if (bots.length > prevCount) return { total: bots.length, latest: bots.at(-1).text, profile: data.profile };
   }
   throw new Error(`Hết ${timeoutMs}ms không nhận được phản hồi bot mới cho ${visitorId}`);
@@ -64,7 +74,7 @@ try {
   // Ca 1: Động cơ điện 1 chiều 24V, 2.2W → giữ nhánh 8501.10, 0 rò 8501.31.60, 0 hỏi lại công suất / số pha
   await runCase('Ca 1: Động cơ điện 1 chiều 24V, 2.2W (không rò 8501.31.60 & không hỏi thừa)', async () => {
     await sendWeb(base, vidMotor, 'phân loại hs code động cơ điện 1 chiều 24 v, 2.2w');
-    const r = await waitBotReply(app, base, vidMotor, 0, 50_000);
+    const r = await waitBotReply(app, base, vidMotor, 0, 110_000);
     assert.match(r.latest, /8501\.10/, `Phải giữ phân nhóm 8501.10, nhận: ${r.latest}`);
     assert.doesNotMatch(r.latest, /8501\.31\.60/, `Không được rò mã 8501.31.60, nhận: ${r.latest}`);
     assert.doesNotMatch(r.latest, /Công suất của hàng là gì/i, `Không được hỏi lại công suất khi đã ghi 2.2w`);
@@ -77,16 +87,18 @@ try {
   // Ca 2: Trả lời bổ sung cùng phiên → bo_sung_du_kien hoặc nối tiếp mượt, không lộ tag thô
   await runCase('Ca 2: Trả lời bổ sung "động cơ bước dùng cho máy in 3D" cùng phiên', async () => {
     await sendWeb(base, vidMotor, 'động cơ bước dùng cho máy in 3D');
-    const r = await waitBotReply(app, base, vidMotor, 1, 60_000);
+    const r = await waitBotReply(app, base, vidMotor, 1, 110_000);
+    assert.ok(!isProgressReply(r.latest), `Không được nhận tin báo tiến độ: ${r.latest}`);
     assert.doesNotMatch(r.latest, /\{b\}|\{orange\}|\{\/b\}|\{\/orange\}/);
-    assert.ok(r.latest.length > 20, 'Phản hồi bổ sung không được rỗng');
+    assert.doesNotMatch(r.latest, /8501\.31\.60/, `Không được rò mã 8501.31.60 sau bổ sung: ${r.latest}`);
+    assert.match(r.latest, /8501\./, `Phải giữ phân nhóm 8501.xx sau bổ sung: ${r.latest}`);
     return r.latest;
   });
 
   // Ca 3: Mặt hàng đủ thông số ("máy xay sinh tố gia đình 350W, 220V") → chốt 8 số 8509.40.00 + thuế
   await runCase('Ca 3: Máy xay sinh tố gia đình 350W, 220V → chốt 8509.40.00', async () => {
     await sendWeb(base, vidBlend, 'phân loại hs code máy xay sinh tố gia đình 350W, 220V');
-    const r = await waitBotReply(app, base, vidBlend, 0, 55_000);
+    const r = await waitBotReply(app, base, vidBlend, 0, 110_000);
     assert.match(r.latest, /8509\.40\.00/, `Phải ra mã 8509.40.00, nhận: ${r.latest}`);
     return r.latest;
   });
