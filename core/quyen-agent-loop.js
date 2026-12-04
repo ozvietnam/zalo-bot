@@ -9,7 +9,7 @@ import {
 export const CONFIRM_PAID_RE = /^(?:(?:đồng\s*ý|dong\s*y|ok(?:e|ie|ay)?|có|co|vâng|vang|dạ|da|ừ|u|duyệt|duyet|chốt|chot|chạy(?:\s*đi)?|chay(?:\s*di)?|tra(?:\s*đi|\s*giúp)?|tra(?:\s*di|\s*giup)?|làm\s*đi|lam\s*di)(?:[\s,]+(?:đồng\s*ý|dong\s*y|ok|có|đi|di|em|ạ|a|nhé|nhe|nha|luôn|luon|giúp|giup|anh|chị|chi|nhanh))*)[!.,?]*$/i;
 
 const PAID_TTL_MS = 30 * 60_000;
-const TRANSIENT_HTTP = new Set([429, 500, 502, 503, 504]);
+const TRANSIENT_HTTP = new Set([404, 429, 500, 502, 503, 504]);
 const RESULT_TOOL_BY_NAME = { phan_loai_hs: 'ket_qua_phan_loai', kiem_ma_to_khai: 'ket_qua_soat' };
 const PAID_LABELS = {
   phan_loai_hs: 'phân loại mã HS bằng AI',
@@ -68,13 +68,13 @@ function buildContents(recentMessages, userText) {
 
 export function createQuyenAgentLoop({
   apiKey = '',
-  models = ['gemini-2.5-flash', 'gemini-flash-latest'],
+  models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'],
   fetchImpl = fetch,
   maxRounds = 4,
   timeoutMs = 20000,
   log = console,
 } = {}) {
-  const modelList = (Array.isArray(models) && models.length ? models : ['gemini-2.5-flash', 'gemini-flash-latest'])
+  const modelList = (Array.isArray(models) && models.length ? models : ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'])
     .map((m) => String(m || '').trim()).filter(Boolean);
 
   async function callGemini(model, body) {
