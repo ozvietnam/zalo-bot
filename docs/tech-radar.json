@@ -15,8 +15,8 @@
       "noiDau": "core/mcp.js còn giữ URL mặc định nội bộ và chờ đồng bộ 150s; Giờ Yên 23:00-07:00 đang khóa cứng UTC+7; khi mở Spec 009 (vòng lặp 25+ công cụ nhớ 4-6 lượt) nếu nạp hết toàn bộ schema công cụ mỗi lượt sẽ chậm >35s và tốn token gấp 5 lần.",
       "nhuCau": "[VIP Xuất Khẩu 14 Ngày] Định tuyến công cụ động Spec 009, hỗ trợ MCP 2026-07-28 Tasks bất đồng bộ qua core/jobs.js, Giờ Yên 23:00-07:00 theo múi giờ IANA đa quốc gia và Adapter kênh quốc tế (WhatsApp Cloud, Telegram, Messenger)",
       "trangThai": "THU",
-      "dangDung": "Node.js >=22.13 0-dependency + SQLite WAL 11 bảng + core/gate.js + core/handoff.js + MCP Streamable HTTP 2025-06-18",
-      "dangThu": "core/export-tenant-adapter.js (Giờ Yên 23:00-07:00 theo múi giờ IANA + rút gọn tối đa 6 công cụ/lượt cho Spec 009) + nâng MCP Tasks phối hợp core/jobs.js + kênh Messenger/WhatsApp có detectsHumanReplies",
+      "dangDung": "Node.js >=22.13 0-dependency + SQLite WAL/FTS5 + core/gate.js + core/handoff.js + MCP Streamable HTTP 2025-06-18 + core/quyen-agent-loop.js (giữ thoughtSignature)",
+      "dangThu": "core/export-tenant-adapter.js + core/quyen-agent-loop.js (28 công cụ Cổng OZ -> <=8/lượt) + core/ai-live-bridge.js (ai-live-v1) + core/freight-neural-adapter.js + kênh quốc tế có detectsHumanReplies",
       "daBo": [
         "Đưa framework bên thứ ba (LangChain, NestJS) vào lõi làm mất tính tự chủ 0-dependency",
         "Để bot tự động gọi chốt đơn hoặc gửi tin quét chăm sóc lại khách đang im lặng (vi phạm Điều II)",
@@ -32,6 +32,27 @@
       "lastReviewedAt": "2026-12-03",
       "xemLaiNgay": "2026-12-17",
       "dieuKienXemLai": "VIP 14 ngày: quét định kỳ 2 tuần/lần săn kiến trúc giữ ngữ cảnh đa lượt và kênh giao tiếp quốc tế mới"
+    },
+    {
+      "id": "zalo-bot:quyen-neural-brain",
+      "repo": "zalo-bot",
+      "noiDau": "Trước Spec 013 bot bị trói 1/7 gói cố định, chưa gọi được 28 công cụ Cổng OZ theo vòng lặp, thiếu kho tri thức FTS5 một chiều và chưa nối ai-live-v1 / oz-freight-api / ngữ cảnh 3 tầng.",
+      "nhuCau": "Vòng lặp gọi công cụ động Spec 009 giữ thoughtSignature, FTS5 thuần Node 22 SQLite, cầu ai-live-v1 và adapter cước rút-cắm.",
+      "trangThai": "DUNG",
+      "dangDung": "Gemini Flash/Lite + core/quyen-agent-loop.js + core/knowledge-hub.js (SQLite FTS5) + core/ai-live-bridge.js + core/freight-neural-adapter.js + core/neural-context.js",
+      "daBo": [
+        "LangChain / LlamaIndex (nặng, phá bất biến 0-dependency)",
+        "Vector DB ngoài (Qdrant/pgvector) cho 12 thẻ tri thức tĩnh khi SQLite FTS5 có sẵn trong node:sqlite"
+      ],
+      "adapterFile": "core/quyen-agent-loop.js, core/freight-neural-adapter.js, core/ai-live-bridge.js",
+      "nguonCanh": [
+        "Gemini Live / Function Calling thoughtSignature specs",
+        "MCP Specification Streamable HTTP & Tasks"
+      ],
+      "reviewCycleDays": 30,
+      "lastReviewedAt": "2026-12-04",
+      "xemLaiNgay": "2027-01-03",
+      "dieuKienXemLai": "Đánh giá lại sau 30 ngày khi có mô hình nhanh/rẻ hơn >= 2x hoặc thay đổi giao thức Cổng OZ"
     }
   ]
 }

@@ -1,0 +1,102 @@
+{
+  "_nguon": "content-factory -> zalo-bot (dong-bo-mot-chieu)",
+  "phienBan": "1.0.0",
+  "theTriThuc": [
+    {
+      "id": "oz-van-phong-gio-lam",
+      "chuDe": "van-phong",
+      "tieuDe": "Văn phòng và giờ làm việc OZ Việt Nam",
+      "tuKhoa": ["văn phòng", "địa chỉ", "giờ làm việc", "hà nội", "tphcm", "trực 24/7"],
+      "noiDung": "OZ Việt Nam có văn phòng và kho hỗ trợ tại Hà Nội và TP.HCM. Thời gian làm việc hành chính: 08:00–17:30 từ Thứ 2 đến Thứ 7; Lễ tân web trực hỗ trợ tiếp nhận thông tin 24/7.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "nhap-hang-nguoi-moi",
+      "chuDe": "nhap-hang-moi",
+      "tieuDe": "Lộ trình bắt đầu nhập hàng Trung Quốc cho người mới",
+      "tuKhoa": ["người mới", "mới tập nhập", "bắt đầu", "1688", "taobao", "chính ngạch", "vat"],
+      "noiDung": "Người mới nhập hàng Trung Quốc nên đi theo 3 bước: (1) Tìm và lọc xưởng chuẩn trên 1688/Taobao, (2) Ước lượng cước vận chuyển về Việt Nam theo kg hoặc m3, (3) Đi ủy thác nhập khẩu chính ngạch khi lô hàng lớn hoặc cần hóa đơn VAT đầu vào.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "cuoc-bo-vs-bien",
+      "chuDe": "cuoc-van-chuyen",
+      "tieuDe": "So sánh cước đường bộ và đường biển Trung Quốc về Việt Nam",
+      "tuKhoa": ["báo giá cước", "đường bộ", "đường biển", "kg", "m3", "cbm", "tối thiểu"],
+      "noiDung": "Đường bộ (3–5 ngày) tính theo kg, đơn giá từ 18.500 đ – 32.000 đ/kg tùy bậc khối lượng và tuyến HN/TP.HCM, cước tối thiểu 35.000 đ cho đơn dưới 1 kg. Đường biển/lô lớn (12–18 ngày) tính theo m3 từ 2.100.000 đ – 2.800.000 đ/m3, tối ưu cho hàng cồng kềnh.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "co-mau-e-acfta",
+      "chuDe": "co-mau-e",
+      "tieuDe": "C/O mẫu E và ưu đãi thuế ACFTA khi nhập từ Trung Quốc",
+      "tuKhoa": ["c/o", "co mẫu e", "form e", "acfta", "ưu đãi thuế", "xuất xứ trung quốc"],
+      "noiDung": "Để hưởng thuế nhập khẩu ưu đãi đặc biệt ACFTA khi nhập từ Trung Quốc, lô hàng cần C/O mẫu E hợp lệ: khớp thông tin người xuất khẩu/nhập khẩu, đáp ứng quy tắc xuất xứ, vận chuyển thẳng hoặc có chứng từ quá cảnh hợp lệ theo quy định hải quan.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "dong-go-bao-hiem",
+      "chuDe": "dong-go-bao-hiem",
+      "tieuDe": "Đóng gỗ kiện dễ vỡ và bảo hiểm hàng hóa giá trị cao",
+      "tuKhoa": ["đóng gỗ", "dễ vỡ", "bảo hiểm", "giá trị cao", "gia cố", "thủy tinh", "máy móc"],
+      "noiDung": "Với hàng dễ vỡ (thủy tinh, gốm sứ, linh kiện) hoặc hàng giá trị cao, nên đăng ký đóng gỗ gia cố tại kho Trung Quốc và mua bảo hiểm hàng hóa trước khi xuất kho. Mức phí cụ thể được nhân viên kinh doanh xác nhận theo kích thước và giá trị khai báo của từng kiện.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "khieu-nai-hang-hoa",
+      "chuDe": "khieu-nai",
+      "tieuDe": "Quy trình xử lý khiếu nại hàng móp vỡ hoặc thiếu kiện",
+      "tuKhoa": ["khiếu nại", "móp vỡ", "thiếu kiện", "hư hỏng", "24h", "48h", "bồi thường"],
+      "noiDung": "Khi nhận hàng có dấu hiệu móp vỡ hoặc thiếu kiện, khách hàng cần chụp ảnh, quay video tình trạng kiện hàng còn nguyên tem vận đơn ngay trong vòng 24–48h và gửi về Lễ tân để chuyển ngay tới CSKH thật đối soát kho bãi và xử lý khiếu nại.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "loc-xuong-1688",
+      "chuDe": "loc-xuong-1688",
+      "tieuDe": "4 tiêu chí lọc xưởng sản xuất uy tín trên 1688",
+      "tuKhoa": ["1688", "lọc xưởng", "đầu trâu", "thâm niên", "huân chương", "kim cương", "tỷ lệ mua lại"],
+      "noiDung": "4 tiêu chí lọc xưởng chuẩn trên 1688: (1) Có biểu tượng Đầu trâu xác minh thực địa và vốn điều lệ, (2) Thâm niên hoạt động >= 3 năm, (3) Đạt cấp bậc huân chương hoặc từ 3 kim cương / 1 vương miện trở lên, (4) Tỷ lệ khách quay lại mua hàng đạt >= 20%.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "uy-thac-chinh-ngach",
+      "chuDe": "uy-thac-nhap-khau",
+      "tieuDe": "Quy trình 5 bước dịch vụ tìm nguồn và ủy thác nhập khẩu chính ngạch",
+      "tuKhoa": ["ủy thác", "tìm nguồn", "5 bước", "hóa đơn vat", "chính ngạch", "phí ủy thác"],
+      "noiDung": "Dịch vụ tìm nguồn & ủy thác chính ngạch OZ gồm 5 bước: (1) Tiếp nhận RFQ, (2) So sánh 3–5 xưởng gốc, (3) Đàm phán giá (mục tiêu 3%–10%) & kiểm mẫu, (4) Ký hợp đồng ủy thác & thanh toán ngoại thương, (5) Thông quan chính ngạch & xuất hóa đơn đỏ VAT đầu vào. Phí dịch vụ 1%–3%, tối thiểu 2.000.000 đ/hợp đồng.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "khoa-hoc-xnk-1-1",
+      "chuDe": "khoa-hoc-1-1",
+      "tieuDe": "Khóa học thực chiến xuất nhập khẩu chính ngạch 1-1",
+      "tuKhoa": ["khóa học", "đào tạo 1-1", "học phí", "5 học phần", "vnaccs", "thực chiến"],
+      "noiDung": "Khóa đào tạo XNK chính ngạch thực chiến 1-1 gồm 10 buổi (5 học phần): săn nguồn 1688, thanh toán quốc tế, phân loại mã HS & kiểm tra chuyên ngành, thực hành truyền hồ sơ VNACCS với dữ liệu thực tế, quản trị logistics. Học phí trọn khóa 15.000.000 đ.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "ktcn-nd-37-2026",
+      "chuDe": "ktcn-nd37",
+      "tieuDe": "Kiểm tra chất lượng (KTCN/KTCL) hàng nhập khẩu theo NĐ 37/2026/NĐ-CP",
+      "tuKhoa": ["kiểm tra chất lượng", "ktcn", "ktcl", "nđ 37/2026", "nghị định 37", "công bố hợp quy"],
+      "noiDung": "Theo NĐ 37/2026/NĐ-CP, hàng nhập khẩu thuộc diện kiểm tra chất lượng được phân theo 3 mức độ rủi ro. Doanh nghiệp cần kiểm tra danh mục quản lý chuyên ngành và hoàn tất thủ tục công bố hợp quy hoặc đăng ký kiểm tra chất lượng trước khi thông quan.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "che-tai-nd-169-2026",
+      "chuDe": "che-tai-nd169",
+      "tieuDe": "Chế tài vi phạm hải quan theo NĐ 169/2026/NĐ-CP và lưu ý khai báo",
+      "tuKhoa": ["chế tài", "xử phạt", "nđ 169/2026", "nghị định 169", "khai sai mô tả", "mã hs"],
+      "noiDung": "Theo NĐ 169/2026/NĐ-CP về xử phạt vi phạm hành chính trong lĩnh vực hải quan, việc khai sai mô tả hàng hóa, xuất xứ hoặc mã HS dẫn đến thiếu số thuế phải nộp sẽ bị xử phạt và truy thu. Cần đối chiếu kỹ thông số kỹ thuật trước khi làm thủ tục hải quan.",
+      "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "shtt-va-cbpg",
+      "chuDe": "shtt-cbpg",
+      "tieuDe": "Rủi ro Sở hữu trí tuệ (SHTT) và Phòng vệ thương mại (CBPG)",
+      "tuKhoa": ["shtt", "sở hữu trí tuệ", "nhãn hiệu", "cbpg", "chống bán phá giá", "qđ-bct"],
+      "noiDung": "Trước khi nhập hàng có logo hoặc thương hiệu, cần kiểm tra tình trạng bảo hộ SHTT để tránh rủi ro hàng giả, xâm phạm quyền nhãn hiệu. Với nhóm hàng có nguy cơ bị áp thuế chống bán phá giá (CBPG), cần đọc kỹ phạm vi mô tả hàng hóa và điều kiện loại trừ tại QĐ-BCT.",
+      "nguon": "content-factory/oz-co-so"
+    }
+  ]
+}

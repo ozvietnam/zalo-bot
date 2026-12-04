@@ -1,14 +1,11 @@
-// packs/cskh/index.js — Gói CSKH bốn nấc (T1204, specs/003-cskh-bon-nac & specs/012-le-tan-da-mat-tran).
+// packs/cskh/index.js — Gói CSKH bốn nấc & Bộ Điều Phối Thần Kinh Quyên (T1204 + Spec 013).
 // Mặc định OFF (`OFF == main`) trừ khi bật `enabled: true`, `ENABLE_CSKH_PACK=1/true/yes` hoặc `ctx.cskhEnabled`.
 import { normVi } from '../../core/text.js';
-import { redact } from '../../core/redact.js';
 import { cheSdt } from '../../core/sdt.js';
-import {
-  HOTLINE, BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC,
-  KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms,
-} from './data.js';
-import { routeCskh, lookupFreightRate } from './router.js';
+import { HOTLINE, BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms } from './data.js';
+import { routeCskh } from './router.js';
 import { buildDraftLeadPayload, submitDraftLead, buildVietQrCard } from './order-handoff.js';
+import { resolveContextItem, runFreightQuote, runHsAgentTurn, runHsJobResult } from './neural-hook.js';
 
 const out = (text, labels = [], extra = {}) => ({
   replies: text ? [{ text }] : [],
@@ -18,28 +15,8 @@ const out = (text, labels = [], extra = {}) => ({
   ...extra,
 });
 
-async function resolveFreight(turn, ctx, params, freightMcpTool) {
-  const local = lookupFreightRate(params);
-  const canMcp = ctx?.tools?.has?.(freightMcpTool) && typeof ctx?.mcp?.callTool === 'function';
-  if (!canMcp || local.kind === 'general') return local;
-  try {
-    const r = await ctx.mcp.callTool(freightMcpTool, {
-      route: params.route, mode: params.mode, weightKg: params.weightKg, volumeCbm: params.volumeCbm,
-      itemType: params.itemName || 'hàng tổng hợp',
-    });
-    const unitPrice = Number(r?.unitPriceVnd ?? r?.donGia ?? 0);
-    const totalVnd = Number(r?.totalVnd ?? r?.tongCuoc ?? 0);
-    if (r?.ok !== false && Number.isFinite(totalVnd) && totalVnd > 0) {
-      return { ...local, unitPrice: unitPrice > 0 ? unitPrice : local.unitPrice, totalVnd, evidence: [r, unitPrice, totalVnd, ...local.evidence] };
-    }
-  } catch (e) {
-    ctx.log?.error?.(`[cskh] lỗi gọi công cụ ${freightMcpTool}: ${redact(e?.message)}`);
-  }
-  return local;
-}
-
-async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient }) {
-  const p = route.params;
+async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient, freightAdapter = null, activeItem = null }) {
+  const p = { ...route.params, itemName: resolveContextItem(route.params?.itemName, activeItem) };
   const tNorm = normVi(turn.text || '');
   const labels = ['cskh-nac-1'];
   if (route.intent === 'link-san') {
@@ -58,7 +35,7 @@ async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient }) 
       evidence: [BIEU_CUOC], handoff: { reason: 'cskh-nac-1-lo-lon' }, interests: p.itemName ? [{ mon: cheSdt(p.itemName) }] : [],
     });
   }
-  const quote = await resolveFreight(turn, ctx, p, freightMcpTool);
+  const quote = await runFreightQuote(turn, ctx, p, freightMcpTool, freightAdapter);
   if (p.mode === 'compare') {
     return out([
       'Dạ so sánh tuyến vận chuyển Trung Quốc → Việt Nam:',
@@ -77,8 +54,9 @@ async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient }) 
   }
   const qtyText = quote.kind === 'cbm' ? `${p.volumeCbm} m3 (CBM)` : `${p.weightKg} kg`;
   const rateText = quote.kind === 'min' ? `mức tối thiểu ${formatVnd(quote.unitPrice)}` : `${formatVnd(quote.unitPrice)}/${quote.kind === 'cbm' ? 'm3' : 'kg'}`;
+  const itemNote = p.itemName ? ` cho mặt hàng ${cheSdt(p.itemName).slice(0, 60)}` : '';
   return out([
-    `Dạ cước tạm tính cho ${qtyText} tuyến ${p.route} (bậc ${quote.tierLabel}):`,
+    `Dạ cước tạm tính${itemNote} (${qtyText} tuyến ${p.route}, bậc ${quote.tierLabel}):`,
     `• Đơn giá áp dụng: ${rateText}`,
     `• Tổng cước tạm tính: ${formatVnd(quote.totalVnd)}`,
     'Lưu ý: Giá cước tạm tính chưa bao gồm phí đóng gói gia cố (nếu có) và thuế nhập khẩu chính ngạch (nếu đi chính ngạch).',
@@ -165,10 +143,11 @@ function handleTier4(turn, route, vietQrConfig) {
   return out([`Dạ ${KHOA_HOC_1_1.ten} (${KHOA_HOC_1_1.hinhThuc}) gồm 5 học phần:`, ...KHOA_HOC_1_1.hocPhan, `Học phí niêm yết: ${formatVnd(KHOA_HOC_1_1.hocPhi)}. ${KHOA_HOC_1_1.camKet}`].join('\n'), labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi] });
 }
 
-export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {}, brainDecisions = null } = {}) {
+export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {}, brainDecisions = null, agentLoop = null, freightAdapter = null, neuralContext = null } = {}) {
   const isEnabled = (ctx) => ctx?.cskhEnabled !== false && (Boolean(enabled) || /^(1|true|yes)$/i.test(process.env.ENABLE_CSKH_PACK || '') || Boolean(ctx?.cskhEnabled));
   return {
-    id: 'cskh', ten: 'CSKH bốn nấc', version: '1.0.0', audience: 'public', moneyCheck: true, requiresTools: [], priority: 20,
+    id: 'cskh', ten: 'CSKH bốn nấc', version: '1.1.0', audience: 'public', moneyCheck: true, requiresTools: [], priority: 20,
+    cauDangTra(_t, _c, info) { return info?.congCham ? 'Dạ hệ thống tra cứu đang hơi chậm chút, anh/chị chờ em thêm lát nữa nhé ạ.' : 'Dạ em đang kiểm tra thông tin từ Cổng OZ giúp anh/chị ạ, chờ em một chút nhé.'; },
     match(turn, ctx) {
       if (!isEnabled(ctx)) return false;
       const bd = brainDecisions?.get?.(turn?.turnId);
@@ -178,14 +157,18 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
     async handle(turn, ctx) {
       const bd = brainDecisions?.get?.(turn?.turnId) ?? null;
       if (bd) brainDecisions.delete(turn.turnId);
+      const sessBefore = ctx.session?.get?.() || {};
+      const snap = neuralContext?.capture?.(turn?.convId, { session: sessBefore }) ?? null;
+      if (bd?.intent === 'hs_agent' && typeof agentLoop?.run === 'function') return runHsAgentTurn(turn, ctx, bd, agentLoop, snap);
+      if (sessBefore.pendingPaidCall || sessBefore.choKhachTraLoi) {
+        ctx.session?.set?.({ pendingPaidCall: null, choKhachTraLoi: false });
+      }
       if (bd?.intent === 'handoff_staff') {
         return out(bd.reply || `Dạ em kết nối chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${HOTLINE}).`, ['le-tan-oz'], {
           evidence: bd.evidence || [], handoff: { reason: 'le-tan-chuyen-nhan-vien' },
         });
       }
-      if (bd?.intent === 'chat_le_tan' && bd.reply) {
-        return out(bd.reply, ['le-tan-oz'], { evidence: bd.evidence || [] });
-      }
+      if (bd?.intent === 'chat_le_tan' && bd.reply) return out(bd.reply, ['le-tan-oz'], { evidence: bd.evidence || [] });
       const route = routeCskh(turn, ctx);
       if (!route) return bd?.reply ? out(bd.reply, ['le-tan-oz'], { evidence: bd.evidence || [] }) : out('', []);
       if (route.intent === 'prohibited') return out('Dạ mặt hàng này thuộc danh mục cấm nhập khẩu theo quy định pháp luật Việt Nam nên OZ xin phép từ chối cung cấp dịch vụ vận chuyển và tìm nguồn ạ.', []);
@@ -201,18 +184,25 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
         ].join('\n'), ['le-tan-oz']);
       }
       ctx.session?.set?.({ cskhActive: true, cskhTier: route.tier });
+      const t1Opts = { freightMcpTool, erpLeadClient, freightAdapter, activeItem: snap?.activeItem || null };
       if (route.intent === 'multi-1-4') {
-        const r1 = await handleTier1(turn, ctx, { ...route, intent: 'bao-cuoc' }, { freightMcpTool, erpLeadClient });
+        const r1 = await handleTier1(turn, ctx, { ...route, intent: 'bao-cuoc' }, t1Opts);
         const r4 = handleTier4(turn, { tier: 4, intent: 'khoa-hoc', wantsHandoff: false, wantsRegister: false }, vietQrConfig);
         return out(`${r1.replies[0].text}\n\n---\n${r4.replies[0].text}`, [...new Set([...r1.labels, ...r4.labels])], {
           evidence: [...r1.evidence, ...r4.evidence], handoff: r1.handoff || r4.handoff || null,
         });
       }
-      if (route.tier === 1) return handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient });
+      if (route.tier === 1) return handleTier1(turn, ctx, route, t1Opts);
       if (route.tier === 2) return handleTier2(turn, route);
-      if (route.tier === 3) return handleTier3(turn, ctx, route, { erpLeadClient });
+      if (route.tier === 3) {
+        const r3 = route.intent === 'chot-uy-thac' && !route.params?.productName && snap?.activeItem
+          ? { ...route, params: { ...route.params, productName: snap.activeItem } }
+          : route;
+        return handleTier3(turn, ctx, r3, { erpLeadClient });
+      }
       return handleTier4(turn, route, vietQrConfig);
     },
+    onJobResult(job, res, ctx) { return runHsJobResult(job, res, ctx); },
     footer() { return `Cần báo cước, tìm nguồn 1688, ủy thác hoặc khóa học 1-1 cứ nhắn em (hotline ${HOTLINE}) ạ.`; },
   };
 }

@@ -16,7 +16,8 @@ import { createIdentityStitch } from '../../core/identity-stitch.js';
 import { createMemorySummary } from '../../core/memory-summary.js';
 import { createErpReceptionHandler } from '../../core/erp-reception.js';
 import { createWebchatGateway } from '../../core/webchat-gateway.js';
-import { createReceptionistBrain, formatWebchatText, VERIFIED_OZ_EVIDENCE } from '../../core/receptionist-brain.js';
+import { formatWebchatText } from '../../core/receptionist-brain.js';
+import { createWebchatNeuralWiring } from './neural-wiring.js';
 import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
 import { createCskhPack } from '../../packs/cskh/index.js';
 import { createVision } from '../../packs/hs/vision.js';
@@ -103,28 +104,24 @@ export async function createWebchatDemoApp(opts = {}) {
   handoff = createHandoff({ store, gate, config, now, log: (...a) => log.error?.('[demo-handoff]', ...a) });
 
   const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : createDemoMcpFallback());
-  const erpLeadClient = {
-    async createDraftOrder(payload) {
-      const sanitized = {
-        ...payload,
-        phone: payload.phone ? cheSdt(String(payload.phone)) : null,
-        hasPhone: Boolean(payload.phone),
-        receivedAt: now().toISOString(),
-      };
-      erpLeads.unshift(sanitized);
-      if (erpLeads.length > 30) erpLeads.length = 30;
-      return { ok: true, mode: 'demo-captured', externalId: payload.externalId };
-    },
-  };
-
-  const brainDecisions = new Map();
-  const basePacks = await loadPacks(join(ROOT, 'packs'));
-  const packs = basePacks.filter((p) => p.id !== 'cskh').concat([
-    createCskhPack({ enabled: true, erpLeadClient, brainDecisions }),
-  ]);
-  const registry = createRegistry(packs);
   const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
-  const receptionBrain = createReceptionistBrain({ apiKey: geminiKey, fetchImpl: opts.brainFetch, log });
+  const brainDecisions = new Map();
+  const neural = createWebchatNeuralWiring({
+    store, identityStitch, handoff, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel,
+  });
+  const cskhPack = createCskhPack({
+    enabled: true,
+    erpLeadClient: neural.erpLeadClient,
+    brainDecisions,
+    agentLoop: neural.agentLoop,
+    freightAdapter: neural.freightAdapter,
+    neuralContext: neural.neuralContext,
+  });
+  neural.setCskhPack(cskhPack);
+
+  const basePacks = await loadPacks(join(ROOT, 'packs'));
+  const packs = basePacks.filter((p) => p.id !== 'cskh').concat([cskhPack]);
+  const registry = createRegistry(packs);
   const engine = createEngine({
     config,
     store,
@@ -140,6 +137,7 @@ export async function createWebchatDemoApp(opts = {}) {
     log,
     runTask: (k, fn) => queue.run(k, fn),
   });
+  neural.setEngine(engine);
 
   gateway = createWebchatGateway({
     webChatChannel,
@@ -152,27 +150,7 @@ export async function createWebchatDemoApp(opts = {}) {
     mediaDir,
     runTask: (k, fn) => queue.run(k, fn),
     formatText: (s) => formatWebchatText(s),
-    async beforeEngine(chatId, merged) {
-      if (merged.isEcho || handoff.stateOf(chatId) !== 'bot') return;
-      const sess = store.sessions.get(chatId, config.sessionTtlMs, now().toISOString());
-      const recentMessages = store.messages.recent(chatId, 8);
-      const summary = identityStitch.getProfileByConv(chatId)?.summary || '';
-      const dec = await receptionBrain.decide({
-        text: merged.text || merged.caption || '',
-        hasPhoto: Boolean(merged.photoUrl),
-        recentMessages,
-        hsSession: {
-          hasOpenQuestion: Boolean(sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai)),
-          lastHs: sess?.last?.maHs || null,
-        },
-        summary,
-      });
-      if (brainDecisions.size > 500) brainDecisions.clear();
-      brainDecisions.set(merged.updateKey, {
-        ...dec,
-        evidence: [VERIFIED_OZ_EVIDENCE, ...recentMessages.filter((m) => m.speaker === 'bot').map((m) => m.text)],
-      });
-    },
+    beforeEngine: neural.beforeEngine,
     now,
     log,
   });
@@ -198,7 +176,15 @@ export async function createWebchatDemoApp(opts = {}) {
       res.end(widgetJs);
       return;
     }
+    if (neural.aiLiveBridge.handler(req, res)) return;
     if (gateway.handler(req, res)) return;
+    if (demoPanel && req.method === 'GET' && pathName === '/demo-api/neural-status') {
+      void neural.getNeuralStatus().then((s) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(s));
+      });
+      return;
+    }
     if (demoPanel && req.method === 'GET' && pathName === '/demo-api/leads') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, items: erpLeads }));
@@ -241,11 +227,12 @@ export async function createWebchatDemoApp(opts = {}) {
     gateway.closeStreams();
     reception.closeStreams();
     await new Promise((r) => server.close(r));
+    neural.close();
     identityStitch.close();
     store.close();
   }
 
-  return { server, close, store, handoff, identityStitch, erpLeads, adminToken };
+  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine };
 }
 
 if (import.meta.filename && process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {

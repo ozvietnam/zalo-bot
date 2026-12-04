@@ -1,0 +1,182 @@
+// core/knowledge-hub.js — Kho Tri Thức Một Chiều dùng SQLite FTS5 + chuẩn hóa tiếng Việt (T1302).
+// Đọc một chiều tri thức sạch từ data/knowledge; chặn tuyệt đối AI_CHUA_KIEM; cung cấp bằng chứng cho moneyCheck.
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { normVi, extractMoney } from './text.js';
+import { BIEU_CUOC, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K } from '../packs/cskh/data.js';
+
+const DEFAULT_PATH = join(import.meta.dirname, '..', 'data', 'knowledge', 'oz-tri-thuc-co-so.json');
+const qTok = (t) => `"${String(t).replace(/"/g, '""')}"`;
+
+function basePackageNumbers() {
+  const out = new Set([
+    BIEU_CUOC.cuocToiThieu,
+    DICH_VU_UY_THAC.phiToiThieu,
+    KHOA_HOC_1_1.hocPhi,
+    NAP_DIEM_500K.soTien,
+  ]);
+  for (const b of BIEU_CUOC.bacKg) { out.add(b.hn); out.add(b.hcm); }
+  for (const b of BIEU_CUOC.bacCbm) { out.add(b.hn); out.add(b.hcm); }
+  return out;
+}
+
+function loadCards(filePath, cardsArg, log) {
+  let raw = cardsArg;
+  if (raw === undefined) {
+    try {
+      raw = JSON.parse(readFileSync(filePath || DEFAULT_PATH, 'utf8'));
+    } catch (err) {
+      log?.warn?.('[knowledge-hub] Không đọc được tệp tri thức:', err?.message || String(err));
+      return [];
+    }
+  }
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.theTriThuc) ? raw.theTriThuc : (Array.isArray(raw?.cards) ? raw.cards : []));
+  const clean = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.nhanAi === 'AI_CHUA_KIEM') continue;
+    const tieuDe = String(item.tieuDe ?? item.title ?? '').trim();
+    const noiDung = String(item.noiDung ?? item.content ?? '').trim();
+    if (!tieuDe || !noiDung) continue;
+    const tuKhoaArr = Array.isArray(item.tuKhoa) ? item.tuKhoa.map((x) => String(x ?? '').trim()).filter(Boolean)
+      : String(item.tuKhoa ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    const numSet = new Set(extractMoney(`${tieuDe} ${noiDung}`));
+    if (Array.isArray(item.verifiedNumbers)) {
+      for (const n of item.verifiedNumbers) if (Number.isFinite(n)) numSet.add(n);
+    }
+    clean.push({
+      id: String(item.id ?? `card-${clean.length + 1}`),
+      chuDe: String(item.chuDe ?? item.topic ?? 'chung'),
+      tieuDe,
+      tuKhoa: tuKhoaArr,
+      noiDung,
+      nguon: String(item.nguon ?? 'oz-tri-thuc-co-so'),
+      verifiedNumbers: [...numSet],
+    });
+  }
+  return clean;
+}
+
+function buildQueries(query) {
+  const raw = String(query ?? '').trim();
+  if (!raw) return null;
+  const origTokens = [...new Set(raw.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
+  const normTokens = [...new Set(normVi(raw).split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
+  const allTokens = [...new Set([...origTokens, ...normTokens])];
+  if (!allTokens.length) return null;
+  const andExpr = normTokens.length >= 2 ? normTokens.map(qTok).join(' AND ') : null;
+  const orExpr = allTokens.map(qTok).join(' OR ');
+  return { andExpr, orExpr };
+}
+
+/** Tạo Kho Tri Thức Một Chiều dùng SQLite FTS5 trong bộ nhớ. */
+export function createKnowledgeHub({ filePath = DEFAULT_PATH, cards, log } = {}) {
+  const validCards = loadCards(filePath, cards, log);
+  const byId = new Map(validCards.map((c) => [c.id, c]));
+  const topics = [...new Set(validCards.map((c) => c.chuDe))];
+
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE VIRTUAL TABLE kb_fts USING fts5(
+      id UNINDEXED,
+      tieu_de,
+      tu_khoa,
+      noi_dung,
+      tieu_de_norm,
+      tu_khoa_norm,
+      noi_dung_norm,
+      tokenize = 'unicode61'
+    );
+  `);
+
+  const insert = db.prepare(
+    'INSERT INTO kb_fts (id, tieu_de, tu_khoa, noi_dung, tieu_de_norm, tu_khoa_norm, noi_dung_norm) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  );
+  for (const c of validCards) {
+    const kw = c.tuKhoa.join(' ');
+    insert.run(c.id, c.tieuDe, kw, c.noiDung, normVi(c.tieuDe), normVi(kw), normVi(c.noiDung));
+  }
+
+  const stmtSearch = db.prepare(`
+    SELECT id, bm25(kb_fts, 3.0, 2.5, 1.0, 3.0, 2.5, 1.0) AS score
+    FROM kb_fts
+    WHERE kb_fts MATCH ?
+    ORDER BY score ASC
+    LIMIT ?
+  `);
+
+  let closed = false;
+
+  function runMatch(expr, limit) {
+    if (!expr) return [];
+    try {
+      return stmtSearch.all(expr, limit);
+    } catch (err) {
+      log?.warn?.('[knowledge-hub] Lỗi truy vấn FTS5:', err?.message || String(err));
+      return [];
+    }
+  }
+
+  function search(query, { limit = 3 } = {}) {
+    if (closed) return [];
+    const cap = Math.max(1, Math.min(20, Math.trunc(Number(limit) || 3)));
+    const q = buildQueries(query);
+    if (!q) return [];
+    const seen = new Set();
+    const hits = [];
+    const addRows = (rows) => {
+      for (const r of rows) {
+        if (hits.length >= cap || seen.has(r.id)) continue;
+        const card = byId.get(r.id);
+        if (!card) continue;
+        seen.add(r.id);
+        hits.push({ ...card, score: r.score });
+      }
+    };
+    if (q.andExpr) addRows(runMatch(q.andExpr, cap));
+    if (hits.length < cap) addRows(runMatch(q.orExpr, cap * 2));
+    return hits;
+  }
+
+  function formatContext(hits, { maxChars = 900 } = {}) {
+    if (!Array.isArray(hits) || !hits.length || maxChars <= 0) return '';
+    const cap = Math.max(1, Math.trunc(maxChars));
+    const lines = [];
+    let used = 0;
+    for (const h of hits) {
+      const line = `- [${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`;
+      const sep = lines.length ? 1 : 0;
+      if (used + sep + line.length <= cap) {
+        lines.push(line);
+        used += sep + line.length;
+      } else {
+        if (!lines.length) return cap <= 1 ? line.slice(0, cap) : `${line.slice(0, cap - 1).trimEnd()}…`;
+        break;
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function allVerifiedNumbers() {
+    const all = basePackageNumbers();
+    for (const c of validCards) for (const n of c.verifiedNumbers) all.add(n);
+    return [...all].sort((a, b) => a - b);
+  }
+
+  function close() {
+    if (!closed) {
+      closed = true;
+      db.close();
+    }
+  }
+
+  return {
+    count: validCards.length,
+    topics,
+    search,
+    formatContext,
+    allVerifiedNumbers,
+    close,
+  };
+}
