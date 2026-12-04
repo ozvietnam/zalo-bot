@@ -1,6 +1,6 @@
 # Kiến trúc
 
-> Cập nhật: 2026-12-03 · commit: b511753
+> Cập nhật: 2026-12-04 · commit: e80ab2f
 
 Từ 07/11/2026 (T016) repo chỉ có **một lớp chạy thật**: lõi `core/` đã được nối vào `server.js`.
 Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào chạy song song.
@@ -80,5 +80,10 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Nhân cách Bé Quyên & Kho tri thức `FTS5` 12 thẻ (T1302) | `core/quyen-persona.js`, `core/knowledge-hub.js`, `core/knowledge/oz-tri-thuc-co-so.json` |
 | Cầu nối `ai-live-v1` & Adapter cước OZ Rates (T1303) | `core/ai-live-bridge.js`, `core/freight-neural-adapter.js` |
 | Đồng bộ ngữ cảnh thần kinh 3 tầng liên gói (T1304/T1305) | `core/neural-context.js`, `packs/cskh/neural-hook.js`, `services/webchat-demo/neural-wiring.js` |
+| Bộ chia kênh đầu ra 6 mặt trận qua `deliver` (T1401) | `channels/multi-channel.js:27`, `channels/web-chat.js:1`, `channels/zalo-oa.js:171`, `channels/messenger.js:142`, `channels/zalo-bot.js:13` |
+| Webhook đa tài khoản Messenger & Zalo OA (T1401) | `core/omnichannel-webhooks.js:61` |
+| Cầu nối Nick Zalo & FB chính chủ tách tiến trình (T1402) | `core/personal-bridge-gateway.js:49`, `services/personal-bridge/server.js:1` |
+| Giao diện Bàn Lễ Tân Đa Kênh `/ban-le-tan` (T1403) | `public/reception/index.html:1`, `public/reception/app.js:1` |
+| Máy chủ Hub Đa Mặt Trận hợp nhất & Livesite nâng cấp (T1404) | `services/omnichannel/channels-setup.js:31`, `services/omnichannel/server.js:36`, `services/webchat-demo/server.js:44` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).

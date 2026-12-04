@@ -1,6 +1,6 @@
 # Triển khai và vận hành
 
-> Cập nhật: 2026-11-26 · commit: 7b9c55b
+> Cập nhật: 2026-12-04 · commit: e80ab2f
 
 Trang này nói cách cài, chạy, theo dõi và khôi phục bot. Mọi nhận định về code kèm
 `tệp:dòng` để mở ra kiểm.
@@ -368,6 +368,12 @@ Không có gì khác phải làm: **không dependency mới** (repo không khai,
    sự cố thì theo mục 6.
 6. Muốn tinh chỉnh: các biến tùy chọn ở mục 3 (giọng nói, hạn giờ) — đặt trong `.env`
    rồi khởi động lại.
+
+## 11. Máy chủ Hub Đa Mặt Trận & Bàn Lễ Tân `/ban-le-tan` (Spec 014)
+
+- **Điểm vào hợp nhất:** `services/omnichannel/server.js:36` dựng `createOmnichannelApp()` nối trọn 6 mặt trận (`web-chat`, `zalo-bot`, `zalo-oa`, `messenger`, `zalo_personal`, `fb_personal`) qua bộ chia đầu ra `channels/multi-channel.js:27` bảo toàn đúng một cửa gửi `core/gate.js`.
+- **Các đầu nối:** webhook đa tài khoản `core/omnichannel-webhooks.js:61` (`/webhook/messenger/:accountId`, `/webhook/zalo-oa/:accountId`), cầu nối Nick chính chủ `core/personal-bridge-gateway.js:49` (`/api/personal-bridge/inbound`) nối tiến trình `services/personal-bridge/server.js:1`, WebChat `core/webchat-gateway.js:62` (hỗ trợ `WEBCHAT_ALLOWED_ORIGINS`), cầu `ai-live-v1` hỗ trợ `AI_LIVE_BRAIN_KEY` lẫn `ZALO_BOT_NAO_KEY` (`services/webchat-demo/neural-wiring.js:94`), và giao diện **Bàn Lễ Tân Đa Kênh** `/ban-le-tan` (`public/reception/index.html:1`, `public/reception/app.js:1`, hỗ trợ `?embed=1` nhúng ERP và `?demo=1`).
+- **Thể tích dữ liệu bền vững (Docker volume):** Ảnh Docker định sẵn `VOLUME /app/data` (`Dockerfile:11`); khi triển khai WebChat Livesite hoặc Hub Đa Mặt Trận luôn gắn named volume vào `/app/data` (UID `1000` của `node`) để giữ DB hội thoại, `identity-stitch`, `channel-accounts` và media tải lên sau mỗi lần nâng cấp container.
 
 ## Trang liên quan
 

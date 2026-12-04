@@ -2,7 +2,7 @@
 // Tự chứa hoàn toàn, nối core/webchat-gateway + channels/web-chat + core/debounce + core/identity-stitch + packs/cskh + packs/hs.
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { openStore } from '../../core/store.js';
 import { createGate } from '../../core/gate.js';
@@ -16,8 +16,10 @@ import { createIdentityStitch } from '../../core/identity-stitch.js';
 import { createMemorySummary } from '../../core/memory-summary.js';
 import { createErpReceptionHandler } from '../../core/erp-reception.js';
 import { createWebchatGateway } from '../../core/webchat-gateway.js';
+import { createOmnichannelWebhooks } from '../../core/omnichannel-webhooks.js';
 import { formatWebchatText } from '../../core/receptionist-brain.js';
 import { createWebchatNeuralWiring } from './neural-wiring.js';
+import { buildOmnichannelAdapters } from '../omnichannel/channels-setup.js';
 import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
 import { createCskhPack } from '../../packs/cskh/index.js';
 import { createVision } from '../../packs/hs/vision.js';
@@ -29,6 +31,8 @@ import { cheSdt } from '../../core/sdt.js';
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const WIDGET_FILE = join(ROOT, 'public', 'webchat', 'widget.js');
 const DEMO_HTML_FILE = join(ROOT, 'public', 'webchat', 'demo.html');
+const RECEPTION_HTML_FILE = join(ROOT, 'public', 'reception', 'index.html');
+const RECEPTION_JS_FILE = join(ROOT, 'public', 'reception', 'app.js');
 
 function createDemoMcpFallback() {
   return {
@@ -63,6 +67,7 @@ export async function createWebchatDemoApp(opts = {}) {
   const demoPanel = opts.demoPanel ?? !/^(0|false|no)$/i.test(env.DEMO_PANEL || '1');
   let gateway = null;
   let reception = null;
+  let engine = null;
   const pendingStaffChats = new Set();
 
   const webChatChannel = createWebChatChannel({
@@ -92,10 +97,21 @@ export async function createWebchatDemoApp(opts = {}) {
     cauTamSauMs: 60_000,
   };
 
+  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : createDemoMcpFallback());
+  const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
+  const brainDecisions = new Map();
   let handoff;
+  const neural = createWebchatNeuralWiring({
+    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot' }, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel,
+  });
+  const adapters = buildOmnichannelAdapters({
+    env, opts: { ...opts, zaloBotToken: opts.zaloBotToken ?? '' }, dataDir, webChatChannel,
+    getEngine: () => engine, debouncer, beforeEngine: neural.beforeEngine, queue, now, log,
+  });
+
   const gate = createGate({
     store,
-    channel: webChatChannel,
+    channel: adapters.multiChannel,
     now,
     rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
@@ -103,12 +119,6 @@ export async function createWebchatDemoApp(opts = {}) {
   });
   handoff = createHandoff({ store, gate, config, now, log: (...a) => log.error?.('[demo-handoff]', ...a) });
 
-  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : createDemoMcpFallback());
-  const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
-  const brainDecisions = new Map();
-  const neural = createWebchatNeuralWiring({
-    store, identityStitch, handoff, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel,
-  });
   const cskhPack = createCskhPack({
     enabled: true,
     erpLeadClient: neural.erpLeadClient,
@@ -122,10 +132,10 @@ export async function createWebchatDemoApp(opts = {}) {
   const basePacks = await loadPacks(join(ROOT, 'packs'));
   const packs = basePacks.filter((p) => p.id !== 'cskh').concat([cskhPack]);
   const registry = createRegistry(packs);
-  const engine = createEngine({
+  engine = createEngine({
     config,
     store,
-    channel: webChatChannel,
+    channel: adapters.multiChannel,
     mcp,
     vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest' }) : null,
     brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
@@ -149,8 +159,22 @@ export async function createWebchatDemoApp(opts = {}) {
     memorySummary,
     mediaDir,
     runTask: (k, fn) => queue.run(k, fn),
+    allowedOrigins: opts.allowedOrigins ?? env.WEBCHAT_ALLOWED_ORIGINS ?? '*',
     formatText: (s) => formatWebchatText(s),
     beforeEngine: neural.beforeEngine,
+    now,
+    log,
+  });
+  const omnichannelWebhooks = createOmnichannelWebhooks({
+    getAccount: adapters.getAccount,
+    isExcludedUser: adapters.isExcludedUser,
+    getMessengerChannel: adapters.getMessengerChannel,
+    getZaloOaChannel: adapters.getZaloOaChannel,
+    engine,
+    debouncer,
+    mediaMinio: adapters.mediaMinio,
+    beforeEngine: neural.beforeEngine,
+    runTask: (k, fn) => queue.run(k, fn),
     now,
     log,
   });
@@ -158,6 +182,9 @@ export async function createWebchatDemoApp(opts = {}) {
 
   const widgetJs = readFileSync(WIDGET_FILE, 'utf8');
   const demoHtml = readFileSync(DEMO_HTML_FILE, 'utf8');
+  const rawReceptionHtml = existsSync(RECEPTION_HTML_FILE) ? readFileSync(RECEPTION_HTML_FILE, 'utf8') : '';
+  const receptionHtml = demoPanel ? rawReceptionHtml.replace('<html ', '<html data-demo="1" ') : rawReceptionHtml;
+  const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
 
   const server = http.createServer((req, res) => {
     const pathName = new URL(req.url || '/', 'http://127.0.0.1').pathname;
@@ -171,6 +198,16 @@ export async function createWebchatDemoApp(opts = {}) {
       res.end(demoHtml);
       return;
     }
+    if (req.method === 'GET' && (pathName === '/ban-le-tan' || pathName === '/ban-le-tan/' || pathName === '/reception')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(receptionHtml);
+      return;
+    }
+    if (req.method === 'GET' && (pathName === '/ban-le-tan/app.js' || pathName === '/reception/app.js')) {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(receptionJs);
+      return;
+    }
     if (req.method === 'GET' && pathName === '/webchat/widget.js') {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-cache' });
       res.end(widgetJs);
@@ -178,6 +215,8 @@ export async function createWebchatDemoApp(opts = {}) {
     }
     if (neural.aiLiveBridge.handler(req, res)) return;
     if (gateway.handler(req, res)) return;
+    if (omnichannelWebhooks(req, res)) return;
+    if (adapters.personalBridgeGateway.handler(req, res)) return;
     if (demoPanel && req.method === 'GET' && pathName === '/demo-api/neural-status') {
       void neural.getNeuralStatus().then((s) => {
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -228,6 +267,7 @@ export async function createWebchatDemoApp(opts = {}) {
     reception.closeStreams();
     await new Promise((r) => server.close(r));
     neural.close();
+    adapters.close();
     identityStitch.close();
     store.close();
   }

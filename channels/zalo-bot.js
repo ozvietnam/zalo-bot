@@ -12,6 +12,16 @@ const DEFAULT_BASE = 'https://bot-api.zaloplatforms.com';
 /** Kênh theo contract: không chia tin (cửa chia sẵn), không giữ trạng thái nghiệp vụ. */
 export function createChannel({ token, baseUrl, fetchImpl, secret } = {}) {
   const client = createZaloClient({ token, baseUrl, fetchImpl });
+  const deliver = async (chatId, text) => {
+    const canBang = balanceTags(text);
+    const body = { chat_id: chatId, text: plain(canBang) };
+    const styles = rich(canBang).text_styles;
+    if (styles.length) body.text_styles = styles;
+    await client.call('sendMessage', body);
+  };
+  const deliverVoice = async (chatId, voiceUrl) => {
+    await client.call('sendVoice', { chat_id: chatId, voice_url: voiceUrl });
+  };
   return {
     name: 'zalo-bot',
     maxText: ZALO_MAX_TEXT,
@@ -19,16 +29,10 @@ export function createChannel({ token, baseUrl, fetchImpl, secret } = {}) {
     // Contract (contracts/channel.md): gửi MỘT phần — cửa (core/gate.js) đã chia sẵn.
     // Vẫn bỏ thẻ định dạng và gửi kèm text_styles để tin nhắn có chữ đậm/màu.
     // balanceTags: nếu cửa cắt giữa thẻ, đóng lại cho cân bằng (không lộ "{b}" cho khách).
-    async sendText(chatId, text) {
-      const canBang = balanceTags(text);
-      const body = { chat_id: chatId, text: plain(canBang) };
-      const styles = rich(canBang).text_styles;
-      if (styles.length) body.text_styles = styles;
-      await client.call('sendMessage', body);
-    },
-    async sendVoice(chatId, voiceUrl) {
-      await client.call('sendVoice', { chat_id: chatId, voice_url: voiceUrl });
-    },
+    sendText: deliver,
+    deliver,
+    sendVoice: deliverVoice,
+    deliverVoice,
     async typing(chatId) { await client.sendChatAction(chatId, 'typing'); },
     getMe: () => client.getMe(),
     verifyWebhook(req) {

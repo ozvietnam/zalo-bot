@@ -53,6 +53,27 @@
       "lastReviewedAt": "2026-12-04",
       "xemLaiNgay": "2027-01-03",
       "dieuKienXemLai": "Đánh giá lại sau 30 ngày khi có mô hình nhanh/rẻ hơn >= 2x hoặc thay đổi giao thức Cổng OZ"
+    },
+    {
+      "id": "zalo-bot:omnichannel-hub",
+      "repo": "zalo-bot",
+      "noiDau": "Trước Spec 014 các kênh Zalo Bot, Zalo OA, Messenger, WebChat và Nick cá nhân chạy rời rạc; chưa có giao diện Bàn Lễ Tân hợp nhất /ban-le-tan để nhân viên tiếp quản đa kênh qua đúng một cửa gửi.",
+      "nhuCau": "Hợp nhất định tuyến 6 mặt trận qua channels/multi-channel.js, webhook đa tài khoản, cầu nối Nick cá nhân tách tiến trình và console /ban-le-tan nhúng được ERP mà giữ 0 dependency.",
+      "trangThai": "DUNG",
+      "dangDung": "channels/multi-channel.js + core/omnichannel-webhooks.js + core/personal-bridge-gateway.js + services/omnichannel/server.js + public/reception/*",
+      "daBo": [
+        "Chatwoot hoặc dịch vụ livechat nặng tốn Postgres/Redis riêng khi SQLite + SSE nội bộ đáp ứng đủ",
+        "Đa nhánh gửi kênh rời rạc phá vỡ luật Một Cửa Gửi Điều I"
+      ],
+      "adapterFile": "channels/multi-channel.js, services/omnichannel/channels-setup.js",
+      "nguonCanh": [
+        "Meta Messenger Platform Webhooks v21+",
+        "Zalo Official Account OpenAPI v3"
+      ],
+      "reviewCycleDays": 30,
+      "lastReviewedAt": "2026-12-04",
+      "xemLaiNgay": "2027-01-03",
+      "dieuKienXemLai": "Đánh giá lại sau 30 ngày sau khi cắt chuyển đủ Zalo OA, Fanpage Messenger và cầu nối Nick chính chủ"
     }
   ]
 }
