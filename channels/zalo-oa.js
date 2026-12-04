@@ -127,52 +127,55 @@ export function createChannel({
 } = {}) {
   const base = String(baseUrl ?? DEFAULT_BASE).replace(/\/$/, '');
 
+  async function deliver(chatId, text) {
+    const url = `${base}/message/cs`;
+    const cleanContent = plain(balanceTags(String(text ?? '')));
+    const body = {
+      recipient: { user_id: String(chatId) },
+      message: { text: cleanContent },
+    };
+
+    let res;
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          access_token: String(oaToken ?? ''),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(sendTimeoutMs),
+      });
+    } catch (err) {
+      // Quá hạn giờ hoặc lỗi mạng đều là lỗi TẠM: đánh dấu `tamThoi` để gate xử theo
+      // lối đã có (cùng kiểu `packs/hs/vision.js`), không ném lỗi thô ra ngoài hàng đợi.
+      const laQuaHan = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      const desc = laQuaHan ? `quá ${sendTimeoutMs} ms không phản hồi` : String(err?.message ?? err);
+      const error = new Error(`Zalo OA gửi tin lỗi mạng: ${cheToken(desc, oaToken)}`);
+      error.status = Number(err?.status) || (laQuaHan ? 504 : 500);
+      error.tamThoi = true;
+      throw error;
+    }
+
+    let data = null;
+    try { data = await res.json(); } catch { /* bỏ qua */ }
+
+    if (!res.ok || (data?.error && Number(data.error) !== 0)) {
+      const desc = data?.message || data?.description || `HTTP ${res.status}`;
+      const error = new Error(`Zalo OA gửi tin lỗi: ${cheToken(desc, oaToken)}`);
+      error.status = !res.ok ? res.status : (Number(data?.error) || 400);
+      throw error;
+    }
+  }
+
   return {
     name: 'zalo-oa',
     maxText: ZALO_OA_MAX_TEXT,
     parse: (raw) => parse(raw, appId),
     capabilities: { detectsHumanReplies: true },
 
-    async sendText(chatId, text) {
-      const url = `${base}/message/cs`;
-      const cleanContent = plain(balanceTags(String(text ?? '')));
-      const body = {
-        recipient: { user_id: String(chatId) },
-        message: { text: cleanContent },
-      };
-
-      let res;
-      try {
-        res = await fetchImpl(url, {
-          method: 'POST',
-          headers: {
-            access_token: String(oaToken ?? ''),
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(sendTimeoutMs),
-        });
-      } catch (err) {
-        // Quá hạn giờ hoặc lỗi mạng đều là lỗi TẠM: đánh dấu `tamThoi` để gate xử theo
-        // lối đã có (cùng kiểu `packs/hs/vision.js`), không ném lỗi thô ra ngoài hàng đợi.
-        const laQuaHan = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-        const desc = laQuaHan ? `quá ${sendTimeoutMs} ms không phản hồi` : String(err?.message ?? err);
-        const error = new Error(`Zalo OA gửi tin lỗi mạng: ${cheToken(desc, oaToken)}`);
-        error.status = Number(err?.status) || (laQuaHan ? 504 : 500);
-        error.tamThoi = true;
-        throw error;
-      }
-
-      let data = null;
-      try { data = await res.json(); } catch { /* bỏ qua */ }
-
-      if (!res.ok || (data?.error && Number(data.error) !== 0)) {
-        const desc = data?.message || data?.description || `HTTP ${res.status}`;
-        const error = new Error(`Zalo OA gửi tin lỗi: ${cheToken(desc, oaToken)}`);
-        error.status = !res.ok ? res.status : (Number(data?.error) || 400);
-        throw error;
-      }
-    },
+    sendText: deliver,
+    deliver,
 
     async typing(_chatId) {
       // Zalo OA OpenAPI không có API typing, nuốt lỗi an toàn
