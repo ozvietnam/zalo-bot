@@ -14,6 +14,7 @@ import {
   verifyGroundedReply,
 } from '../../core/quyen-tool-policy.js';
 import { CONFIRM_PAID_RE, createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
+import { decide } from '../../core/gate-decide.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -440,6 +441,19 @@ test('12. Mô hình trả số bịa trong run() hoặc lỗi/quá vòng → rơ
   const r404 = await agent404.run({ text: 'thuế mã 84137090 là 0% phải không', tools: ALL_28_TOOLS, mcp: { async callTool() { return {}; } } });
   assert.equal(r404.ok, true);
   assert.equal(r404.status, 'answered');
+
+  const pumpTrace = [{ ok: true, result: { hsCode: '84137042', nameVi: 'cửa hút không quá 200 mm', taxNkPreferential: '10' } }];
+  const vLatex = verifyGroundedReply('Mã tham khảo 84137042 (cửa hút $\\le$ 200mm), thuế 10%.', { traces: pumpTrace });
+  assert.equal(vLatex.ok, true);
+  assert.equal(vLatex.text.includes('$'), false);
+  assert.equal(vLatex.text.includes('≤'), true);
+  const nowIso = '2026-12-04T07:00:00.000Z';
+  const gLatex = decide({ kind: 'reply', text: vLatex.text, pack: { moneyCheck: true }, evidence: [pumpTrace[0].result], inReplyToAt: nowIso, now: nowIso }, { now: nowIso });
+  assert.equal(gLatex.decision, 'send');
+
+  const vFakeDollar = verifyGroundedReply('Mã 84137042 giá $ 200.', { traces: pumpTrace });
+  assert.equal(vFakeDollar.ok, false);
+  assert.equal(vFakeDollar.reason, 'money:200');
 
   const loopForeverFetch = async () => jsonResponse({
     candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'tra_thue', args: { maHs: '84137090' } } }] } }],

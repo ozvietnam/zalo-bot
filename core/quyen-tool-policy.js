@@ -107,10 +107,16 @@ export function collectEvidenceFromTraces(traces = [], extra = []) {
   return out;
 }
 
+const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner
+  .replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×')
+  .replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1')
+  .replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '');
+
 function buildEvidenceIndex(bundle) {
   const cleanBundle = stripUnverifiedAiBlocks(bundle);
   const evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? '');
-  const evNums = evidenceNumbers(cleanBundle);
+  const evMoney = evidenceNumbers(cleanBundle);
+  const evNums = new Set(evMoney);
   for (const m of evText.matchAll(/(\d+)\s*\/\s*(\d+)/g)) {
     evNums.add(Number(m[1]));
     evNums.add(Number(m[2]));
@@ -127,7 +133,7 @@ function buildEvidenceIndex(bundle) {
   }
   const normDoc = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '');
   const evDocs = new Set([...soHieuList(evText), ...(evText.match(DOC_FULL_RE) || [])].map(normDoc));
-  return { evNums, evHs, evDocs, evDocCompact: normDoc(evText), normDoc };
+  return { evNums, evMoney, evHs, evDocs, evDocCompact: normDoc(evText), normDoc };
 }
 
 function extractHsCandidates(text) {
@@ -164,12 +170,12 @@ export function buildSafeFallbackFromTraces(traces = []) {
 
 export function verifyGroundedReply(replyText, opts = {}) {
   const traces = opts.traces || opts.toolTraces || [];
-  const clean = cheSdt(redact(String(replyText ?? '').trim())).trim();
+  const clean = cheSdt(redact(cleanLatex(replyText).trim())).trim();
   const fallbackText = buildSafeFallbackFromTraces(traces);
   if (!clean) return { ok: false, reason: 'empty', fallbackText };
 
   const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.userText, opts.extra])];
-  const { evNums, evHs, evDocs, evDocCompact, normDoc } = buildEvidenceIndex(bundle);
+  const { evNums, evMoney, evHs, evDocs, evDocCompact, normDoc } = buildEvidenceIndex(bundle);
 
   for (const doc of new Set([...soHieuList(clean), ...(clean.match(DOC_FULL_RE) || [])])) {
     const nd = normDoc(doc);
@@ -185,7 +191,7 @@ export function verifyGroundedReply(replyText, opts = {}) {
     if (!evNums.has(Number(m[1].replace(',', '.')))) return { ok: false, reason: `pct:${m[0]}`, fallbackText };
   }
   for (const amt of extractMoney(clean)) {
-    if (!evNums.has(amt)) return { ok: false, reason: `money:${amt}`, fallbackText };
+    if (!evMoney.has(amt)) return { ok: false, reason: `money:${amt}`, fallbackText };
   }
   const normReply = normVi(clean);
   const addedDisclaimer = hsList.length > 0 && !normReply.includes('goi y') && !normReply.includes('tham khao');
