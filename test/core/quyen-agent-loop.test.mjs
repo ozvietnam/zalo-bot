@@ -433,6 +433,14 @@ test('12. Mô hình trả số bịa trong run() hoặc lỗi/quá vòng → rơ
   assert.equal(r2.replyText.includes('/opt/app'), false);
   assert.equal(r2.replyText.includes('secret-api-key'), false);
 
+  const fallback404Fetch = async (url) => (String(url).includes('m1-404')
+    ? jsonResponse({ error: { message: 'models/m1-404 not available' } }, 404)
+    : jsonResponse({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ mã gợi ý 8413.70.90 có thuế 0% ạ.' }] } }] }));
+  const agent404 = createQuyenAgentLoop({ apiKey: 'k', models: ['m1-404', 'm2-ok'], fetchImpl: fallback404Fetch });
+  const r404 = await agent404.run({ text: 'thuế mã 84137090 là 0% phải không', tools: ALL_28_TOOLS, mcp: { async callTool() { return {}; } } });
+  assert.equal(r404.ok, true);
+  assert.equal(r404.status, 'answered');
+
   const loopForeverFetch = async () => jsonResponse({
     candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'tra_thue', args: { maHs: '84137090' } } }] } }],
   });

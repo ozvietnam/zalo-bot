@@ -40,7 +40,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
   const neuralContext = createNeuralContext({ store, identityStitch, sessionTtlMs: config.sessionTtlMs, now });
   const agentLoop = createQuyenAgentLoop({
     apiKey: geminiKey,
-    models: ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'],
+    models: ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'],
     fetchImpl: opts.agentFetch ?? opts.brainFetch ?? fetch,
     log,
   });

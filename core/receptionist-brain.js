@@ -110,7 +110,7 @@ Luật định tuyến:
 CẤM BỊA SỐ TIỀN hay MÃ HS ngoài dữ kiện trong Ngữ cảnh hoặc Ghi chú tri thức.`;
 
 /** Tạo bộ não Lễ tân đa mặt trận (Gemini Flash + tri thức FTS5 + điều phối Spec 009 + fallback offline). */
-export function createReceptionistBrain({ apiKey = '', models = ['gemini-flash-latest', 'gemini-flash-lite-latest'], fetchImpl = fetch, timeoutMs = 8000, knowledgeHub = null, agentEnabled = null, log = console } = {}) {
+export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'], fetchImpl = fetch, timeoutMs = 8000, knowledgeHub = null, agentEnabled = null, log = console } = {}) {
   const canUseAgent = agentEnabled !== null ? Boolean(agentEnabled) : Boolean(apiKey);
 
   async function askGemini(raw, recentMessages, hsSession, summary, kbContext, kbEvidence, personaHeader, contextText) {
