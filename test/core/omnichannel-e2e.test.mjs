@@ -36,6 +36,7 @@ async function startApp(extra = {}) {
   const app = await createOmnichannelApp({
     dataDir: ':memory:',
     debounceMs: 15,
+    requireVisitorToken: false,
     adminToken: ADMIN_TOKEN,
     geminiKey: '',
     now: clock,
@@ -260,6 +261,8 @@ test('E2E 5: Cross-channel identity stitch + ZALO_BOT_NAO_KEY ai-live-v1 + Lives
   const demoApp = await createWebchatDemoApp({
     dataDir: ':memory:',
     debounceMs: 15,
+    demoPanel: true,
+    requireVisitorToken: false,
     geminiKey: '',
     log: silent,
     env: { ZALO_BOT_NAO_KEY: 'demo-zalo-nao-key' },

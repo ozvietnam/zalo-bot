@@ -174,7 +174,7 @@ export function verifyGroundedReply(replyText, opts = {}) {
   const fallbackText = buildSafeFallbackFromTraces(traces);
   if (!clean) return { ok: false, reason: 'empty', fallbackText };
 
-  const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.userText, opts.extra])];
+  const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.extra])];
   const { evNums, evMoney, evHs, evDocs, evDocCompact, normDoc } = buildEvidenceIndex(bundle);
 
   for (const doc of new Set([...soHieuList(clean), ...(clean.match(DOC_FULL_RE) || [])])) {

@@ -1,17 +1,30 @@
 // core/webchat-gateway.js — Đầu nối HTTP/SSE đa phiên cho Chatbot Website (T1209, Spec 012).
 // Tuân thủ Điều I (mọi tin ra qua core/gate.js + notifyDeliver), Điều VI (< 300 dòng, 0 dependency ngoài), Điều IX (che SĐT & bí mật).
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { redact } from './redact.js';
 import { cheSdt } from './sdt.js';
 import { classifyImagePurpose } from './media-minio.js';
+import {
+  DEFAULT_WEBCHAT_ORIGINS,
+  buildVisitorCookie,
+  corsHeaders,
+  createRateLimiter,
+  extractVisitorToken,
+  readJsonBody,
+  resolveClientIp,
+  resolveSafeMediaBaseOrigin,
+  saveInlinePhoto,
+  sendJson,
+  signVisitorToken,
+  validateExternalMediaUrl,
+  verifyVisitorToken,
+} from './webchat-security.js';
 
 const VISITOR_RE = /^[A-Za-z0-9_-]{6,80}$/;
 const MEDIA_NAME_RE = /^([a-f0-9]{24})\.(png|jpg|webp|gif)$/;
-const DATA_URL_RE = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i;
+const LOCAL_MEDIA_PATH_RE = /^\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif)$/;
 const MIME_BY_EXT = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
-const EXT_BY_MIME = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 const MEDIA_URL_PART_RE = /((?:https?:\/\/[^\s]+)?\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif))/g;
 const MEDIA_URL_EXACT_RE = /^(?:https?:\/\/[^\s]+)?\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif)$/;
@@ -21,44 +34,6 @@ const maskOut = (s, fmt = null) => formatTextOnce(s, fmt)
   .map((part) => (MEDIA_URL_EXACT_RE.test(part) ? part : cheSdt(redact(part))))
   .join('');
 
-function corsHeaders(allowedOrigins, reqOrigin) {
-  const origin = allowedOrigins === '*' ? '*' : (reqOrigin && String(allowedOrigins).split(',').map((x) => x.trim()).includes(reqOrigin) ? reqOrigin : '');
-  const h = { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, x-webchat-secret' };
-  if (origin) h['Access-Control-Allow-Origin'] = origin;
-  return h;
-}
-
-function sendJson(res, code, body, extraHeaders = {}) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders });
-  res.end(JSON.stringify(body));
-}
-
-function readJsonBody(req, maxBytes) {
-  return new Promise((resolve) => {
-    const chunks = [];
-    let total = 0;
-    let tooBig = false;
-    let doneFlag = false;
-    const done = (v) => { if (!doneFlag) { doneFlag = true; resolve(v); } };
-    req.on('data', (c) => {
-      total += c.length;
-      if (total > maxBytes) { tooBig = true; chunks.length = 0; return; }
-      chunks.push(c);
-    });
-    req.on('end', () => {
-      if (tooBig) return done({ status: 413, error: 'payload-too-large' });
-      const raw = Buffer.concat(chunks).toString('utf8').trim();
-      if (!raw) return done({ status: 400, error: 'invalid-json' });
-      try {
-        const data = JSON.parse(raw);
-        done(!data || typeof data !== 'object' || Array.isArray(data) ? { status: 400, error: 'invalid-body' } : { data });
-      } catch { done({ status: 400, error: 'invalid-json' }); }
-    });
-    req.on('error', () => done({ status: 400, error: 'invalid-body' }));
-  });
-}
-
-/** Khởi tạo đầu nối HTTP/SSE cho Widget Chatbot Website. */
 export function createWebchatGateway({
   webChatChannel,
   engine,
@@ -69,9 +44,13 @@ export function createWebchatGateway({
   memorySummary = null,
   mediaDir = null,
   runTask = (_k, fn) => fn(),
-  allowedOrigins = '*',
+  allowedOrigins = DEFAULT_WEBCHAT_ORIGINS,
+  sessionSecret = 'oz-wc-dev-secret',
+  requireVisitorToken = false,
   maxPerMin = 30,
+  maxIpPerMin = Math.max(maxPerMin * 2, 60),
   maxBodyBytes = 2_500_000,
+  publicBaseUrl = '',
   beforeEngine = null,
   formatText = null,
   onTurnDone = null,
@@ -80,8 +59,13 @@ export function createWebchatGateway({
 } = {}) {
   if (mediaDir) mkdirSync(mediaDir, { recursive: true });
   const streams = new Map();
-  const rateHits = new Map();
+  const isRateLimited = createRateLimiter(now);
+  const claimedVisitors = new Set();
   let msgSeq = 0;
+
+  const isClaimed = (visitorId, chatId) => claimedVisitors.has(visitorId)
+    || store.messages.recent(chatId, 1).length > 0
+    || Boolean(identityStitch?.getProfileByConv?.(chatId));
 
   function emitSse(chatId, eventName, data) {
     const set = streams.get(chatId);
@@ -118,31 +102,6 @@ export function createWebchatGateway({
     streams.clear();
   }
 
-  function isRateLimited(key) {
-    const t = now().getTime();
-    const list = (rateHits.get(key) || []).filter((ts) => t - ts < 60_000);
-    list.push(t);
-    rateHits.set(key, list);
-    if (rateHits.size > 2000) {
-      for (const [k, arr] of rateHits) if (!arr.some((ts) => t - ts < 60_000)) rateHits.delete(k);
-    }
-    return list.length > maxPerMin;
-  }
-
-  function saveInlinePhoto(dataUrl, baseOrigin) {
-    const m = DATA_URL_RE.exec(String(dataUrl || ''));
-    if (!m || !mediaDir) return null;
-    const mime = m[1].toLowerCase();
-    const ext = EXT_BY_MIME[mime] || 'png';
-    const buf = Buffer.from(m[2].replace(/\s+/g, ''), 'base64');
-    if (buf.length === 0 || buf.length > 2_000_000) return { error: 'photo-too-large' };
-    const sha1 = createHash('sha1').update(buf).digest('hex').slice(0, 24);
-    const fileName = `${sha1}.${ext}`;
-    const fullPath = join(mediaDir, fileName);
-    if (!existsSync(fullPath)) writeFileSync(fullPath, buf);
-    return { photoUrl: `${baseOrigin}/api/webchat/media/${fileName}`, fileName };
-  }
-
   async function processMerged(chatId, merged) {
     try {
       const imgCls = merged.photoUrl ? classifyImagePurpose({ caption: merged.caption || merged.text || '' }) : null;
@@ -167,54 +126,84 @@ export function createWebchatGateway({
     }
   }
 
-  function handleGetMessages(res, url, cors) {
-    const visitorId = (url.searchParams.get('visitorId') || '').trim();
+  async function handleSession(req, res, url, cors) {
+    if (isRateLimited(`ip:${resolveClientIp(req)}`, maxIpPerMin)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
+    const parsed = await readJsonBody(req, 4096);
+    if (parsed.error) return sendJson(res, parsed.status, { ok: false, error: parsed.error }, cors);
+    const visitorId = typeof parsed.data.visitorId === 'string' ? parsed.data.visitorId.trim() : '';
     if (!VISITOR_RE.test(visitorId)) return sendJson(res, 400, { ok: false, error: 'invalid-visitor-id' }, cors);
     const chatId = `web:${visitorId}`;
+    const presented = extractVisitorToken(req, url, visitorId);
+    if (isClaimed(visitorId, chatId) && !verifyVisitorToken(visitorId, presented, sessionSecret)) {
+      return sendJson(res, 403, { ok: false, error: 'visitor-already-claimed' }, cors);
+    }
+    claimedVisitors.add(visitorId);
+    const visitorToken = signVisitorToken(visitorId, sessionSecret);
+    const isSecure = resolveSafeMediaBaseOrigin(req, publicBaseUrl).startsWith('https://');
+    return sendJson(res, 200, { ok: true, visitorId, visitorToken }, { ...cors, 'Set-Cookie': buildVisitorCookie(visitorId, visitorToken, isSecure) });
+  }
+
+  function handleGetMessages(req, res, url, cors) {
+    if (isRateLimited(`read-ip:${resolveClientIp(req)}`, maxIpPerMin * 3)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
+    const visitorId = (url.searchParams.get('visitorId') || '').trim();
+    if (!VISITOR_RE.test(visitorId)) return sendJson(res, 400, { ok: false, error: 'invalid-visitor-id' }, cors);
+    if (requireVisitorToken && !verifyVisitorToken(visitorId, extractVisitorToken(req, url, visitorId), sessionSecret)) {
+      return sendJson(res, 403, { ok: false, error: 'visitor-token-required' }, cors);
+    }
+    claimedVisitors.add(visitorId);
+    const chatId = `web:${visitorId}`;
     const messages = store.messages.recent(chatId, 40).map((m) => ({
-      id: m.id,
-      speaker: m.speaker,
-      text: maskOut(m.text, formatText),
-      at: m.at,
+      id: m.id, speaker: m.speaker, text: maskOut(m.text, formatText), at: m.at,
     }));
     const profile = identityStitch?.getProfileByConv?.(chatId) ?? null;
     return sendJson(res, 200, { ok: true, visitorId, chatId, state: handoff?.stateOf?.(chatId) ?? 'bot', profile, messages }, cors);
   }
 
   function handleStream(req, res, url, cors) {
+    if (isRateLimited(`read-ip:${resolveClientIp(req)}`, maxIpPerMin * 3)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
     const visitorId = (url.searchParams.get('visitorId') || '').trim();
     if (!VISITOR_RE.test(visitorId)) return sendJson(res, 400, { ok: false, error: 'invalid-visitor-id' }, cors);
+    if (requireVisitorToken && !verifyVisitorToken(visitorId, extractVisitorToken(req, url, visitorId), sessionSecret)) {
+      return sendJson(res, 403, { ok: false, error: 'visitor-token-required' }, cors);
+    }
+    claimedVisitors.add(visitorId);
     const chatId = `web:${visitorId}`;
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive',
-      ...cors,
-    });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', ...cors });
     res.flushHeaders?.();
     let set = streams.get(chatId);
     if (!set) { set = new Set(); streams.set(chatId, set); }
     set.add(res);
-    const state = handoff?.stateOf?.(chatId) ?? 'bot';
-    res.write(`event: state\ndata: ${JSON.stringify({ chatId, state })}\n\n`);
+    res.write(`event: state\ndata: ${JSON.stringify({ chatId, state: handoff?.stateOf?.(chatId) ?? 'bot' })}\n\n`);
     const cleanup = () => { set.delete(res); if (set.size === 0) streams.delete(chatId); };
     req.on('close', cleanup);
     res.on('close', cleanup);
   }
 
-  async function handlePostMessage(req, res, cors) {
+  async function handlePostMessage(req, res, url, cors) {
+    const clientIp = resolveClientIp(req);
+    if (isRateLimited(`ip:${clientIp}`, maxIpPerMin)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
     const parsed = await readJsonBody(req, maxBodyBytes);
     if (parsed.error) return sendJson(res, parsed.status, { ok: false, error: parsed.error }, cors);
     const b = parsed.data;
     const visitorId = typeof b.visitorId === 'string' ? b.visitorId.trim() : '';
     if (!VISITOR_RE.test(visitorId)) return sendJson(res, 400, { ok: false, error: 'invalid-visitor-id' }, cors);
-    if (isRateLimited(visitorId)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
+    if (isRateLimited(`vid:${visitorId}`, maxPerMin)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
+    const chatId = `web:${visitorId}`;
+    const tok = requireVisitorToken ? extractVisitorToken(req, url, visitorId) : '';
+    const tokValid = requireVisitorToken && verifyVisitorToken(visitorId, tok, sessionSecret);
+    if (requireVisitorToken && isClaimed(visitorId, chatId) && !tokValid) {
+      return sendJson(res, 403, { ok: false, error: 'visitor-token-required' }, cors);
+    }
 
-    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1').split(',')[0].trim();
+    const baseOrigin = resolveSafeMediaBaseOrigin(req, publicBaseUrl);
     let resolvedPhotoUrl = typeof b.photoUrl === 'string' && b.photoUrl.trim() ? b.photoUrl.trim() : null;
+    if (resolvedPhotoUrl && !LOCAL_MEDIA_PATH_RE.test(resolvedPhotoUrl)) {
+      const checked = await validateExternalMediaUrl(resolvedPhotoUrl, { resolveDns: true });
+      if (!checked.ok) return sendJson(res, 400, { ok: false, error: 'unsafe-photo-url' }, cors);
+      resolvedPhotoUrl = checked.url;
+    }
     if (b.photoDataUrl) {
-      const saved = saveInlinePhoto(b.photoDataUrl, `${proto}://${host}`);
+      const saved = saveInlinePhoto(b.photoDataUrl, baseOrigin, mediaDir);
       if (!saved || saved.error) return sendJson(res, 400, { ok: false, error: saved?.error || 'invalid-photo' }, cors);
       resolvedPhotoUrl = saved.photoUrl;
     }
@@ -222,7 +211,6 @@ export function createWebchatGateway({
     const text = typeof b.text === 'string' ? b.text.trim().slice(0, 4000) : '';
     const caption = typeof b.caption === 'string' ? b.caption.trim().slice(0, 1000) : (resolvedPhotoUrl && text ? text : '');
     const userName = typeof b.userName === 'string' ? b.userName.trim().slice(0, 80) : null;
-    const chatId = `web:${visitorId}`;
     const imageInfo = resolvedPhotoUrl ? classifyImagePurpose({ caption: caption || text }) : null;
 
     if (identityStitch) {
@@ -248,7 +236,15 @@ export function createWebchatGateway({
     });
     if (!update) return sendJson(res, 400, { ok: false, error: 'empty-message' }, cors);
 
-    sendJson(res, 200, { ok: true, accepted: true, chatId, imageCategory: imageInfo?.category ?? null, photoUrl: resolvedPhotoUrl }, cors);
+    let issuedToken = null;
+    if (requireVisitorToken) {
+      claimedVisitors.add(visitorId);
+      if (!tokValid) issuedToken = signVisitorToken(visitorId, sessionSecret);
+    }
+    const extraHdrs = issuedToken
+      ? { ...cors, 'Set-Cookie': buildVisitorCookie(visitorId, issuedToken, baseOrigin.startsWith('https://')) }
+      : cors;
+    sendJson(res, 200, { ok: true, accepted: true, chatId, ...(issuedToken ? { visitorToken: issuedToken } : {}), imageCategory: imageInfo?.category ?? null, photoUrl: resolvedPhotoUrl }, extraHdrs);
     const flushFn = (merged) => runTask(chatId, () => processMerged(chatId, merged));
     if (debouncer?.push) debouncer.push(chatId, update, flushFn);
     else Promise.resolve().then(() => flushFn(update));
@@ -276,9 +272,10 @@ export function createWebchatGateway({
     if (!pathName.startsWith('/api/webchat/')) return false;
     const cors = corsHeaders(allowedOrigins, req.headers.origin);
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return true; }
-    if (req.method === 'GET' && pathName === '/api/webchat/messages') { handleGetMessages(res, url, cors); return true; }
+    if (req.method === 'POST' && pathName === '/api/webchat/session') { void handleSession(req, res, url, cors); return true; }
+    if (req.method === 'GET' && pathName === '/api/webchat/messages') { handleGetMessages(req, res, url, cors); return true; }
     if (req.method === 'GET' && pathName === '/api/webchat/stream') { handleStream(req, res, url, cors); return true; }
-    if (req.method === 'POST' && pathName === '/api/webchat/messages') { void handlePostMessage(req, res, cors); return true; }
+    if (req.method === 'POST' && pathName === '/api/webchat/messages') { void handlePostMessage(req, res, url, cors); return true; }
     if (req.method === 'GET' && pathName.startsWith('/api/webchat/media/')) { handleMedia(res, pathName, cors); return true; }
     sendJson(res, 404, { ok: false, error: 'not-found' }, cors);
     return true;

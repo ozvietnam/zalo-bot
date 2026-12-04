@@ -1,5 +1,6 @@
 # Triển khai và vận hành
 
+> Cập nhật: 2026-12-04 · commit: b784aae
 > Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
 
@@ -378,8 +379,20 @@ Không có gì khác phải làm: **không dependency mới** (repo không khai,
 
 ## 12. Cổng Nghiệm Thu Thực Địa Cổng OZ Thật (`npm run qa:cong-that` — Spec 015)
 
-- **Script nghiệm thu bắt buộc sau deploy:** `scripts/nghiem-thu-cong-that.mjs:1` (khai báo tại `package.json`, lệnh `npm run qa:cong-that`) khởi chạy `createWebchatDemoApp` gắn DB bộ nhớ và gọi **Cổng OZ thật (`OZ_MCP_TOKEN`) + Gemini thật (`GEMINI_API_KEY`)** qua 5 kịch bản thực địa (phân loại động cơ DC 24V 2.2W khóa ở `8501.10` không rò `8501.31.60` hay hỏi lại công suất/số pha, bổ sung `"động cơ bước dùng cho máy in 3D"` cùng phiên, chốt mã 8 số `8509.40.00` cho máy xay sinh tố 350W 220V, hỏi đáp tri thức `C/O mẫu E` không gọi nhầm tra HS, và nhân viên tiếp quản trên Bàn Lễ Tân `/demo-api/staff` thì bot im 100%).
-- **Kỷ luật chạy khi thiếu khóa:** nếu thiếu `OZ_MCP_TOKEN` hoặc `GEMINI_API_KEY`, script thoát ngay với mã lỗi khác 0 (`scripts/nghiem-thu-cong-that.mjs:10`), không giả lập thay thế. Chạy trực tiếp bên trong container livesite sau mỗi lần triển khai ảnh mới.
+- **Script nghiệm thu bắt buộc sau deploy:** `scripts/nghiem-thu-cong-that.mjs:1` (khai báo tại `package.json`, lệnh `npm run qa:cong-that`) khởi chạy `createWebchatDemoApp` ở chế độ mặc định production (`DEMO_PANEL=0`, `WEBCHAT_REQUIRE_TOKEN=1`) gắn DB bộ nhớ và gọi **Cổng OZ thật (`OZ_MCP_TOKEN`) + Gemini thật (`GEMINI_API_KEY`)** qua 5 kịch bản thực địa (phân loại động cơ DC 24V 2.2W khóa ở `8501.10` không rò `8501.31.60` hay hỏi lại công suất/số pha, bổ sung `"động cơ bước dùng cho máy in 3D"` cùng phiên, chốt mã 8 số `8509.40.00` cho máy xay sinh tố 350W 220V, hỏi đáp tri thức `C/O mẫu E` không gọi nhầm tra HS, kiểm tra `/demo-api/leads` 404, IDOR `/api/webchat/messages` 403, và nhân viên tiếp quản trên `/api/staff/convs/.../reply` thì bot im 100%).
+- **Kỷ luật chạy khi thiếu khóa:** nếu thiếu `OZ_MCP_TOKEN` hoặc `GEMINI_API_KEY`, script thoát ngay với mã lỗi khác 0 (`scripts/nghiem-thu-cong-that.mjs:11`), không giả lập thay thế. Chạy trực tiếp bên trong container livesite sau mỗi lần triển khai ảnh mới.
+
+## 13. Cấu hình bảo mật WebChat & Webhook mặc định Production (Spec 016)
+
+| Biến | Mặc định Production | Ý nghĩa | Bằng chứng |
+|---|---|---|---|
+| `DEMO_PANEL` | `0` (TẮT) | Đóng `/demo-api/*` (`404`) và tắt `allowDemoNoAuth` của `/api/brain/ai-live-v1`; chỉ đặt `1` ở môi trường demo nội bộ | `services/webchat-demo/server.js:68` |
+| `WEBCHAT_REQUIRE_TOKEN` | `1` (BẬT) | Bắt buộc HMAC `visitorToken` qua `POST /api/webchat/session` cho `/api/webchat/messages` & `/stream` | `services/webchat-demo/server.js:70`, `services/omnichannel/server.js:148` |
+| `WEBCHAT_SECRET` | tự sinh & lưu `webchat-session.key` (`0600`) nếu trống | Khoá HMAC ký `visitorToken` WebChat bền qua khởi động lại | `core/webchat-security.js:197` |
+| `WEBCHAT_ALLOWED_ORIGINS` | `DEFAULT_WEBCHAT_ORIGINS` | Danh sách Origin được phép gọi CORS tới `/api/webchat/*` | `core/webchat-security.js:8` |
+| `METRICS_TOKEN` | `""` (chỉ loopback trực tiếp không proxy) | Bearer token bắt buộc cho `GET /metrics` khi truy cập từ ngoài | `core/config.js:96`, `core/webchat-security.js:106` |
+| `WEBCHAT_PUBLIC_URL` | `https://letan-web.uythacnhapkhau.com` | Origin gắn widget WebChat trên trang đích HTML của `core/webhook.js` | `core/config.js:97`, `core/webhook.js:63` |
+| `PUBLIC_BASE_URL` | `""` (dự phòng host tin cậy) | Origin công khai dựng URL ảnh upload WebChat, bỏ qua `x-forwarded-host` trần | `core/webchat-security.js:115` |
 
 ## Trang liên quan
 

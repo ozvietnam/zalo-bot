@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-04 · commit: b784aae
 > Cập nhật: 2026-12-04 · commit: 29c7675
 > Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
@@ -23,6 +24,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-04 — Spec 016 (`T1601`–`T1605`): Vá trọn gói 5 Phiếu Lỗi QA & Bảo mật Mũ Trắng Đợt 1 (`oz-kiem-dinh`, nhánh `016-va-bao-mat-kiem-dinh-dot-1`, gốc `b784aae`)
+
+- **Vì sao:** kiểm định độc lập Đợt 1 từ `oz/oz-kiem-dinh` phát hiện 5 lỗ hổng thật (`QA-01`, `SEC-ZALO-01`..`04`): trang `/` trả JSON kỹ thuật thô thay vì WebChat, `DEMO_PANEL` mặc định BẬT mở `/demo-api/*` và `/api/brain/ai-live-v1`, IDOR lịch sử chat + SSE WebChat và rate-limit chỉ theo `visitorId`, SSRF qua `photoUrl` + tin `x-forwarded-host`, `/metrics` mở công khai, hở PII/khóa ở `core/redact.js`, `userText` lọt vào `extraEvidence`, và prompt đọc ảnh ghép trực tiếp `caption`.
+- **Kết quả:** thêm `core/webchat-security.js:1` (211 dòng) và `public/webchat/landing.html:1` (54 dòng); vá `core/webchat-gateway.js:129` (285 dòng), `public/webchat/widget.js:180` (292 dòng), `public/webchat/demo.html:89` (192 dòng), `core/config.js:96` (99 dòng), `core/webhook.js:70` (208 dòng), `core/redact.js:33` (72 dòng, giữ `redactSecrets` riêng cho `gateway/anonymizer.js:249` và `scripts/giam-sat/an-danh.js:151`), `core/quyen-agent-loop.js:156` (247 dòng), `core/quyen-tool-policy.js:177` (204 dòng), `packs/hs/vision.js:43` (110 dòng), `services/webchat-demo/server.js:68` (291 dòng), `services/omnichannel/server.js:147` (273 dòng).
+- **Kiểm thử:** bổ sung 5 nhóm ca kiểm thử bảo mật tại `test/core/bao-mat-kiem-dinh-016.test.mjs:1` (184 dòng) và nâng cấp `scripts/nghiem-thu-cong-that.mjs:1` (165 dòng) chạy ở chế độ mặc định Production.
+- **Trang đổi:** `specs/016-va-bao-mat-kiem-dinh-dot-1/{spec.md,plan.md,tasks.md}`, `docs/ROADMAP.md`, `docs/wiki/{an-toan,kien-truc,tien-do,trien-khai-van-hanh,log}.md`.
 
 ## 2026-12-04 — Spec 015 (`T1501`–`T1505`): Chuẩn hóa Luồng Lễ tân — Hải quan & Cổng Nghiệm thu Thực địa (nhánh `015-chuan-hoa-luong-le-tan-hs`, gốc `19882be`)
 

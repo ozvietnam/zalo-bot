@@ -1,6 +1,6 @@
 // Module ẩn danh bằng chứng cho agent giám sát — spec 007 (T706, FR-004, SC-002)
 // Che sạch SĐT, STK ngân hàng, khoá bí mật, đường dẫn nội bộ và tên khách.
-import { redact } from '../../core/redact.js';
+import { redactSecrets } from '../../core/redact.js';
 import { cheSdt, cheSoTaiKhoan } from '../../core/sanitizer.js';
 
 // Đường dẫn nội bộ: /home/, /opt/, ổ đĩa Windows
@@ -147,8 +147,8 @@ export function anDanhVanBan(text, mapKhach) {
   // 3. Đường dẫn nội bộ
   s = s.replace(DUONG_DAN, '***');
 
-  // 4. Khoá bí mật (redact của lõi + bổ sung sk-, EAA)
-  s = redact(s).replace(KHOA, '***');
+  // 4. Khoá bí mật (redactSecrets của lõi + bổ sung sk-, EAA)
+  s = redactSecrets(s).replace(KHOA, '***');
 
   // 5. Số điện thoại (dùng chung ngữ pháp với lõi)
   s = cheSdt(s);

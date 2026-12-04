@@ -93,5 +93,7 @@ export function loadConfig(env = process.env) {
     // (1/true/yes, không phân biệt hoa thường). Gói hs đọc trực tiếp env lúc render (`packs/hs/giong-quyen.js:118`)
     // vì gói không nhận config; field này để config.test.mjs khoá khuôn và tài liệu vận hành có chỗ dẫn.
     menuSo03: /^(1|true|yes)$/i.test(str(env, 'MENU_SO_0_3', '')),
+    metricsToken: str(env, 'METRICS_TOKEN', ''),
+    webchatPublicUrl: str(env, 'WEBCHAT_PUBLIC_URL', 'https://letan-web.uythacnhapkhau.com'),
   });
 }

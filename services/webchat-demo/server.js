@@ -18,6 +18,7 @@ import { createErpReceptionHandler } from '../../core/erp-reception.js';
 import { createWebchatGateway } from '../../core/webchat-gateway.js';
 import { createOmnichannelWebhooks } from '../../core/omnichannel-webhooks.js';
 import { formatWebchatText } from '../../core/receptionist-brain.js';
+import { DEFAULT_WEBCHAT_ORIGINS, canReadMetrics, resolveWebchatSecret } from '../../core/webchat-security.js';
 import { createWebchatNeuralWiring } from './neural-wiring.js';
 import { buildOmnichannelAdapters } from '../omnichannel/channels-setup.js';
 import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
@@ -64,7 +65,9 @@ export async function createWebchatDemoApp(opts = {}) {
   const erpLeads = [];
 
   const adminToken = opts.adminToken ?? (env.WEBCHAT_ADMIN_TOKEN || randomBytes(24).toString('hex'));
-  const demoPanel = opts.demoPanel ?? !/^(0|false|no)$/i.test(env.DEMO_PANEL || '1');
+  const demoPanel = opts.demoPanel ?? /^(1|true|yes)$/i.test(env.DEMO_PANEL || '0');
+  const sessionSecret = resolveWebchatSecret({ dataDir, env, opts, fallback: `wc-${adminToken}` });
+  const requireVisitorToken = opts.requireVisitorToken ?? !/^(0|false|no)$/i.test(env.WEBCHAT_REQUIRE_TOKEN || '1');
   let gateway = null;
   let reception = null;
   let engine = null;
@@ -159,7 +162,12 @@ export async function createWebchatDemoApp(opts = {}) {
     memorySummary,
     mediaDir,
     runTask: (k, fn) => queue.run(k, fn),
-    allowedOrigins: opts.allowedOrigins ?? env.WEBCHAT_ALLOWED_ORIGINS ?? '*',
+    allowedOrigins: opts.allowedOrigins ?? (env.WEBCHAT_ALLOWED_ORIGINS || DEFAULT_WEBCHAT_ORIGINS),
+    sessionSecret,
+    requireVisitorToken,
+    ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
+    ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
+    publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
     formatText: (s) => formatWebchatText(s),
     beforeEngine: neural.beforeEngine,
     now,
@@ -181,19 +189,26 @@ export async function createWebchatDemoApp(opts = {}) {
   reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, now, log });
 
   const widgetJs = readFileSync(WIDGET_FILE, 'utf8');
-  const demoHtml = readFileSync(DEMO_HTML_FILE, 'utf8');
+  const rawDemoHtml = readFileSync(DEMO_HTML_FILE, 'utf8');
+  const demoHtml = demoPanel ? rawDemoHtml.replace('<html ', '<html data-demo="1" ') : rawDemoHtml;
   const rawReceptionHtml = existsSync(RECEPTION_HTML_FILE) ? readFileSync(RECEPTION_HTML_FILE, 'utf8') : '';
   const receptionHtml = demoPanel ? rawReceptionHtml.replace('<html ', '<html data-demo="1" ') : rawReceptionHtml;
   const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
 
   const server = http.createServer((req, res) => {
-    const pathName = new URL(req.url || '/', 'http://127.0.0.1').pathname;
+    let pathName = new URL(req.url || '/', 'http://127.0.0.1').pathname;
     if (req.method === 'GET' && pathName === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, service: 'oz-webchat-demo', liveMcp: Boolean(env.OZ_MCP_TOKEN && !opts.mcp) }));
       return;
     }
-    if (req.method === 'GET' && (pathName === '/' || pathName === '/demo')) {
+    if (req.method === 'GET' && pathName === '/metrics') {
+      if (!canReadMetrics(req, opts.metricsToken ?? env.METRICS_TOKEN ?? '')) {
+        res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'unauthorized' })); return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, service: 'oz-webchat-demo' })); return;
+    }
+    if (req.method === 'GET' && (pathName === '/' || pathName === '/demo' || pathName === '/webchat' || pathName === '/chat')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(demoHtml);
       return;
@@ -231,16 +246,8 @@ export async function createWebchatDemoApp(opts = {}) {
     }
     if (demoPanel && pathName.startsWith('/demo-api/staff/')) {
       req.url = req.url.replace(/^\/demo-api\/staff/, '/api/staff');
+      pathName = pathName.replace(/^\/demo-api\/staff/, '/api/staff');
       req.headers.authorization = `Bearer ${adminToken}`;
-      const mStaff = /^\/api\/staff\/convs\/([^/]+)\/(state|reply)$/.exec(req.url.split('?')[0]);
-      if (req.method === 'POST' && mStaff) {
-        let convId = '';
-        try { convId = decodeURIComponent(mStaff[1]); } catch {}
-        if (convId && mStaff[2] === 'reply') pendingStaffChats.add(convId);
-        res.on('finish', () => { pendingStaffChats.delete(convId); gateway?.notifyState?.(convId); });
-      }
-      reception(req, res);
-      return;
     }
     if (pathName.startsWith('/api/staff/')) {
       const mStaff = /^\/api\/staff\/convs\/([^/]+)\/(state|reply)$/.exec(pathName);

@@ -37,10 +37,10 @@
 <body>
   <header>
     <div class="wrap">
-      <span class="tag">LIVESITE THỬ NGHIỆM · SPEC 013 NÂNG NÃO &amp; THẦN KINH BÉ QUYÊN</span>
+      <span class="tag" id="topTag">TRUNG TÂM LỄ TÂN TRỰC TUYẾN 24/7 · OZ VIỆT NAM</span>
       <h1>OZ Việt Nam — Nhập Khẩu Chính Ngạch &amp; Vận Chuyển Trung–Việt</h1>
-      <p class="lead">Trang thử nghiệm Lễ tân Bé Quyên (Đa công cụ Cổng OZ · Trí nhớ 3 tầng · Tri thức FTS5 · Đầu nối ai-live-v1 &amp; ERP).</p>
-      <div id="neural-bar" class="meta-box" style="margin-top:10px;background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.2);color:#e2e8f0">🧠 Đang kiểm tra kết nối hệ thần kinh Bé Quyên...</div>
+      <p class="lead">Tư vấn Lễ tân Bé Quyên: tra cứu mã HS, thuế &amp; thủ tục, cước vận chuyển TQ–VN, tìm xưởng 1688 và kết nối trực tiếp chuyên viên OZ.</p>
+      <div id="neural-bar" class="meta-box" style="display:none;margin-top:10px;background:rgba(15,23,42,.55);border-color:rgba(255,255,255,.2);color:#e2e8f0">🧠 Đang kiểm tra kết nối hệ thần kinh Bé Quyên...</div>
     </div>
   </header>
 
@@ -53,21 +53,22 @@
         <button class="btn" onclick="firePrompt('thế còn nhập từ Nhật thì thuế sao em?')">🔗 Nối mạch: Đổi sang Nhật</button>
         <button class="btn" onclick="firePrompt('Báo cước 25kg hàng gia dụng Quảng Châu về Hà Nội')">📦 Báo cước 25kg QC→HN</button>
         <button class="btn" onclick="firePrompt('Từ khóa tiếng Trung máy hút chân không trên 1688')">🔎 Từ khóa 1688</button>
-        <button class="btn" onclick="firePrompt('Ủy thác nhập 8 tấn máy móc, số anh 0912345678')">🤝 Ủy thác 8 tấn + SĐT</button>
-        <button class="btn" onclick="firePrompt('Đăng ký khóa học nhập khẩu 1-1')">🎓 Khóa 1-1 (Thẻ VietQR)</button>
-        <button class="btn alt" onclick="firePrompt('Tra mã HS máy xay sinh tố 350W 220V vỏ nhựa')">🛃 Tra mã HS máy xay</button>
+        <button class="btn" onclick="firePrompt('Ủy thác nhập 8 tấn máy móc')">🤝 Ủy thác chính ngạch</button>
+        <button class="btn" onclick="firePrompt('Đăng ký khóa học nhập khẩu 1-1')">🎓 Khóa học 1-1</button>
+        <button class="btn alt" onclick="firePrompt('phân loại hs code động cơ điện 1 chiều 24 v, 2.2w')">🛃 Tra mã HS động cơ</button>
       </div>
 
-      <h2>2️⃣ Ký ức Tầng 2 & Đơn nháp ERP thu được (T1203 · T1204)</h2>
-      <button class="btn alt" onclick="refreshAll()">↻ Làm mới dữ liệu</button>
-      <div class="meta-box" id="profileBox">Chưa có hồ sơ phiên hiện tại — hãy nhắn thử vào hộp chat!</div>
-      <div class="meta-box" id="leadsBox">Chưa có Đơn nháp InboundLead nào.</div>
-
-      <h2 style="margin-top:16px">3️⃣ Mã nhúng 1 dòng cho WordPress uythacnhapkhau.com</h2>
-      <pre class="code" id="embedSnippet"></pre>
+      <div id="demoMemSection" style="display:none">
+        <h2>2️⃣ Ký ức Tầng 2 &amp; Đơn nháp ERP thu được (T1203 · T1204)</h2>
+        <button class="btn alt" onclick="refreshAll()">↻ Làm mới dữ liệu</button>
+        <div class="meta-box" id="profileBox">Chưa có hồ sơ phiên hiện tại — hãy nhắn thử vào hộp chat!</div>
+        <div class="meta-box" id="leadsBox">Chưa có Đơn nháp InboundLead nào.</div>
+        <h2 style="margin-top:16px">3️⃣ Mã nhúng 1 dòng cho WordPress uythacnhapkhau.com</h2>
+        <pre class="code" id="embedSnippet"></pre>
+      </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="demoStaffCard" style="display:none">
       <h2>🎧 Bàn Lễ Tân Nhân Viên (Mô phỏng T1208 / erp-xnk)</h2>
       <p style="font-size:12.5px;color:#475569;margin-top:0">Bấm chọn hội thoại bên dưới, thử <b>Gửi lời nhân viên</b> → tin nhảy thẳng vào bong bóng chat khách và bot tự im 100% (Điều II).</p>
       <div class="conv-list" id="convList">Đang tải hội thoại...</div>
@@ -85,17 +86,26 @@
 
   <script src="/webchat/widget.js" defer></script>
   <script>
+    const IS_DEMO = document.documentElement.dataset.demo === '1';
+    if (IS_DEMO) {
+      document.getElementById('topTag').textContent = 'LIVESITE THỬ NGHIỆM · BÀN LỄ TÂN DEMO';
+      document.getElementById('neural-bar').style.display = 'block';
+      document.getElementById('demoMemSection').style.display = 'block';
+      document.getElementById('demoStaffCard').style.display = 'block';
+    }
     let selectedConvId = '';
     const ORIGIN = window.location.origin;
     document.getElementById('embedSnippet').textContent = `<script src="${ORIGIN}/webchat/widget.js" data-endpoint="${ORIGIN}" defer><\\/script>`.replace('<\\/', '</');
 
     function firePrompt(text) {
       window.dispatchEvent(new CustomEvent('oz-webchat-open', { detail: { prompt: text } }));
-      setTimeout(refreshAll, 900);
+      if (IS_DEMO) setTimeout(refreshAll, 900);
     }
 
     async function refreshAll() {
+      if (!IS_DEMO) return;
       const vid = window.__ozWebchat ? window.__ozWebchat.getVisitorId() : localStorage.getItem('oz_webchat_vid');
+      const vTok = localStorage.getItem('oz_webchat_tok') || '';
       if (vid && !selectedConvId) selectedConvId = 'web:' + vid;
       const [cRes, lRes, nRes] = await Promise.all([
         fetch('/demo-api/staff/convs?limit=20').then((r) => r.json()).catch(() => ({ items: [] })),
@@ -136,7 +146,7 @@
       }
 
       if (vid) {
-        const wc = await fetch('/api/webchat/messages?visitorId=' + encodeURIComponent(vid)).then((r) => r.json()).catch(() => null);
+        const wc = await fetch('/api/webchat/messages?visitorId=' + encodeURIComponent(vid), { headers: vTok ? { 'x-visitor-token': vTok } : {} }).then((r) => r.json()).catch(() => null);
         const p = wc && wc.profile;
         document.getElementById('profileBox').textContent = p
           ? `Hồ sơ khâu nối: personId=${p.personId} | có SĐT=${p.hasPhone} (${p.maskedPhone || '-'}) | kênh=${(p.linkedConvs || []).map((x) => x.channel).join(', ')}\nTóm tắt Tầng 2:\n${p.summary || '(sẽ tự tóm tắt khi đủ 4 tin nhắn cũ)'}`

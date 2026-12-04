@@ -23,6 +23,7 @@ async function startDemo(t, opts = {}) {
   });
   const app = await createWebchatDemoApp({
     dbPath: ':memory:', mediaDir, debounceMs: 20, adminToken: 't1210-tok',
+    demoPanel: opts.demoPanel ?? true, requireVisitorToken: opts.requireVisitorToken ?? false,
     quietHours: false, geminiKey: opts.geminiKey ?? '', brainFetch: opts.brainFetch, mcp,
     log: { info() {}, warn() {}, error() {}, log() {} },
   });

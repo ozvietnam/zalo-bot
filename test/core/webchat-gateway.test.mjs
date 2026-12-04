@@ -22,6 +22,7 @@ async function startApp(t, opts = {}) {
     debounceMs: opts.debounceMs ?? 25,
     adminToken: 'demo-staff-token-test',
     demoPanel: opts.demoPanel ?? true,
+    requireVisitorToken: opts.requireVisitorToken ?? false,
     quietHours: false,
     geminiKey: '',
     mcp,
