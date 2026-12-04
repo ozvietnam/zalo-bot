@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
 > Cập nhật: 2026-12-03 · commit: b511753
 > Cập nhật: 2026-12-03 · commit: 39f1ee9
@@ -21,6 +22,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-04 — Spec 015 (`T1501`–`T1505`): Chuẩn hóa Luồng Lễ tân — Hải quan & Cổng Nghiệm thu Thực địa (nhánh `015-chuan-hoa-luong-le-tan-hs`, gốc `19882be`)
+
+- **Vì sao:** kiểm tra thực tế `"phân loại hs code động cơ điện 1 chiều 24 v, 2.2w"` trên livesite cho thấy `pickHs` bốc nhầm mã ứng viên `85013160` từ `precedentCodes` khi trạng thái đang `CAN_DU_KIEN` (`850110`), tự gọi `tra_thue` + `tra_thu_tuc_nhap_khau` trên mã sai, và hiển thị câu hỏi lặp thông số / sai vật lý DC (hỏi 1/3 pha) trong khi bỏ qua câu công dụng thực tế.
+- **Kết quả:** thêm `packs/hs/ho-so-thuoc-tinh.js:23` (63 dòng) và `packs/hs/cong-duyet-cau-hoi.js:52` (78 dòng); khóa `pickHs` & `CAN_DU_KIEN` ở `packs/hs/packages.js:38` (729 dòng), giữ căn cứ `"chi tiết"` qua `packs/hs/packages.js:467` và `packs/hs/flow-turn.js:65` (79 dòng), lọc câu hỏi ở `packs/hs/render.js:434` (473 dòng), rút gọn tin WebChat tại `core/receptionist-brain.js:39` (199 dòng); bổ sung `scripts/nghiem-thu-cong-that.mjs:1` (126 dòng, lệnh `npm run qa:cong-that`).
+- **Kiểm thử:** thêm 4 ca unit + E2E WebChat tại `test/core/luong-le-tan-hs.test.mjs:1` (216 dòng); cập nhật số dòng `wc -l` thực tế tại `docs/wiki/an-toan.md:143`.
+- **Trang đổi:** `specs/015-chuan-hoa-luong-le-tan-hs/{spec.md,plan.md,tasks.md}`, `docs/ROADMAP.md`, `docs/wiki/{an-toan,kien-truc,tien-do,trien-khai-van-hanh,log}.md`.
 
 ## 2026-12-04 — Spec 014 (`T1401`–`T1405`): Hợp nhất Lõi Đa Mặt Trận, Bàn Lễ Tân `/ban-le-tan` & Cầu nối Nick chính chủ (nhánh `014-trien-khai-da-mat-tran`, gốc `e80ab2f`)
 

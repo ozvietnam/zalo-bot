@@ -17,6 +17,7 @@
     "webhook:set": "node scripts/set-webhook.mjs set",
     "webhook:info": "node scripts/set-webhook.mjs info",
     "giam-sat": "node scripts/giam-sat.mjs",
-    "giam-sat:dry": "node scripts/giam-sat.mjs --dry-run"
+    "giam-sat:dry": "node scripts/giam-sat.mjs --dry-run",
+    "qa:cong-that": "node scripts/nghiem-thu-cong-that.mjs"
   }
 }

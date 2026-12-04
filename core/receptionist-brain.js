@@ -44,12 +44,12 @@ export function formatWebchatText(raw, { compactHs = true } = {}) {
   const head = lines.find((l) => l.startsWith('🔎 Phân loại:')) || lines[0];
   const codes = lines.filter((l) => /^\s*\d+\.\s+\d{4}\.\d{2}/.test(l)).slice(0, 2).map((l) => l.trim());
   const qIdx = lines.findIndex((l) => l.includes('❓ Cần bạn cho biết thêm'));
-  const qs = qIdx >= 0 ? lines.slice(qIdx, qIdx + 4).filter((l) => l.trim() && !l.startsWith('👉')) : [];
+  const qs = qIdx >= 0 ? lines.slice(qIdx, qIdx + 5).filter((l) => l.trim() && !l.startsWith('👉') && !l.startsWith('Căn cứ')) : [];
   return [
     head,
     codes.length ? `Mã gợi ý tạm: ${codes.join(' | ')}` : '',
     ...qs,
-    '💡 Nhắn ngắn gọn thông tin trên để em chốt mã, hoặc gõ "chi tiết" để xem đủ bảng thuế & văn bản.',
+    '💡 Nhắn ngắn gọn thông tin trên trong 1 tin để em chốt mã 8 số & thuế (hoặc gõ "chi tiết" để xem căn cứ).',
   ].filter(Boolean).join('\n');
 }
 
