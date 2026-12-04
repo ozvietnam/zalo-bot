@@ -4,21 +4,20 @@
 
 ```text
 core/
-├── quyen-tool-policy.js      (197 dòng) — Phân loại 28 tool (mien_phi/cam/tinh_diem), lọc AI_CHUA_KIEM, chống bịa
+├── quyen-tool-policy.js      (198 dòng) — Phân loại 28 tool (mien_phi/cam/tinh_diem), lọc AI_CHUA_KIEM, chống bịa
 ├── quyen-agent-loop.js       (244 dòng) — Vòng lặp Gemini đa lượt giữ thoughtSignature + cổng xác nhận FR-004
 ├── quyen-persona.js          (105 dòng) — Hồ sơ QUYEN_PERSONA khớp OZCharacterSchema & nhân xưng kênh
 ├── knowledge-hub.js          (182 dòng) — Kho tri thức một chiều SQLite FTS5 + normVi
 ├── ai-live-bridge.js         (166 dòng) — Cổng HTTP POST /api/brain/ai-live-v1 (timingSafeEqual + TTS sanitizer)
 ├── freight-neural-adapter.js (129 dòng) — Adapter cước rút-cắm: MCP -> oz-freight-api HTTP -> bảng cước tĩnh
 ├── neural-context.js         (192 dòng) — Đồng bộ ký ức 3 tầng & giải tham chiếu liên gói
-└── receptionist-brain.js     (191 dòng) — Não điều phối trung tâm (hs_agent / hs_lookup / cskh_rule / chat_le_tan / handoff)
-
-data/knowledge/
-└── oz-tri-thuc-co-so.json    (102 dòng) — 12 thẻ tri thức chuẩn OZ Việt Nam
+├── receptionist-brain.js     (199 dòng) — Não điều phối trung tâm (hs_agent / hs_lookup / cskh_rule / chat_le_tan / handoff)
+└── knowledge/
+    └── oz-tri-thuc-co-so.json (102 dòng) — 12 thẻ tri thức chuẩn OZ Việt Nam
 
 packs/cskh/
-├── index.js                  (205 dòng) — Gói CSKH + móc nối hs_agent & cauDangTra
-└── neural-hook.js            ( 70 dòng) — Điều phối lượt agent, cập nhật phiên HS & chọn mặt hàng nối mạch
+├── index.js                  (210 dòng) — Gói CSKH + móc nối hs_agent, onJobResult & cauDangTra
+└── neural-hook.js            (106 dòng) — Điều phối lượt agent, việc nền onJobResult & chọn mặt hàng nối mạch
 
 services/webchat-demo/
 ├── neural-wiring.js          (175 dòng) — Nối đủ 5 thùy não + ERP dual webhook + /demo-api/neural-status

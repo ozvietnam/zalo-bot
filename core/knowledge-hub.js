@@ -1,12 +1,12 @@
 // core/knowledge-hub.js — Kho Tri Thức Một Chiều dùng SQLite FTS5 + chuẩn hóa tiếng Việt (T1302).
-// Đọc một chiều tri thức sạch từ data/knowledge; chặn tuyệt đối AI_CHUA_KIEM; cung cấp bằng chứng cho moneyCheck.
+// Đọc một chiều tri thức sạch từ core/knowledge; chặn tuyệt đối AI_CHUA_KIEM; cung cấp bằng chứng cho moneyCheck.
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normVi, extractMoney } from './text.js';
 import { BIEU_CUOC, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K } from '../packs/cskh/data.js';
 
-const DEFAULT_PATH = join(import.meta.dirname, '..', 'data', 'knowledge', 'oz-tri-thuc-co-so.json');
+const DEFAULT_PATH = join(import.meta.dirname, 'knowledge', 'oz-tri-thuc-co-so.json');
 const qTok = (t) => `"${String(t).replace(/"/g, '""')}"`;
 
 function basePackageNumbers() {
