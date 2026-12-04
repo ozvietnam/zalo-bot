@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bàn Lễ Tân Đa Kênh — OZ Việt Nam</title>
+  <style>
+    :root { --navy: #0f2942; --navy2: #1b3b5c; --orange: #ea580c; --bg: #f1f5f9; --card: #fff; --border: #cbd5e1; --ink: #0f172a; --muted: #64748b; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; max-width: 100%; overflow-x: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 13.5px; }
+    .is-embed .topbar { display: none; }
+    .is-embed .shell { height: 100vh; }
+    .topbar { height: 52px; background: linear-gradient(120deg, var(--navy), var(--navy2)); color: #fff; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand h1 { margin: 0; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.15); color: #e2e8f0; white-space: nowrap; }
+    .badge.live { background: rgba(34,197,94,.22); color: #bbf7d0; }
+    .badge.warn { background: rgba(234,88,12,.3); color: #ffedd5; }
+    .auth-bar { background: #fff7ed; border-bottom: 1px solid #fed7aa; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .auth-bar[hidden] { display: none; }
+    .auth-bar input { padding: 6px 9px; border: 1px solid var(--border); border-radius: 8px; font-size: 12.5px; min-width: 120px; flex: 1 1 140px; max-width: 240px; }
+    .auth-note { font-size: 12px; color: #9a3412; font-weight: 600; }
+    .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr) 290px; height: calc(100vh - 52px); min-height: 0; width: 100%; }
+    .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); border-right: 1px solid var(--border); }
+    .panel-right { border-right: none; border-left: 1px solid var(--border); background: #f8fafc; }
+    .panel-hd { padding: 10px 12px; border-bottom: 1px solid var(--border); background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
+    .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    input, select, textarea { font-family: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; background: #fff; color: var(--ink); min-width: 0; }
+    .search-row { display: flex; gap: 6px; }
+    .search-row input { flex: 1; }
+    .btn { border: 1px solid transparent; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; background: var(--navy); color: #fff; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-alt { background: #fff; color: var(--navy); border-color: var(--border); }
+    .btn-orange { background: var(--orange); color: #fff; }
+    .btn-danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .meta-line { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; }
+    .conv-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .conv-item { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; cursor: pointer; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+    .conv-item.active { border-color: var(--orange); background: #fff7ed; }
+    .conv-top, .conv-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
+    .conv-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conv-prev { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pill { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #e2e8f0; color: #334155; flex-shrink: 0; }
+    .pill.bot { background: #dcfce7; color: #166534; }
+    .pill.human { background: #ffedd5; color: #9a3412; }
+    .pill.blocked { background: #fee2e2; color: #991b1b; }
+    .pill.ch { background: #e0f2fe; color: #075985; }
+    .pill.tk { background: #fef3c7; color: #92400e; }
+    .room-hd { padding: 10px 14px; border-bottom: 1px solid var(--border); background: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .room-title { font-weight: 700; font-size: 14.5px; color: var(--navy); }
+    .room-sub { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .msgs { flex: 1; overflow-y: auto; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; min-width: 0; }
+    .msg-row.khach { align-self: flex-start; align-items: flex-start; }
+    .msg-row.bot, .msg-row.nhan-vien { align-self: flex-end; align-items: flex-end; }
+    .msg-who { font-size: 11px; color: var(--muted); margin: 0 4px 3px; }
+    .msg-bbl { padding: 9px 12px; border-radius: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--border); background: #fff; }
+    .msg-row.bot .msg-bbl { background: #eff6ff; border-color: #bfdbfe; }
+    .msg-row.nhan-vien .msg-bbl { background: #fff7ed; border-color: #fdba74; color: #7c2d12; }
+    .composer { padding: 10px 12px; border-top: 1px solid var(--border); background: #fff; display: flex; flex-direction: column; gap: 6px; }
+    .comp-row { display: flex; gap: 8px; align-items: flex-end; }
+    .comp-row textarea { flex: 1; resize: none; min-height: 40px; max-height: 110px; }
+    .status-msg { font-size: 11.5px; color: var(--muted); min-height: 15px; }
+    .profile-body { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .card h3 { margin: 0; font-size: 12px; color: var(--navy); text-transform: uppercase; letter-spacing: .02em; }
+    .kv { font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+    .kv span:first-child { color: var(--muted); flex-shrink: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: #f1f5f9; border: 1px solid var(--border); }
+    .empty { color: var(--muted); text-align: center; padding: 24px 12px; font-size: 13px; }
+    @media (max-width: 1060px) { .shell { grid-template-columns: 260px minmax(0, 1fr) 250px; } }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; height: auto; }
+      .panel { border-right: none; border-left: none; border-bottom: 1px solid var(--border); }
+      .conv-list { max-height: 250px; }
+      .msgs { min-height: 280px; max-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Bàn Lễ Tân Đa Kênh — OZ Việt Nam</h1>
+      <span class="badge" id="connBadge">Đang khởi tạo</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge" id="staffBadge">Chưa đăng nhập</span>
+      <button class="btn btn-sm btn-alt" id="toggleAuthBtn" type="button">Tài khoản</button>
+    </div>
+  </header>
+
+  <form class="auth-bar" id="authBar" hidden>
+    <input id="staffIdInp" placeholder="Mã NV (vd: nv-01)" autocomplete="username">
+    <input id="staffNameInp" placeholder="Tên hiển thị (vd: Anh Thắng)">
+    <input id="tokenInp" type="password" placeholder="Bearer Token nhân viên" autocomplete="current-password">
+    <button class="btn btn-sm btn-orange" type="submit">Lưu &amp; Kết nối</button>
+    <button class="btn btn-sm btn-alt" id="logoutBtn" type="button">Xoá phiên</button>
+    <span class="auth-note" id="authNote"></span>
+  </form>
+
+  <main class="shell">
+    <aside class="panel">
+      <div class="panel-hd">
+        <div class="search-row">
+          <input id="qInp" type="search" placeholder="Tìm tên, SĐT, mã phòng...">
+          <button class="btn btn-alt" id="refreshBtn" type="button" title="Làm mới">↻</button>
+        </div>
+        <div class="filter-row">
+          <select id="channelSel" aria-label="Lọc kênh">
+            <option value="all">Tất cả kênh (6)</option>
+            <option value="web-chat">WebChat</option>
+            <option value="zalo-bot">Zalo Bot</option>
+            <option value="zalo-oa">Zalo OA</option>
+            <option value="messenger">Messenger</option>
+            <option value="zalo_personal">Zalo Cá nhân</option>
+            <option value="fb_personal">FB Cá nhân</option>
+          </select>
+          <select id="stateSel" aria-label="Lọc trạng thái">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="bot">Bot trực</option>
+            <option value="human">Nhân viên</option>
+            <option value="blocked">Đã chặn</option>
+            <option value="ticket">Phiếu mở</option>
+          </select>
+        </div>
+        <div class="meta-line"><span id="convCount">0 hội thoại</span><span id="modeTag">API trực tiếp</span></div>
+      </div>
+      <div class="conv-list" id="convList"><div class="empty">Chưa tải dữ liệu.</div></div>
+    </aside>
+
+    <section class="panel">
+      <div class="room-hd">
+        <div style="min-width:0">
+          <div class="room-title" id="roomTitle">Chọn một hội thoại</div>
+          <div class="room-sub" id="roomSub">Chưa chọn phòng</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm btn-alt" id="btnClaim" type="button" disabled>✋ Nhận phòng</button>
+          <button class="btn btn-sm btn-alt" id="btnRelease" type="button" disabled>🤖 Trả lại Bot</button>
+          <button class="btn btn-sm btn-danger" id="btnBlock" type="button" disabled>🚫 Chặn</button>
+        </div>
+      </div>
+      <div class="msgs" id="msgList"><div class="empty">Chọn hội thoại ở cột trái để xem lịch sử tin nhắn.</div></div>
+      <form class="composer" id="replyForm">
+        <div class="comp-row">
+          <textarea id="replyInp" rows="2" placeholder="Nhập câu trả lời gửi qua Bàn Lễ Tân..."></textarea>
+          <button class="btn btn-orange" id="sendBtn" type="submit" disabled>Gửi</button>
+        </div>
+        <div class="status-msg" id="actionStatus">Sẵn sàng.</div>
+      </form>
+    </section>
+
+    <aside class="panel panel-right">
+      <div class="panel-hd"><strong style="color:var(--navy)">Hồ sơ khách hàng</strong></div>
+      <div class="profile-body" id="profileBody"><div class="empty">Chưa có hồ sơ được chọn.</div></div>
+    </aside>
+  </main>
+
+  <script src="/reception/app.js" defer></script>
+</body>
+</html>
