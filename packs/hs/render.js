@@ -120,12 +120,15 @@ const DA_HOAN_DIEM = /ho[aà]n\s*[đd]i[eể]m|[đd]i[eể]m\s*[đd][aã]\s*(?:[
 const CAU_TAI_KHOAN = 'Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình.';
 /** Mã lỗi Cổng OZ: tài khoản chưa đồng ý điều khoản thử nghiệm (OZV-2567). */
 const CHUA_DONG_Y = /CHUA_DONG_Y/i;
+const CHUA_DONG_Y_TB = /điều khoản thử nghiệm[^\n]{0,200}(?:Cổng OZ|đầu mối OZ)|phiên bản m\d+-\d{4}-\d+/i;
 /** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — thông báo gốc chứa nội dung nội bộ. */
-const laChuaDongY = (r) => CHUA_DONG_Y.test(String(r?.loi || ''));
+export const laChuaDongY = (r) =>
+  [r?.loi, r?.error, r?.code, r?.data?.loi, r?.data?.error, r?.data?.code].some((v) => CHUA_DONG_Y.test(String(v || '')))
+  || [r?.thongBao, r?.data?.thongBao, r?.text].some((v) => CHUA_DONG_Y_TB.test(String(v || '')));
 /** Câu nghiệp vụ Cổng trả (gọi công cụ thành công, kể cả ok:false) được hiện cho khách nếu sạch; ngược lại null. */
 export function businessText(s) {
   const t = String(s ?? '').split(' | EN:')[0].trim();
-  if (!t || findLeak(t) || SYS_TEXT.test(t)) return null;
+  if (!t || findLeak(t) || SYS_TEXT.test(t) || CHUA_DONG_Y_TB.test(t)) return null;
   return t;
 }
 
@@ -136,8 +139,9 @@ export function businessText(s) {
  *    đầu mối OZ) → KHÔNG hiện cho khách, chỉ trả câu dịch vụ của nhóm lỗi tài khoản (Hiến pháp IX).
  *  - `thongBaoKhach`: câu gói tự soạn, hiện nguyên văn. Hiến pháp IX. */
 export function renderError(r) {
-  const msg = String(r?.thongBao || r?.text || '');
-  const loi = String(r?.loi || '');
+  const msg = String(r?.thongBao || r?.data?.thongBao || r?.text || '');
+  const loi = [r?.loi, r?.error, r?.code, r?.data?.loi, r?.data?.error, r?.data?.code]
+    .filter((v) => v != null && typeof v !== 'object').join(' ');
   const chuaDongY = laChuaDongY(r);
   const shown = r?.thongBaoKhach ? String(r.thongBaoKhach)
     : (chuaDongY ? CAU_TAI_KHOAN : (!r?.transport && businessText(msg)) || LOI_CONG);

@@ -4,6 +4,7 @@ import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import {
   classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks,
   collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl,
+  hasInternalTerms, SAFE_ACCOUNT_MSG,
 } from './quyen-tool-policy.js';
 
 export const CONFIRM_PAID_RE = /^(?:(?:đồng\s*ý|dong\s*y|ok(?:e|ie|ay)?|có|co|vâng|vang|dạ|da|ừ|u|duyệt|duyet|chốt|chot|chạy(?:\s*đi)?|chay(?:\s*di)?|tra(?:\s*đi|\s*giúp)?|tra(?:\s*di|\s*giup)?|làm\s*đi|lam\s*di)(?:[\s,]+(?:đồng\s*ý|dong\s*y|ok|có|đi|di|em|ạ|a|nhé|nhe|nha|luôn|luon|giúp|giup|anh|chị|chi|nhanh))*)[!.,?]*$/i;
@@ -105,9 +106,10 @@ export function createQuyenAgentLoop({
   async function invokeMcp(mcp, name, args) {
     try {
       const cleaned = stripUnverifiedAiBlocks(await mcp.callTool(name, args));
+      if (hasInternalTerms(JSON.stringify(cleaned))) return { ok: false, cleaned: { ok: false, loi: 'TAI_KHOAN', thongBao: SAFE_ACCOUNT_MSG } };
       return { ok: !(cleaned?.ok === false || cleaned?.isError), cleaned };
     } catch (e) {
-      return { ok: false, cleaned: { ok: false, error: redact(e?.message || 'tool-error') } };
+      return { ok: false, cleaned: { ok: false, error: hasInternalTerms(e?.message) ? SAFE_ACCOUNT_MSG : redact(e?.message || 'tool-error') } };
     }
   }
 

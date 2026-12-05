@@ -16,7 +16,7 @@ export const DEFAULT_COMPANY_PHONES = Object.freeze(new Set(['0972433318']));
 
 /** Chuẩn hoá SĐT về chỉ chữ số; chuẩn hoá đầu 0084 (13 số), 840 (12 số), 84 (11 số) -> 0 + 9 số. */
 export function normPhoneDigits(raw) {
-  const d = digitsOf(String(raw ?? '').trim().replace(/(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)/gi, '$1 ').replace(/\s*(?:\(\s*\d{1,3}\s*\)|(?:ext|máy nhánh|nhánh|#)\s*\d{1,4})\s*$/gi, ''));
+  const d = digitsOf(String(raw ?? '').normalize('NFKC').trim().replace(/(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)/gi, '$1 ').replace(/(?:\(\s*\d{1,3}\s*\)|(?:(?<!\p{L})(?:ext|m[aá]y\s+(?:nh[aá]nh|l[eẻ])|nh[aá]nh|l[eẻ]|line)[:.\-]?|#)\s*\d{1,4})\s*$/giu, ''));
   if (d.length === 13 && d.startsWith('0084')) return '0' + d.slice(4);
   if (d.length === 12 && d.startsWith('840')) return '0' + d.slice(3);
   if (d.length === 11 && d.startsWith('84')) return '0' + d.slice(2);
