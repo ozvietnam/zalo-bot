@@ -202,4 +202,36 @@ describe('Spec 028 — Vá toàn diện Vòng 8 → Vòng 9 (R8-01, R8-04, R8-05
       assert.ok(lines < cap, `${rel} dài ${lines} dòng (phải < ${cap})`);
     }
   });
+
+  it('Spec 029: cleanLatex gỡ **...** Markdown (XNK-08) giữ nguyên *** & 2**3, và XNK-14 nhắc 46/2026/NĐ-CP đúng 1 lần kèm chưa bắt buộc/tạm ngưng', () => {
+    const xnk08 = verifyGroundedReply('1. Kết luận: Anh/chị **không** được áp dụng mức **8%** mà phải kê khai **10%**.', { evidence: ['8%', '10%'] });
+    assert.equal(xnk08.ok, true);
+    assert.equal(xnk08.text, '1. Kết luận: Anh/chị không được áp dụng mức 8% mà phải kê khai 10%.');
+    assert.equal(xnk08.text.includes('**'), false);
+
+    const safeMask = verifyGroundedReply('Header Bearer *** và mã *** lũy thừa 2**3 + 4**5.', { evidence: ['2', '3', '4', '5'] });
+    assert.equal(safeMask.ok, true);
+    assert.equal(safeMask.text, 'Header Bearer *** và mã *** lũy thừa 2**3 + 4**5.');
+    const safePhoneMask = verifyGroundedReply('Header Bearer *** và SĐT 0912***678 lũy thừa 2**3.', { evidence: ['2', '3'] });
+    assert.equal(safePhoneMask.ok, true);
+    assert.equal(safePhoneMask.text, 'Header Bearer *** và SĐT 0912***678 lũy thừa 2**3.');
+    for (const badHs of ['Gợi ý mã *8543.70*.', 'Gợi ý mã 8543*.', 'Gợi ý mã ***8543.70***.']) {
+      const blocked = verifyGroundedReply(badHs, { evidence: [] });
+      assert.equal(blocked.ok, false, `Phải chặn mã bịa bọc sao: ${badHs}`);
+      assert.match(blocked.reason || '', /^hs:/);
+    }
+
+    const kb = JSON.parse(readFileSync(KB_PATH, 'utf8'));
+    const card14 = kb.theTriThuc.find((c) => c.id === 'attp-nd-46-2026-tam-ngung');
+    assert.ok(card14);
+    assert.match(card14.noiDung, /chưa bắt buộc áp dụng Nghị định 46\/2026\/NĐ-CP/i);
+    assert.match(card14.noiDung, /tạm ngưng/i);
+    assert.match(card14.noiDung, /09\/2026\/NQ-CP.*15\/2026\/NQ-CP.*15\/2018\/NĐ-CP/);
+    assert.equal((card14.noiDung.match(/46\/2026\/NĐ-CP/g) || []).length, 1);
+
+    const loopSrc = readFileSync(join(ROOT, 'core', 'quyen-agent-loop.js'), 'utf8');
+    const baseSection = loopSrc.slice(loopSrc.indexOf('const BASE_SYSTEM ='), loopSrc.indexOf('const repairHint ='));
+    assert.equal(baseSection.includes('->'), false);
+    assert.match(baseSection, /chưa bắt buộc áp dụng/);
+  });
 });

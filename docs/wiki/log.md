@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: 79279bf
 > Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-12-05 · commit: 15a99b3
 > Cập nhật: 2026-12-05 · commit: 65beb7f
@@ -30,7 +31,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
-## 2026-12-05 — Spec 028 (`T2801`–`T2804`): Vá toàn diện Vòng 8 → Vòng 9 `XNK-08/15/17/24` & `ZALO-R8-01..06` (nhánh `028-va-toan-dien-vong-9`, gốc `d49db49`)
+## 2026-12-05 — Spec 029 (`T2901`): Khóa sạch `13/13` holdout XNK (`XNK-08` & `XNK-14`) Vòng 9 (nhánh `029-khoa-sach-13-13-xnk-vong-9`, gốc `79279bf`)
+
+- **Vì sao:** Sau khi triển khai `PR #334` (`79279bf`) lên `letan-web.uythacnhapkhau.com`, nghiệm thu đạt `5/5` Cổng thật và `29/31` kiểm sống (`11/13` holdout XNK). Hai ca còn lại (`XNK-08` và `XNK-14`) đều trả lời đúng nội dung pháp lý nhưng vướng định dạng: Gemini bọc `**không** được` khiến `REFUSAL_RE` trượt và lộ dấu `**` thô; `XNK-14` nhắc lại `46/2026/NĐ-CP` ở câu 2 dạng `"không áp dụng Nghị định 46/2026/NĐ-CP"` thiếu từ `phải`/`cần`/`bắt buộc`.
+- **Kết quả:** Gỡ cặp `**...**` Markdown trong `cleanLatex` (`core/quyen-tool-policy.js:86`, giữ nguyên mặt nạ `***` và `2**3`), chuẩn hóa thẻ `attp-nd-46-2026-tam-ngung` (`core/knowledge/oz-tri-thuc-co-so.json:49`), cấm `**...**` và khóa quy tắc nêu văn bản hết hiệu lực/tạm ngưng đúng `1` lần trong `core/quyen-agent-loop.js:44-45` và `core/receptionist-brain.js:125`; đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.
+- **Kiểm thử:** Bổ sung kiểm thử Spec 029 trong `test/core/grounding-xnk-028.test.mjs:206`.
+
+## 2026-12-05 — Spec 028 (`T2801`–`T2805`): Vá toàn diện Vòng 8 → Vòng 9 `XNK-08/15/17/24` & `ZALO-R8-01..06` (`PR #334`, `main @ 79279bf`)
 
 - **Vì sao:** báo cáo Tái Kiểm Định Vòng 8 (`oz/oz-kiem-dinh`, gốc `d49db49`) xác nhận đóng `XNK-05 SpO2`, `XNK-04`, `11/11` `ZALO-R7-02` và `sec2`, nhưng phát hiện hồi quy sống `XNK-08` (thép `7214` VAT 8% trả "là đúng"), `3` holdout mở rộng (`XNK-15` thiếu `28/2026`+tiền chất/giấy phép, `XNK-17` thiếu `54/2014/QH13`, `XNK-24` thiếu `37/2026`+`36/2026`), cắt cụt `3` thẻ tri thức tại `680` ký tự, tắt `forbidTraThue` khi gộp `RF+SpO2` & thiếu `tim_ma_hs`/`hsCode`; `findLeak(redact('Bearer ***')) === 'secret'`, sót `x-api-key`/`?passport=`/`passportNo`/`Passport: No.`/`STK TPBank ABC12345678`/JSON `\nstk:`, `sec2` kẹp từ XNK, `cleanFbStr` lọt `Click)`/bare domain/`\\n`, `normPhoneDigits('...nhánh 2, gặp Lan')` & `extractPhone` `0084`/`+84 24`; `router` chặn oan đồng phục không logo & lọt `giá tệ chợ đen`/`Băng keo 3M giá sỉ`; `verifyGroundedReply` lọt `8507,60,90`/`AED`/ngày `15/07`/`Ah`/`VDC` & `extractMoney` (`túi vải bố 600d`/`giá in 500d`/`TWD/MYR/AED/CHF`); `laChuaDongY` thiếu `summary`/`lyDo`/`ketLuan` & giới hạn độ sâu `4`; và `sec1` ("Hà Nội") kéo nhầm thẻ giờ làm việc.
 - **Kết quả:** cập nhật `core/knowledge/oz-tri-thuc-co-so.json` (`23` thẻ, `71` dòng `< 180`), `core/quyen-tool-policy.js` (`228` dòng `< 250`), `core/text.js` (`91` dòng), `core/receptionist-brain.js` (`255` dòng `< 260`), `core/redact.js` (`182` dòng `< 200`), `core/sanitizer.js` (`252` dòng `< 270`), `core/sdt.js` (`232` dòng `< 245`), `core/customers.js` (`255` dòng `< 275`), `packs/cskh/router.js` (`216` dòng `< 230`), `core/quyen-agent-loop.js` (`269` dòng `< 280`), `packs/hs/render.js` (`514` dòng), đồng bộ `docs/wiki/an-toan.md`, `docs/ROADMAP.md`, `docs/wiki/tien-do.md`.

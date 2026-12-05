@@ -83,7 +83,7 @@ export function collectEvidenceFromTraces(traces = [], extra = []) {
   return raw.map((x) => stripUnverifiedAiBlocks(x)).filter((x) => x != null);
 }
 
-const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner.replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×').replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '');
+const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner.replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×').replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '').replace(/(?<=^|[\s([{"'“‘:;,—–-])\*\*(?!\s)([^*\n]*?[^\s*])\*\*(?=[\s)\]}"'”’.,;:!?—–-]|$)/g, '$1');
 
 function buildEvidenceIndex(bundle) {
   const cleanBundle = stripUnverifiedAiBlocks(bundle), evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? '');
@@ -112,7 +112,7 @@ function extractHsCandidates(text) {
     const digits = raw.replace(/\D/g, '');
     if (digits.length < 4 || digits.length > 10) continue;
     const before = text.slice(Math.max(0, m.index - 10), m.index), after = text.slice(endIdx, endIdx + 12);
-    if (/^20[1-3]\d(?=[-–—]|\s*:\s|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}[-–—./:](?:0[1-9]|1[0-2])[-–—./:](?:0[1-9]|[12]\d|3[01])$/.test(raw) || /\b(?:iso|iec|tcvn|qcvn|astm|jis|en)\s*[-:]?\s*$/i.test(before) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
+    if (/^\*{3}\d/.test(after) || /\d\*{3}$/.test(before) || /^20[1-3]\d(?=[-–—]|\s*:\s|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}[-–—./:](?:0[1-9]|1[0-2])[-–—./:](?:0[1-9]|[12]\d|3[01])$/.test(raw) || /\b(?:iso|iec|tcvn|qcvn|astm|jis|en)\s*[-:]?\s*$/i.test(before) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
     if (digits.length === 4 && (/^[-–—]/.test(after) || /\bnăm\s*$/i.test(before) || digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
     if (digits.length <= 6 && /^\d+(?:[.,]\d{1,2})?$/.test(raw) && (!/^\d{4}\.\d{2}$/.test(raw) || /^\s*(?:đ|đồng|vnđ|vnd|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|aed|twd|myr|chf|aud|cad|sgd|hkd|thb)(?![\p{L}\p{N}])/iu.test(after)) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|aed|twd|myr|chf|aud|cad|sgd|hkd|thb|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
     out.push({ raw, digits });
