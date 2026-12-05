@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: 7d14071
 > Cập nhật: 2026-12-05 · commit: cba82d7
 > Cập nhật: 2026-12-05 · commit: a7f96fd
 > Cập nhật: 2026-12-05 · commit: 79279bf
@@ -33,7 +34,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
-## 2026-12-05 — Spec 031 (`T3101`): Chống bão Gemini `http-429` cho dự phòng KB (`0-LLM`) (nhánh `031-chong-429-fallback-31-31`, gốc `cba82d7`)
+## 2026-12-05 — Spec 032 (`T3201`): Khóa định tuyến bổ sung dữ kiện HS (`choBoSung`) & failover 3 mô hình (nhánh `032-khoa-followup-hs-429`, gốc `7d14071`)
+
+- **Vì sao:** Khi chạy `scripts/nghiem-thu-cong-that.mjs` trên `7d14071`, Gemini API trả `http-429`/`503` khiến Ca 2 (`"động cơ bước dùng cho máy in 3D"`, khi `hsSession.hasOpenQuestion === true`) bị `isHsFollowUp` bỏ sót (`SPEC_ANSWER_RE` thiếu `dong co`/`buoc`/`dung cho`...) và `createReceptionistBrain` thiếu `'gemini-3.5-flash'`, rơi xuống `offlineFallback`.
+- **Kết quả:** Mở rộng `SPEC_ANSWER_RE` & thêm `'gemini-3.5-flash'` tại `core/receptionist-brain.js:39,129` (`255` dòng `< 260`), đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.
+- **Kiểm thử:** Bổ sung TDD Spec 032 trong `test/core/grounding-xnk-028.test.mjs:276`.
+
+## 2026-12-05 — Spec 031 (`T3101`–`T3102`): Chống bão Gemini `http-429` cho dự phòng KB (`0-LLM`) (`PR #337`, `main @ 7d14071`)
 
 - **Vì sao:** Đo sống `PR #336` (`cba82d7`) đạt `5/5` Cổng thật và **`13/13 PASS_TIER1`** XNK holdout, nhưng khi dồn `26` lượt gọi LLM liên tiếp gây `http-429` ở cuối dãy, tầng dự phòng `0-LLM` gặp `3` điểm hở: `gia_te` rơi `EMPTY_FALLBACK` do thiếu chữ `"ngoại tệ"` trong `thanh-toan-chinh-ngach-khong-doi-rmb`, `dong_phuc_khong_logo` kéo nhầm `[shtt-oem-2026]` do chưa lọc `"không logo"` ở `isOffTopicNote`, và `ktcn-nd-37-2026`/`pin-lithium-van-chuyen-chung` thiếu `"không được"`.
 - **Kết quả:** Cập nhật `core/knowledge/oz-tri-thuc-co-so.json:31,46,67` (`71` dòng `< 180`), bổ sung nhánh lọc `shtt-oem-2026` khi `"không logo"` ở `core/quyen-tool-policy.js:134-135` (`229` dòng `< 250`), đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.
