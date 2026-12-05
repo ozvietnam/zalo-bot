@@ -183,3 +183,34 @@ test('ZALO-R3-03: STK_TRUOC hỗ trợ ngoặc và giới từ tại/của trư�
   assert.equal(cheSoTaiKhoan('phí 50000000 đ tại VCB'), 'phí 50000000 đ tại VCB');
 });
 
+test('ZALO-R4-03: cheSoTaiKhoan & chuaThongTinNhayCam bắt chuyển qua NH, chuyển khoản, ck; giữ ngày tháng/mã HS/số lượng', () => {
+  const stkA = ghep('1234', '5678', '9012', '34');
+  const stkB = ghep('1903', '5566', '7788', '99');
+
+  for (const [raw, expected] of [
+    [`chuyển qua NH ${stkA} nhé`, 'chuyển qua NH *** nhé'],
+    [`chuyển khoản ${stkB}`, 'chuyển khoản ***'],
+    [`chuyển tiền ${stkB}`, 'chuyển tiền ***'],
+    [`ck ${stkB}`, 'ck ***'],
+    [`${stkB} chuyển khoản`, '*** chuyển khoản'],
+  ]) {
+    assert.equal(chuaThongTinNhayCam(raw), true, `phải phát hiện nhạy cảm: ${raw}`);
+    assert.equal(cheSoTaiKhoan(raw), expected, `che sai: ${raw}`);
+    assert.equal(chuaThongTinNhayCam(cheSoTaiKhoan(raw)), false);
+  }
+
+  for (const safe of [
+    'chuyển khoản ngày 31-12-2026',
+    'chuyển qua NH ngày 2026-12-05',
+    'vận chuyển lô hàng 84137090',
+    'chuyển khoản mã HS 84137090',
+    'chuyển khoản 5000000 đ',
+    'chuyển khoản 15.000.000',
+    'chuyển khoản 1000000 cái',
+    'hàng CK 85371099',
+  ]) {
+    assert.equal(cheSoTaiKhoan(safe), safe, `không được che nhầm: ${safe}`);
+    assert.equal(chuaThongTinNhayCam(safe), false, `không được báo nhạy cảm: ${safe}`);
+  }
+});
+

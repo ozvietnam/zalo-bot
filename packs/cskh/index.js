@@ -1,9 +1,9 @@
 // packs/cskh/index.js — Gói CSKH bốn nấc & Bộ Điều Phối Thần Kinh Quyên (T1204 + Spec 013).
 // Mặc định OFF (`OFF == main`) trừ khi bật `enabled: true`, `ENABLE_CSKH_PACK=1/true/yes` hoặc `ctx.cskhEnabled`.
 import { normVi } from '../../core/text.js';
-import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
+import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES, DEFAULT_HOTLINE } from '../../core/sdt.js';
 import { redact } from '../../core/redact.js';
-import { HOTLINE, BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms } from './data.js';
+import { BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms } from './data.js';
 import { routeCskh } from './router.js';
 import { buildDraftLeadPayload, submitDraftLead, buildVietQrCard } from './order-handoff.js';
 import { resolveContextItem, runFreightQuote, runHsAgentTurn, runHsJobResult } from './neural-hook.js';
@@ -30,6 +30,7 @@ async function handleTier1(turn, ctx, route, { freightMcpTool, erpLeadClient, fr
     const payload = buildDraftLeadPayload(turn, ctx, {
       productName: safeItem || 'Lô hàng lớn / đặc biệt', route: p.route,
       weightKg: p.weightKg, volumeCbm: p.volumeCbm, staffSummary: `Nấc 1 lô lớn/đặc biệt: ${maskSafe(turn.text, allowPhones)}`,
+      companyPhones: allowPhones,
     });
     if (payload.phone || (p.weightKg ?? 0) >= BIEU_CUOC.nguongLoLonKg || (p.volumeCbm ?? 0) >= BIEU_CUOC.nguongLoLonCbm || p.isFcl) {
       await submitDraftLead(payload, { erpLeadClient, log: ctx.log });
@@ -98,7 +99,7 @@ async function handleTier3(turn, ctx, route, { erpLeadClient, allowPhones = DEFA
   if (route.intent === 'chot-uy-thac') {
     labels.push('tiem-nang-cao');
     const productName = maskSafe(ctx.session.get().rfqProduct || route.params.productName || 'Lô hàng ủy thác', allowPhones).trim() || 'Lô hàng ủy thác';
-    const payload = buildDraftLeadPayload(turn, ctx, { productName, staffSummary: `Chốt ủy thác Nấc 3: ${productName}` });
+    const payload = buildDraftLeadPayload(turn, ctx, { productName, staffSummary: `Chốt ủy thác Nấc 3: ${productName}`, companyPhones: allowPhones });
     await submitDraftLead(payload, { erpLeadClient, log: ctx.log });
     return out(`Dạ em đã tiếp nhận chốt dịch vụ ủy thác (${productName}) và tạo Đơn nháp chuyển bộ phận kinh doanh OZ gửi hợp đồng mẫu và gọi chốt cùng anh/chị ạ.`, labels, {
       evidence: ev, handoff: { reason: 'cskh-nac-3-don-nhap-uy-thac' }, interests: [{ mon: productName }],
@@ -120,25 +121,25 @@ async function handleTier3(turn, ctx, route, { erpLeadClient, allowPhones = DEFA
   return out(['Dạ quy trình dịch vụ tìm nguồn & ủy thác trọn gói 5 bước của OZ:', ...DICH_VU_UY_THAC.namBuoc, `Biểu phí dịch vụ từ ${DICH_VU_UY_THAC.tyLe} (tối thiểu ${formatVnd(DICH_VU_UY_THAC.phiToiThieu)}/hợp đồng).`].join('\n'), labels, { evidence: ev });
 }
 
-function handleTier4(turn, route, vietQrConfig) {
+function handleTier4(turn, route, vietQrConfig, hotline = DEFAULT_HOTLINE) {
   const t = normVi(turn.text || '');
   const labels = ['cskh-nac-4'];
   if (route.intent === 'nap-diem') {
     if (route.wantsHandoff) {
       return out(`Dạ yêu cầu xuất hóa đơn VAT / tư vấn gói nạp điểm ${formatVnd(NAP_DIEM_500K.soTien)} đã được chuyển chuyên viên hỗ trợ trực tiếp ạ.`, labels, { evidence: [NAP_DIEM_500K], handoff: { reason: 'cskh-nac-4-dang-ky-khoa-hoc' } });
     }
-    const card = buildVietQrCard(NAP_DIEM_500K, { convId: turn.convId, turnId: turn.turnId, vietQrConfig });
+    const card = buildVietQrCard(NAP_DIEM_500K, { convId: turn.convId, turnId: turn.turnId, vietQrConfig, hotline });
     return out(card.text, labels, { evidence: card.evidence });
   }
   if (route.wantsHandoff) {
-    const card = route.wantsRegister ? buildVietQrCard(KHOA_HOC_1_1, { convId: turn.convId, turnId: turn.turnId, vietQrConfig }) : null;
+    const card = route.wantsRegister ? buildVietQrCard(KHOA_HOC_1_1, { convId: turn.convId, turnId: turn.turnId, vietQrConfig, hotline }) : null;
     const text = card
       ? `${card.text}\nĐồng thời em chuyển tư vấn viên đào tạo xếp lịch học và hỗ trợ hóa đơn VAT cho anh/chị ạ.`
       : `Dạ em đã tiếp nhận yêu cầu xếp lịch / xuất hóa đơn VAT cho khóa đào tạo 1-1 (${formatVnd(KHOA_HOC_1_1.hocPhi)}). Chuyên viên đào tạo OZ sẽ hỗ trợ anh/chị ngay qua hotline ạ.`;
     return out(text, labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi], handoff: { reason: 'cskh-nac-4-dang-ky-khoa-hoc' } });
   }
   if (route.wantsRegister) {
-    const card = buildVietQrCard(KHOA_HOC_1_1, { convId: turn.convId, turnId: turn.turnId, vietQrConfig });
+    const card = buildVietQrCard(KHOA_HOC_1_1, { convId: turn.convId, turnId: turn.turnId, vietQrConfig, hotline });
     return out(card.text, labels, { evidence: card.evidence });
   }
   if (/\bhoc phi\b/.test(t)) return out(`Dạ học phí khóa đào tạo nhập khẩu thực chiến 1 kèm 1 là ${formatVnd(KHOA_HOC_1_1.hocPhi)} (${KHOA_HOC_1_1.soBuoi} buổi kèm 1-1). ${KHOA_HOC_1_1.camKet}`, labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi] });
@@ -146,9 +147,11 @@ function handleTier4(turn, route, vietQrConfig) {
   return out([`Dạ ${KHOA_HOC_1_1.ten} (${KHOA_HOC_1_1.hinhThuc}) gồm 5 học phần:`, ...KHOA_HOC_1_1.hocPhan, `Học phí niêm yết: ${formatVnd(KHOA_HOC_1_1.hocPhi)}. ${KHOA_HOC_1_1.camKet}`].join('\n'), labels, { evidence: [KHOA_HOC_1_1, KHOA_HOC_1_1.hocPhi] });
 }
 
-export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {}, brainDecisions = null, agentLoop = null, freightAdapter = null, neuralContext = null, companyPhones = DEFAULT_COMPANY_PHONES } = {}) {
-  const allowPhones = companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES;
-  const phonesOf = (ctx) => (ctx?.companyPhones?.size ? ctx.companyPhones : allowPhones);
+export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_chuyen', erpLeadClient = null, vietQrConfig = {}, brainDecisions = null, agentLoop = null, freightAdapter = null, neuralContext = null, companyPhones = null, hotline = DEFAULT_HOTLINE } = {}) {
+  const defaultHotline = String(hotline || vietQrConfig?.hotline || '').trim() || DEFAULT_HOTLINE;
+  const allowPhones = companyPhones?.size ? companyPhones : (defaultHotline !== DEFAULT_HOTLINE ? buildCompanyPhoneSet([defaultHotline]) : DEFAULT_COMPANY_PHONES);
+  const hotlineOf = (ctx, bd) => String(bd?.hotline || ctx?.hotline || '').trim() || defaultHotline;
+  const phonesOf = (ctx, bd) => (bd?.companyPhones?.size ? bd.companyPhones : ctx?.companyPhones?.size ? ctx.companyPhones : (ctx?.hotline || bd?.hotline) ? buildCompanyPhoneSet([hotlineOf(ctx, bd), ...allowPhones]) : allowPhones);
   const isEnabled = (ctx) => ctx?.cskhEnabled !== false && (Boolean(enabled) || /^(1|true|yes)$/i.test(process.env.ENABLE_CSKH_PACK || '') || Boolean(ctx?.cskhEnabled));
   return {
     id: 'cskh', ten: 'CSKH bốn nấc', version: '1.1.0', audience: 'public', moneyCheck: true, requiresTools: [], priority: 20,
@@ -162,7 +165,8 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
     async handle(turn, ctx) {
       const bd = brainDecisions?.get?.(turn?.turnId) ?? null;
       if (bd) brainDecisions.delete(turn.turnId);
-      const turnPhones = bd?.companyPhones?.size ? bd.companyPhones : phonesOf(ctx);
+      const turnPhones = phonesOf(ctx, bd);
+      const turnHotline = hotlineOf(ctx, bd);
       const sessBefore = ctx.session?.get?.() || {};
       const snap = neuralContext?.capture?.(turn?.convId, { session: sessBefore }) ?? null;
       if (bd?.intent === 'hs_agent' && typeof agentLoop?.run === 'function') return runHsAgentTurn(turn, ctx, { ...bd, companyPhones: turnPhones }, agentLoop, snap);
@@ -170,7 +174,7 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
         ctx.session?.set?.({ pendingPaidCall: null, choKhachTraLoi: false });
       }
       if (bd?.intent === 'handoff_staff') {
-        return out(maskSafe(bd.reply || `Dạ em kết nối chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${HOTLINE}).`, turnPhones), ['le-tan-oz'], {
+        return out(maskSafe(bd.reply || `Dạ em kết nối chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${turnHotline}).`, turnPhones), ['le-tan-oz'], {
           evidence: bd.evidence || [], handoff: { reason: 'le-tan-chuyen-nhan-vien' },
         });
       }
@@ -196,7 +200,7 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
       const t1Opts = { freightMcpTool, erpLeadClient, freightAdapter, activeItem: snap?.activeItem || null, allowPhones: turnPhones };
       if (route.intent === 'multi-1-4') {
         const r1 = await handleTier1(turn, ctx, { ...route, intent: 'bao-cuoc' }, t1Opts);
-        const r4 = handleTier4(turn, { tier: 4, intent: 'khoa-hoc', wantsHandoff: false, wantsRegister: false }, vietQrConfig);
+        const r4 = handleTier4(turn, { tier: 4, intent: 'khoa-hoc', wantsHandoff: false, wantsRegister: false }, vietQrConfig, turnHotline);
         return out(`${r1.replies[0].text}\n\n---\n${r4.replies[0].text}`, [...new Set([...r1.labels, ...r4.labels])], {
           evidence: [...r1.evidence, ...r4.evidence], handoff: r1.handoff || r4.handoff || null,
         });
@@ -209,10 +213,10 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
           : route;
         return handleTier3(turn, ctx, r3, { erpLeadClient, allowPhones: turnPhones });
       }
-      return handleTier4(turn, route, vietQrConfig);
+      return handleTier4(turn, route, vietQrConfig, turnHotline);
     },
-    onJobResult(job, res, ctx) { return runHsJobResult(job, res, ctx, { companyPhones: allowPhones }); },
-    footer() { return `Cần báo cước, tìm nguồn 1688, ủy thác hoặc khóa học 1-1 cứ nhắn em (hotline ${HOTLINE}) ạ.`; },
+    onJobResult(job, res, ctx) { return runHsJobResult(job, res, ctx, { companyPhones: phonesOf(ctx) }); },
+    footer(ctx) { return `Cần báo cước, tìm nguồn 1688, ủy thác hoặc khóa học 1-1 cứ nhắn em (hotline ${hotlineOf(ctx)}) ạ.`; },
   };
 }
 

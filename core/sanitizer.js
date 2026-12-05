@@ -3,7 +3,7 @@
 // Dùng chung cho packs/hs/editor.js (soDungChuan) và scripts/giam-sat/an-danh.js (cheSdt, cheSoTaiKhoan).
 const LOP_DAU = '.\\-\\s()';
 const CHAY_SO = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
-const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+khoản|tai\\s+khoan|tk|ngân\\s+hàng|ngan\\s+hang|bank|vietcombank|vcb|techcombank|tcb|mbbank|mb\\s+bank|mb|acb|bidv|agribank|tpbank|vpbank|sacombank|vietinbank|ctg|vib|ocb|shb|msb|hdbank|eximbank|scb|lienvietpostbank|lpbank|bac\\s*a\\s*bank|baoviet\\s*bank|pvcombank|kienlongbank|nam\\s*a\\s*bank|seabank|pg\\s*bank|saigonbank|shinhan(?:\\s*bank)?|woori(?:\\s*bank)?)';
+const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+khoản|tai\\s+khoan|tk|chuy[eể]n\\s*(?:kho[aả]n|ti[eề]n)|chuy[eể]n\\s+(?:qua\\s+)?(?:nh|ng[aâ]n\\s*h[aà]ng)|ck|nh|ngân\\s+hàng|ngan\\s+hang|bank|vietcombank|vcb|techcombank|tcb|mbbank|mb\\s+bank|mb|acb|bidv|agribank|tpbank|vpbank|sacombank|vietinbank|ctg|vib|ocb|shb|msb|hdbank|eximbank|scb|lienvietpostbank|lpbank|bac\\s*a\\s*bank|baoviet\\s*bank|pvcombank|kienlongbank|nam\\s*a\\s*bank|seabank|pg\\s*bank|saigonbank|shinhan(?:\\s*bank)?|woori(?:\\s*bank)?)';
 const SO_STK = '(\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
 // Nhóm 1 = từ khoá, nhóm 2 = dãy số (STK_SAU); nhóm 1 = dãy số, nhóm 2 = từ khoá (STK_TRUOC)
 const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s+[\\p{L}]+){0,5}\\s*[:#-]?\\s*${SO_STK}(?!\\d)`, 'giu');
@@ -13,8 +13,11 @@ const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 // Ngữ cảnh nghiệp vụ hải quan ngay trước dãy số: tờ khai, mã HS, mã hàng...
 // `(?:\s*tk)?` để nhìn qua được cụm `tk` xen giữa: `tờ khai tk <số>` vẫn được bảo vệ
 const RE_NGHIEP_VU = /(?:tờ\s*khai|to\s*khai|mã\s*hs|ma\s*hs|hs\s*code|nhóm\s*hs|nhom\s*hs|mã\s*hàng|ma\s*hang)(?:\s*tk)?\s*[:#-]?\s*$/i;
-// 'tk' đứng một mình là từ khoá yếu (còn là viết tắt của "tờ khai"), đòi >= 9 chữ số
-const RE_TU_KHOA_YEU = /^tk$/i;
+// 'tk', 'nh', 'ck' đứng một mình là từ khoá yếu (có thể trùng tờ khai / nhãn hiệu / chiết khấu), đòi >= 9 chữ số
+const RE_TU_KHOA_YEU = /^(?:tk|nh|ck)$/i;
+const RE_CHUYEN_KHOAN = /^chuy[eể]n\s*(?:kho[aả]n|ti[eề]n|qua)/iu;
+const RE_NGAY_THANG = /^(?:(?:0?[1-9]|[12]\d|3[01])[.\-](?:0?[1-9]|1[0-2])[.\-](?:19|20)\d{2}|(?:19|20)\d{2}[.\-](?:0?[1-9]|1[0-2])[.\-](?:0?[1-9]|[12]\d|3[01]))$/;
+const RE_TIEN_CHAM = /^\d{1,3}(?:\.\d{3})+$/;
 const RE_DON_VI_SAU = /^\s*(?:đ|đồng|vn[dđ]|usd|t[eệ]|rmb|triệu|nghìn|ngàn|tỷ|%|kg|g|mm|cm|m3|cbm|t[aấ]n|c[aá]i|chi[eế]c)(?![\p{L}\p{N}])/iu;
 
 /** Mã HS có phải không? Dài 8 hoặc 10 số, không bắt đầu bằng `0`. */
@@ -93,10 +96,8 @@ function gopKhoang(spans) {
   return gop;
 }
 
-/** Che số điện thoại Việt Nam trong văn bản. */
-export function cheSdt(text, mask = '***') {
-  const src = String(text ?? '').normalize('NFKC');
-  const spans = timKhoangSdt(src);
+/** Thay các khoảng `[s, e)` đã tìm được trong `src` bằng `mask`. */
+function cheTheoKhoang(src, spans, mask) {
   if (!spans.length) return src;
   let ra = '';
   let cur = 0;
@@ -107,6 +108,12 @@ export function cheSdt(text, mask = '***') {
   return ra + src.slice(cur);
 }
 
+/** Che số điện thoại Việt Nam trong văn bản. */
+export function cheSdt(text, mask = '***') {
+  const src = String(text ?? '').normalize('NFKC');
+  return cheTheoKhoang(src, timKhoangSdt(src), mask);
+}
+
 /** Tìm các khoảng span [từ, đến) là số tài khoản ngân hàng. */
 export function timKhoangStk(text) {
   const src = String(text ?? '');
@@ -115,15 +122,17 @@ export function timKhoangStk(text) {
     for (const m of src.matchAll(re)) {
       const soRaw = sau ? m[2] : m[1];
       const tuKhoa = sau ? m[1] : m[2];
-      // Mã HS viết có dấu chấm: không bao giờ che
-      if (RE_MA_HS_CHAM.test(soRaw)) continue;
-      // Ngữ cảnh nghiệp vụ hải quan ngay trước (cửa sổ 30 ký tự nhìn lui)
+      // Mã HS viết có dấu chấm hoặc định dạng ngày tháng / tiền phân nhóm nghìn .000: không bao giờ che
+      if (RE_MA_HS_CHAM.test(soRaw) || RE_NGAY_THANG.test(soRaw)) continue;
+      if (RE_TIEN_CHAM.test(soRaw) && soRaw.endsWith('.000')) continue;
+      const idx = sau ? m.index + m[0].lastIndexOf(soRaw) : m.index;
+      // Ngữ cảnh nghiệp vụ hải quan ngay trước từ khóa hoặc ngay trước dãy số (cửa sổ 30 ký tự nhìn lui)
       if (RE_NGHIEP_VU.test(src.slice(Math.max(0, m.index - 30), m.index))) continue;
-      // `tk` đứng một mình là từ khoá yếu: đòi >= 9 chữ số mới coi là STK
-      const nguong = RE_TU_KHOA_YEU.test(tuKhoa) ? 9 : min;
+      if (sau && RE_NGHIEP_VU.test(src.slice(Math.max(0, idx - 30), idx))) continue;
+      // Từ khoá yếu (`tk`/`nh`/`ck`) đòi >= 9 chữ số; `chuyển khoản`/`chuyển qua NH` đòi >= 8 chữ số
+      const nguong = RE_TU_KHOA_YEU.test(tuKhoa) ? 9 : (RE_CHUYEN_KHOAN.test(tuKhoa) ? Math.max(min, 8) : min);
       const soChuan = soRaw.replace(/\D/g, '');
       if (soChuan.length >= nguong && soChuan.length <= 19) {
-        const idx = sau ? m.index + m[0].lastIndexOf(soRaw) : m.index;
         if (RE_DON_VI_SAU.test(src.slice(idx + soRaw.length, idx + soRaw.length + 14))) continue;
         spans.push([idx, idx + soRaw.length]);
       }
@@ -135,15 +144,7 @@ export function timKhoangStk(text) {
 /** Che số tài khoản ngân hàng trong văn bản khi có ngữ cảnh từ khóa. */
 export function cheSoTaiKhoan(text, mask = '***') {
   const src = String(text ?? '');
-  const spans = timKhoangStk(src);
-  if (!spans.length) return src;
-  let ra = '';
-  let cur = 0;
-  for (const [s, e] of spans) {
-    ra += src.slice(cur, s) + mask;
-    cur = e;
-  }
-  return ra + src.slice(cur);
+  return cheTheoKhoang(src, timKhoangStk(src), mask);
 }
 
 /** Che cả số điện thoại và số tài khoản ngân hàng. */
@@ -155,8 +156,7 @@ export function cheThongTinNhayCam(text, mask = '***') {
 export function chuaThongTinNhayCam(text) {
   const src = String(text ?? '');
   if (timKhoangSdt(src).length > 0) return true;
-  if (timKhoangStk(src).length > 0) return true;
-  return false;
+  return timKhoangStk(src).length > 0;
 }
 
 /** Chuẩn hoá một token số học (thập phân, phần trăm, phân số, mã HS) về dạng giá trị so sánh. */

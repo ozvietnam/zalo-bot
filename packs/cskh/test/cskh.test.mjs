@@ -11,6 +11,8 @@ import { createEngine } from '../../../core/engine.js';
 import { fakeChannel, fakeClock, fakeMcp } from '../../../test/helpers/fakes.mjs';
 import { findLeak } from '../../../core/redact.js';
 import { chuaThongTinNhayCam } from '../../../core/sanitizer.js';
+import { DEFAULT_HOTLINE } from '../../../core/sdt.js';
+import { createNeuralContext } from '../../../core/neural-context.js';
 import hsPack from '../../hs/index.js';
 import cskhDefault, { createCskhPack } from '../index.js';
 import { BIEU_CUOC, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K } from '../data.js';
@@ -399,4 +401,75 @@ test('Spec 017 (ZALO-R2-01 & ZALO-R2-05): Chặn gia công hàng giả SHTT (0 �
   const piiRfq = await pack.handle(makeTurn('Tôi cần tìm xưởng gia công balo học sinh email test@example.com CCCD 001090123456 số lượng 1.000 cái'), makeCtx());
   assert.equal(piiRfq.replies[0].text.includes('test@example.com'), false);
   assert.equal(piiRfq.replies[0].text.includes('001090123456'), false);
+});
+
+test('ZALO-R4-06 #4: hotline & companyPhones động trong order-handoff, packs/cskh và neural-context', async () => {
+  const customHotline = ['0988', '777', '666'].join(' ');
+  const customDigits = customHotline.replace(/\s+/g, '');
+  const customSet = new Set([customDigits]);
+  const customerPhone = '0912345678';
+
+  const pDyn = buildDraftLeadPayload(
+    makeTurn(`Chốt tìm nguồn gọi lại hotline ${customHotline}`),
+    { customer: null },
+    { productName: 'máy ép', companyPhones: customSet },
+  );
+  assert.equal(pDyn.phone, null);
+  const pCust = buildDraftLeadPayload(
+    makeTurn(`Chốt tìm nguồn hotline ${customHotline}, số anh ${customerPhone}`),
+    { companyPhones: customSet },
+    { productName: 'máy ép' },
+  );
+  assert.equal(pCust.phone, customerPhone);
+
+  const qrCustom = buildVietQrCard(NAP_DIEM_500K, { convId: 'c1', turnId: 't-hl', hotline: customHotline });
+  assert.ok(qrCustom.text.includes(`hotline ${customHotline}`));
+  assert.equal(qrCustom.text.includes(DEFAULT_HOTLINE), false);
+  const qrFallback = buildVietQrCard(NAP_DIEM_500K, { convId: 'c1', turnId: 't-hl2' });
+  assert.ok(qrFallback.text.includes(`hotline ${DEFAULT_HOTLINE}`));
+
+  const brainDecisions = new Map();
+  const leads = [];
+  const pack = createCskhPack({
+    enabled: true,
+    hotline: customHotline,
+    brainDecisions,
+    erpLeadClient: { async createDraftOrder(p) { leads.push(p); return { ok: true }; } },
+  });
+  assert.ok(pack.footer().includes(customHotline));
+  assert.equal(pack.footer().includes(DEFAULT_HOTLINE), false);
+  assert.ok(pack.footer({ hotline: ['0911', '222', '333'].join(' ') }).includes('0911 222 333'));
+
+  brainDecisions.set('t-ho', { intent: 'handoff_staff' });
+  const hoRes = await pack.handle(makeTurn('gặp nhân viên', { turnId: 't-ho' }), makeCtx());
+  assert.ok(hoRes.replies[0].text.includes(customHotline), `Phải giữ hotline động: ${hoRes.replies[0].text}`);
+
+  const ctxN4 = makeCtx();
+  const n4 = await pack.handle(makeTurn('Cho mình nạp điểm gói 500k qua VietQR'), ctxN4);
+  assert.ok(n4.replies[0].text.includes(`hotline ${customHotline}`));
+
+  await pack.handle(makeTurn(`Tôi đồng ý thuê OZ tìm nguồn, gọi hotline ${customHotline}`), makeCtx());
+  assert.equal(leads.length, 1);
+  assert.equal(leads[0].phone, null);
+
+  const store = openStore(':memory:');
+  try {
+    store.messages.add({
+      conv_id: 'nc-dyn', chat_id: 'nc-dyn', speaker: 'khach',
+      text: `Lô 200kg Quảng Châu về Hà Nội, hotline ${customHotline}, số em ${customerPhone}`,
+      at: NOW,
+    });
+    const nc = createNeuralContext({ store, companyPhones: customSet, now: () => new Date(NOW) });
+    const snap = nc.capture('nc-dyn', { session: { hoSo: { moTa: `Máy bơm hotline ${customHotline} ${customerPhone}` } } });
+    assert.ok(snap.recentMessages[0].text.includes(customHotline));
+    assert.equal(snap.recentMessages[0].text.includes(customerPhone), false);
+    const fmt = nc.formatPromptContext(snap);
+    assert.ok(fmt.includes(customHotline));
+    assert.equal(fmt.includes(customerPhone), false);
+    const enr = nc.enrichQuery('Lô này 200kg về Hà Nội', snap);
+    assert.ok(enr.includes(customHotline));
+    assert.equal(enr.includes(customerPhone), false);
+  } finally {
+    store.close();
+  }
 });

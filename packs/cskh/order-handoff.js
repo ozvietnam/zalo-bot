@@ -2,9 +2,16 @@
 import { createHash } from 'node:crypto';
 import { extractPhone } from '../../core/customers.js';
 import { redact } from '../../core/redact.js';
-import { HOTLINE, formatVnd } from './data.js';
+import { buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES, DEFAULT_HOTLINE } from '../../core/sdt.js';
+import { formatVnd } from './data.js';
 
-const COMPANY_PHONES = new Set([HOTLINE]);
+const pickCompanyPhones = (details, ctx, turn) => {
+  for (const s of [details?.companyPhones, ctx?.companyPhones, turn?.companyPhones]) {
+    if (s?.size || s?.length) return s;
+  }
+  const hl = String(details?.hotline || ctx?.hotline || turn?.hotline || '').trim();
+  return hl ? buildCompanyPhoneSet([hl]) : DEFAULT_COMPANY_PHONES;
+};
 
 function shortRefHash(seed) {
   return createHash('sha1').update(String(seed)).digest('hex').slice(0, 6).toUpperCase();
@@ -12,10 +19,11 @@ function shortRefHash(seed) {
 
 /** Dựng payload InboundLead gửi POST <erpBaseUrl>/api/webhooks/zalo-bot-leads. */
 export function buildDraftLeadPayload(turn, ctx, details = {}) {
+  const companyPhones = pickCompanyPhones(details, ctx, turn);
   const rawPhone =
     details.phone
-    || extractPhone(turn?.text, COMPANY_PHONES)
-    || extractPhone(turn?.caption, COMPANY_PHONES)
+    || extractPhone(turn?.text, companyPhones)
+    || extractPhone(turn?.caption, companyPhones)
     || ctx?.customer?.phone
     || null;
   const channel = turn?.channel || (String(turn?.chatId || '').startsWith('web:') ? 'web-chat' : 'zalo');
@@ -116,13 +124,14 @@ export function buildVietQrCard(pkg, opts = {}) {
   const accountQuery = cfg.accountName ? `&accountName=${encodeURIComponent(cfg.accountName)}` : '';
   const qrUrl = `${baseUrl}/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-${encodeURIComponent(template)}.png?amount=${amount}&addInfo=${encodeURIComponent(orderRef)}${accountQuery}`;
 
+  const hotline = String(opts.hotline || cfg.hotline || DEFAULT_HOTLINE).trim() || DEFAULT_HOTLINE;
   const text = [
     '💳 THẺ XÁC NHẬN THANH TOÁN VIETQR',
     `• Gói dịch vụ: ${name}`,
     `• Số tiền niêm yết: ${formattedAmount}`,
     `• Mã đơn đối soát: ${orderRef}`,
     `• Link mã VietQR: ${qrUrl}`,
-    `Anh/chị quét mã VietQR trên để thanh toán tự động (nội dung ${orderRef}). Cần xuất hóa đơn VAT hoặc xếp lịch trực tiếp cứ nhắn em hoặc gọi hotline ${HOTLINE} ạ.`,
+    `Anh/chị quét mã VietQR trên để thanh toán tự động (nội dung ${orderRef}). Cần xuất hóa đơn VAT hoặc xếp lịch trực tiếp cứ nhắn em hoặc gọi hotline ${hotline} ạ.`,
   ].join('\n');
 
   return {

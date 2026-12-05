@@ -4,17 +4,21 @@ import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
 import { extractPhone } from '../../core/customers.js';
 import { BIEU_CUOC, HOTLINE, TU_KHOA_NGANH } from './data.js';
 
-const BRANDS = 'gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl';
+const BRANDS = 'gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|lacoste|cartier|versace|fendi|coach|michael kors|zara|uniqlo|supreme|puma|converse|vans|crocs|jordan|omega';
 const RE_PROHIBITED = /\b(vu khi|sung dan|sung hoi|chat no|thuoc no|phao hoa|phao no|ma tuy|chat cam|nga voi|te giac|dong vat quy hiem|hang quoc cam)\b/;
 const RE_VI_COUNTERFEIT = /(?<![\p{L}\p{N}])(?:hàng|đồ)\s+(?:giả|nhái)(?![\p{L}\p{N}])(?!\s+da(?![\p{L}\p{N}]))/u;
 const RE_SHTT_PREVENTION = /\b(?:phan biet|tranh mua|cach loc)\b/;
+const RE_SHTT_ORDER = /\b(?:gia cong|tim xuong|dat xuong|san xuat|dat hang|dat lam|xuong may|dat may|may\s+(?:ao|quan|tui|balo|vay|dam|do|mac|mu|non|giay|dep))\b/;
 const RE_NO_AUTH = /\b(?:chua|khong)\s+(?:co\s+|duoc\s+|xin\s+)?(?:giay(?:\s+to)?\s+)?uy quyen\b/;
 const RE_FAMOUS_OR_3P = new RegExp(String.raw`\b(?:${BRANDS}|noi tieng|hang hieu|thuong hieu lon|ben thu (?:ba|3))\b`);
-const RE_SHTT_COUNTERFEIT = new RegExp([
-  String.raw`\b(?:fake|super[\s-]*fake|rep\s*1:?1|(?:hang|do)\s+nhai)\b`,
-  String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo))\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b`,
-  String.raw`\b(?:gan|in|dinh|theu|khac|co)\s+(?:nhan hieu|thuong hieu|logo)\b[^\n]{0,30}\b(?:${BRANDS}|noi tieng)\b|\b(?:gia cong|lam hang|san xuat)\b(?![^\n]*\bchinh hang\b)[^\n]{0,40}\b(?:${BRANDS})\b`,
-].join('|'));
+const RE_SHTT_COUNTERFEIT = (() => {
+  const noCh = String.raw`(?![^\n]*(?<!\b(?:khong|chua|phi)\s+)\bchinh hang\b)`;
+  return new RegExp([
+    String.raw`\b(?:fake|super[\s-]*fake|replica(?:\s*1:?1)?|rep\s*1:?1|(?:hang|do)\s+nhai|(?:hang|do|tui(?:\s+xach)?|giay(?:\s+dep)?|ao|quan\s+ao|dong ho|dep|${BRANDS})\s+rep)\b`,
+    String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo))\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|(?<!\b(?:duong|van chuyen)\s+hang\s)\b(?:khong|chua|phi)\s+chinh\s+hang\b`,
+    String.raw`\b(?:gan|in|dinh|theu|khac|co)\s+(?:nhan hieu|thuong hieu|logo)\b[^\n]{0,30}\b(?:${BRANDS}|noi tieng)\b|\b(?:gan|(?<!\b(?:mayx|may|muc|giay|dau|ban|made)\s+)in|dinh|theu|khac)\b${noCh}[^\n]{0,30}\b(?:${BRANDS})\b|\b(?:gia cong|lam hang|san xuat|tim xuong|dat xuong|dat lam|xuong may|dat may|may\s+(?:ao|quan|tui|balo|vay|dam|do|mac|mu|non|giay|dep))\b${noCh}[^\n]{0,120}\b(?:${BRANDS})\b`,
+  ].join('|'));
+})();
 const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
   String.raw`\b(?:tach\s*(?:ma|lo|rieng)|gop\s*(?:ma|chung)|ap\s*ma|nhom\s+\d{4}|chu\s*giai\s*(?:phan|chuong|\d))\b`,
   String.raw`\btach\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b|\bgop\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b`,
@@ -40,9 +44,10 @@ export function classifySpecialXnk(t, rawText = '') {
     && !/\b(?:thue|uu dai|c\/o|co mau|quy tac|giay phep|ktcl|phat|nghi dinh|khai sai|hai quan|tri gia|vnaccs)\b/.test(baseLegal);
   const legalNorm = isPureFreight ? baseLegal.replace(/\bxuat xu\b/g, ' ') : baseLegal;
   const isLegal = RE_LEGAL_CUSTOMS_QUERY.test(legalNorm);
-  const isShtt = !RE_SHTT_PREVENTION.test(norm) && (
+  const normVerb = normVi(rawLower.replace(/(?<![\p{L}\p{N}])(?:gần|định|khác)(?![\p{L}\p{N}])/gu, '_').replace(/(?<![\p{L}\p{N}])máy(?![\p{L}\p{N}])/gu, 'mayx'));
+  const isShtt = !(RE_SHTT_PREVENTION.test(norm) && !RE_SHTT_ORDER.test(normVerb)) && (
     RE_VI_COUNTERFEIT.test(rawLower)
-    || RE_SHTT_COUNTERFEIT.test(norm)
+    || RE_SHTT_COUNTERFEIT.test(normVerb)
     || (RE_NO_AUTH.test(norm) && RE_FAMOUS_OR_3P.test(norm))
   );
   if (isShtt) return (isLegal || RE_SHTT_RISK.test(legalNorm)) ? 'legal' : 'shtt-prohibited';
@@ -174,23 +179,8 @@ export function routeCskh(turn, ctx) {
     return { tier: 1, intent: 'multi-1-4', multiTier: ['nac1', 'nac4'], params: parseFreightParams(raw, allowPhones) };
   }
 
-  if (RE_FIXED_TOPUP.test(t)) {
-    return {
-      tier: 4,
-      intent: 'nap-diem',
-      wantsHandoff: RE_TIER4_HANDOFF.test(t),
-      params: {},
-    };
-  }
-  if (hasTier4) {
-    return {
-      tier: 4,
-      intent: 'khoa-hoc',
-      wantsHandoff: RE_TIER4_HANDOFF.test(t),
-      wantsRegister: RE_TIER4_REGISTER.test(t),
-      params: {},
-    };
-  }
+  if (RE_FIXED_TOPUP.test(t)) return { tier: 4, intent: 'nap-diem', wantsHandoff: RE_TIER4_HANDOFF.test(t), params: {} };
+  if (hasTier4) return { tier: 4, intent: 'khoa-hoc', wantsHandoff: RE_TIER4_HANDOFF.test(t), wantsRegister: RE_TIER4_REGISTER.test(t), params: {} };
   if (RE_TIER3_DEAL.test(t) || (session.cskhTier === 3 && (/\b(dong y|chot|ok|gui hop dong)\b/.test(t) || Boolean(extractPhone(raw, allowPhones))))) {
     return { tier: 3, intent: 'chot-uy-thac', params: extractRfqItem(raw, allowPhones) };
   }

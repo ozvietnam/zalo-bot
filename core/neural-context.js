@@ -2,7 +2,7 @@
 // Tuân thủ Điều I (không gọi gửi tin) & Điều IX (che SĐT + bí mật tuyệt đối ở mọi đầu ra ngữ cảnh).
 import { normVi } from './text.js';
 import { redact } from './redact.js';
-import { cheSdt, looksLikeHsCode, DEFAULT_COMPANY_PHONES } from './sdt.js';
+import { cheSdt, looksLikeHsCode, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { createMemorySummary } from './memory-summary.js';
 import { countryCode, findCountryInText, tenNuoc } from '../packs/hs/input.js';
 
@@ -31,12 +31,13 @@ const STOP_WORDS = new Set((
   + 'kg kilo ky tan cbm m3 khoi kien thung cont container pallet'
 ).split(' '));
 
-const mask = (s) => cheSdt(redact(String(s ?? '')), { allowPhones: DEFAULT_COMPANY_PHONES }).replace(/\bBearer\s+\*+/gi, '***').replace(EXTRA_SECRETS, '***');
-const clean = (s) => mask(s).replace(/\s+/g, ' ').trim();
+const pickPhones = (p, fb = DEFAULT_COMPANY_PHONES) => (p?.size || p?.length ? p : fb);
+const mask = (s, allowPhones = DEFAULT_COMPANY_PHONES) => cheSdt(redact(String(s ?? '')), { allowPhones }).replace(/\bBearer\s+\*+/gi, '***').replace(EXTRA_SECRETS, '***');
+const clean = (s, allowPhones = DEFAULT_COMPANY_PHONES) => mask(s, allowPhones).replace(/\s+/g, ' ').trim();
 const parseNum = (s) => Number(String(s).replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
-const normPlace = (s) => PLACE_MAP[normVi(String(s ?? '').replace(/\./g, ' '))] || clean(s);
+const normPlace = (s, allowPhones = DEFAULT_COMPANY_PHONES) => PLACE_MAP[normVi(String(s ?? '').replace(/\./g, ' '))] || clean(s, allowPhones);
 
-function parseLogistics(text) {
+function parseLogistics(text, allowPhones = DEFAULT_COMPANY_PHONES) {
   const t = normVi(text);
   const mTon = /(\d+(?:[.,]\d+)?)\s*tan\b/.exec(t);
   const mKg = /(\d+(?:[.,]\d+)?)\s*(?:kg|kilo|ky|ki-lo|ki lo|can)\b/.exec(t);
@@ -44,11 +45,7 @@ function parseLogistics(text) {
   const w = mTon ? parseNum(mTon[1]) * 1000 : (mKg ? parseNum(mKg[1]) : null);
   const v = mCbm ? parseNum(mCbm[1]) : null;
   const rm = ROUTE_RE.exec(String(text ?? ''));
-  return {
-    weightKg: Number.isFinite(w) ? w : null,
-    volumeCbm: Number.isFinite(v) ? v : null,
-    route: rm ? `${normPlace(rm[1])} → ${normPlace(rm[2])}` : null,
-  };
+  return { weightKg: Number.isFinite(w) ? w : null, volumeCbm: Number.isFinite(v) ? v : null, route: rm ? `${normPlace(rm[1], allowPhones)} → ${normPlace(rm[2], allowPhones)}` : null };
 }
 
 export function firstValidHs(text) {
@@ -69,11 +66,11 @@ function mergeList(a = [], b = [], keyFn) {
   return out;
 }
 
-function pickOpenQuestion(session) {
+function pickOpenQuestion(session, allowPhones = DEFAULT_COMPANY_PHONES) {
   if (!session || typeof session !== 'object') return null;
-  if (session.hoiLai?.cauHoi) return clean(session.hoiLai.cauHoi);
-  if (typeof session.hoiLai === 'string' && session.hoiLai.trim()) return clean(session.hoiLai);
-  if (session.choBoSung) return clean(session.choBoSung.cauHoi || (session.choBoSung.tenHang ? `Đang chờ bổ sung dữ kiện cho ${session.choBoSung.tenHang}` : 'Đang chờ bổ sung dữ kiện phân loại HS'));
+  if (session.hoiLai?.cauHoi) return clean(session.hoiLai.cauHoi, allowPhones);
+  if (typeof session.hoiLai === 'string' && session.hoiLai.trim()) return clean(session.hoiLai, allowPhones);
+  if (session.choBoSung) return clean(session.choBoSung.cauHoi || (session.choBoSung.tenHang ? `Đang chờ bổ sung dữ kiện cho ${session.choBoSung.tenHang}` : 'Đang chờ bổ sung dữ kiện phân loại HS'), allowPhones);
   if (session.choXacNhanAnh) return 'Đang chờ khách xác nhận thông số đọc từ ảnh';
   return (session.hoSo?.choTraLoi || session.choKhachTraLoi) ? 'Đang chờ khách làm rõ mô tả mặt hàng' : null;
 }
@@ -85,16 +82,18 @@ function hasExplicitNewItem(rawText) {
 }
 
 /** Tạo bộ đồng bộ ngữ cảnh 3 tầng kết nối phiên, tóm tắt dài hạn và hồ sơ khâu nối. */
-export function createNeuralContext({ store, identityStitch = null, sessionTtlMs = DEFAULT_TTL_MS, now = () => new Date() } = {}) {
+export function createNeuralContext({ store, identityStitch = null, sessionTtlMs = DEFAULT_TTL_MS, companyPhones = null, hotline = null, now = () => new Date() } = {}) {
   const mem = createMemorySummary({ maxRecentTurns: 12, maxBullets: 8 });
+  const basePhones = pickPhones(companyPhones, hotline ? buildCompanyPhoneSet([hotline]) : DEFAULT_COMPANY_PHONES);
 
   function capture(convId, opts = {}) {
+    const allowPhones = pickPhones(opts?.companyPhones, basePhones);
     const id = convId ? String(convId) : null;
     const nowIso = now().toISOString();
     const session = opts?.session && typeof opts.session === 'object'
       ? opts.session : (id ? (store?.sessions?.get?.(id, sessionTtlMs, nowIso) ?? {}) : {});
     const allMsgs = id ? (store?.messages?.recent?.(id, opts?.historyLimit ?? 50) ?? []) : [];
-    const recentMessages = allMsgs.slice(-(opts?.recentLimit ?? 12)).map((m) => ({ speaker: m.speaker, text: clean(m.text), at: m.at ?? null }));
+    const recentMessages = allMsgs.slice(-(opts?.recentLimit ?? 12)).map((m) => ({ speaker: m.speaker, text: clean(m.text, allowPhones), at: m.at ?? null }));
     const profile = id ? (identityStitch?.getProfileByConv?.(id) ?? null) : null;
     const customer = id ? (store?.customers?.get?.(id) ?? null) : null;
 
@@ -105,15 +104,15 @@ export function createNeuralContext({ store, identityStitch = null, sessionTtlMs
 
     const labels = mergeList(profile?.labels, customer?.labels, (l) => normVi(typeof l === 'string' ? l : l?.nhan ?? ''));
     const interests = mergeList(profile?.interests, customer?.interests, (i) => `${normVi(i?.mon ?? '')}|${i?.hs ?? ''}`)
-      .map((i) => ({ ...i, ...(i?.mon ? { mon: clean(i.mon) } : {}) }));
+      .map((i) => ({ ...i, ...(i?.mon ? { mon: clean(i.mon, allowPhones) } : {}) }));
     const links = profile?.linkedConvs ?? profile?.links ?? [];
     const linkedChannels = [...new Set(links.map((l) => (typeof l === 'string' ? l : l?.channel)).filter(Boolean))];
     const hasPhone = Boolean(profile?.hasPhone || customer?.phone);
 
     const hoSo = session.hoSo && typeof session.hoSo === 'object' ? session.hoSo : {};
     const moTaGop = typeof hoSo.moTaGop === 'string' ? hoSo.moTaGop : null;
-    let activeItem = clean(hoSo.moTa || moTaGop || hoSo.tenHang || session.last?.tenHang || session.choBoSung?.tenHang || session.rfqProduct || interests[0]?.mon || '') || null;
-    let activeHs = clean(session.last?.maHs || session.cauPhanLoai?.maHs || interests.find((i) => i?.hs)?.hs || '') || null;
+    let activeItem = clean(hoSo.moTa || moTaGop || hoSo.tenHang || session.last?.tenHang || session.choBoSung?.tenHang || session.rfqProduct || interests[0]?.mon || '', allowPhones) || null;
+    let activeHs = clean(session.last?.maHs || session.cauPhanLoai?.maHs || interests.find((i) => i?.hs)?.hs || '', allowPhones) || null;
     let activeOrigin = (hoSo.xuatXu && countryCode(hoSo.xuatXu)) || (session.xuatXu && countryCode(session.xuatXu))
       || findCountryInText([hoSo.moTa, hoSo.chuAnh].filter(Boolean).join(' ')) || null;
 
@@ -123,7 +122,7 @@ export function createNeuralContext({ store, identityStitch = null, sessionTtlMs
     for (let i = activeMsgs.length - 1; i >= 0; i--) {
       const m = activeMsgs[i];
       if (m?.speaker !== 'khach' || !m?.text) continue;
-      const logi = parseLogistics(m.text);
+      const logi = parseLogistics(m.text, allowPhones);
       if (activeWeightKg == null && logi.weightKg != null) activeWeightKg = logi.weightKg;
       if (activeVolumeCbm == null && logi.volumeCbm != null) activeVolumeCbm = logi.volumeCbm;
       if (!activeRoute && logi.route) activeRoute = logi.route;
@@ -132,22 +131,22 @@ export function createNeuralContext({ store, identityStitch = null, sessionTtlMs
     }
     if (isReset) { activeItem = null; activeHs = null; activeOrigin = null; }
 
-    const baseSummary = mask(profile?.summary || session.episodicSummary || '').trim();
+    const baseSummary = mask(profile?.summary || session.episodicSummary || '', allowPhones).trim();
     const episodicSummary = mem.shouldSummarize(allMsgs) ? mem.buildEpisodicSummary(allMsgs, baseSummary) : (baseSummary || null);
     const p = session.pendingPaidCall;
-    const pendingPaidCall = p && typeof p === 'object' && p.name
-      ? { name: String(p.name), args: p.args ?? {}, reason: p.reason ?? null, createdAt: p.createdAt ?? null } : null;
+    const pendingPaidCall = p && typeof p === 'object' && p.name ? { name: String(p.name), args: p.args ?? {}, reason: p.reason ?? null, createdAt: p.createdAt ?? null } : null;
 
     return {
       convId: id, activeItem, activeHs, activeOrigin, activeRoute, activeWeightKg, activeVolumeCbm,
-      openHsQuestion: isReset ? null : pickOpenQuestion(session),
+      openHsQuestion: isReset ? null : pickOpenQuestion(session, allowPhones),
       pendingPaidCall, episodicSummary, interests, labels,
       personId: profile?.personId ?? null, linkedChannels, hasPhone, recentMessages,
     };
   }
 
-  function formatPromptContext(snapshot, { maxChars = 1200 } = {}) {
+  function formatPromptContext(snapshot, { maxChars = 1200, companyPhones: callPhones = null } = {}) {
     if (!snapshot || typeof snapshot !== 'object') return '';
+    const allowPhones = pickPhones(callPhones, basePhones);
     const lines = [];
     if (snapshot.activeItem) lines.push(`- Mặt hàng đang xử lý: ${snapshot.activeItem}`);
     if (snapshot.activeHs) lines.push(`- Mã HS đang theo: ${snapshot.activeHs}`);
@@ -159,24 +158,25 @@ export function createNeuralContext({ store, identityStitch = null, sessionTtlMs
     if (logi.length) lines.push(`- Vận chuyển: ${logi.join(' · ')}`);
     if (snapshot.openHsQuestion) lines.push(`- Câu hỏi HS đang mở: ${snapshot.openHsQuestion}`);
     if (snapshot.pendingPaidCall?.name) lines.push(`- Công cụ chờ duyệt: ${snapshot.pendingPaidCall.name}${snapshot.pendingPaidCall.reason ? ` (${snapshot.pendingPaidCall.reason})` : ''}`);
-    if (snapshot.episodicSummary) lines.push(`- Tóm tắt dài hạn: ${clean(snapshot.episodicSummary)}`);
+    if (snapshot.episodicSummary) lines.push(`- Tóm tắt dài hạn: ${clean(snapshot.episodicSummary, allowPhones)}`);
     if (snapshot.personId || snapshot.linkedChannels?.length) {
       const ch = snapshot.linkedChannels?.length ? snapshot.linkedChannels.join(', ') : '1 kênh';
       const lbl = (snapshot.labels || []).map((l) => (typeof l === 'string' ? l : l?.nhan)).filter(Boolean).slice(0, 4).join(', ');
       lines.push(`- Hồ sơ khách (${snapshot.personId || 'tạm'}): [${ch}], ${snapshot.hasPhone ? 'đã có SĐT' : 'chưa có SĐT'}${lbl ? `, nhãn: ${lbl}` : ''}`);
     }
     if (!lines.length) return '';
-    const text = mask(lines.join('\n')).trim();
+    const text = mask(lines.join('\n'), allowPhones).trim();
     const limit = Math.max(0, Number(maxChars) || 1200);
     return text.length <= limit ? text : (limit >= 4 ? text.slice(0, limit - 3).trimEnd() + '...' : text.slice(0, limit));
   }
 
-  function enrichQuery(rawText, snapshot) {
+  function enrichQuery(rawText, snapshot, opts = {}) {
     const raw = String(rawText ?? '');
     if (!raw.trim() || !snapshot || raw.includes('[Ngữ cảnh:')) return raw;
     const norm = normVi(raw);
     if (RESET_RE.test(norm) || (!REF_PRONOUN_RE.test(norm) && !ORIGIN_SWITCH_RE.test(norm))) return raw;
     if (HAS_HS_RE.test(raw) || hasExplicitNewItem(raw)) return raw;
+    const allowPhones = pickPhones(opts?.companyPhones, basePhones);
     const newOrigin = findCountryInText(raw);
     const parts = [
       snapshot.activeItem,
@@ -185,7 +185,7 @@ export function createNeuralContext({ store, identityStitch = null, sessionTtlMs
       snapshot.activeWeightKg != null && !/\d+\s*(?:kg|tan|tấn|kilo|ky)/i.test(norm) ? `${snapshot.activeWeightKg} kg` : '',
       snapshot.activeRoute && !ROUTE_RE.test(raw) ? snapshot.activeRoute : '',
     ].filter(Boolean);
-    return parts.length ? `${raw.trim()} [Ngữ cảnh: ${clean(parts.join(' · '))}]` : raw;
+    return parts.length ? `${raw.trim()} [Ngữ cảnh: ${clean(parts.join(' · '), allowPhones)}]` : raw;
   }
 
   return { capture, formatPromptContext, enrichQuery };

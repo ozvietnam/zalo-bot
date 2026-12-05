@@ -160,8 +160,8 @@ export function anDanhVanBan(text, mapKhach) {
   // 4. Khoá bí mật (redactSecrets của lõi + bổ sung sk-, EAA)
   s = redactSecrets(s).replace(KHOA, '***');
 
-  // 5. Email & CCCD (giữ nguyên tờ khai tk <12 số> và mã HS)
-  s = redactIdentity(s, { preserveCustomsDoc: true, maskSpacedOnly: false });
+  // 5. Email, CCCD & MST (giữ nguyên tờ khai tk <12 số> và mã HS)
+  s = redactIdentity(s, { preserveCustomsDoc: true, maskSpacedOnly: false, includeMstStk: true });
 
   // 6. Số điện thoại (dùng chung ngữ pháp với lõi)
   s = cheSdt(s);
