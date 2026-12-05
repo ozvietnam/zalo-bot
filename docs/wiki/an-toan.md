@@ -170,7 +170,7 @@ Nay cả năm tệp của lớp hỏi lại đều dưới trần: `packs/hs/die
 - Cửa dừng thay vì gửi: từ chối khi tin rỗng `core/gate-decide.js:91`, từ chối khi không có nợ `core/gate-decide.js:103`, bỏ khi trùng nội dung `core/gate-decide.js:130`.
 - Báo nhân viên và tạo phiếu: `core/gate.js:66` gọi `onTicket` hoặc `onAlert`, nối vào `handoff.open` ở `server.js:74`.
 - Chống gửi trùng nhiều tầng: khóa `idem_key` UNIQUE tại `core/store/schema.js:23`, cờ chống chồng nhịp `dangGui` (`core/handoff-ticket.js:174`) và `dangQuet` (`core/handoff-ticket.js:251`).
-- Khôi phục khi tiến trình chết giữa chừng: `gate.recover()` (`core/gate.js:214`), `jobs.recover()` (`core/jobs.js:117`), `engine.recover()` (`core/engine.js:265`) được gọi lúc khởi động tại `server.js:87-88`.
+- Khôi phục khi tiến trình chết giữa chừng: `gate.recover()` (`core/gate.js:214`), `jobs.recover()` (`core/jobs.js:260`), `engine.recover()` (`core/engine.js:265`) được gọi lúc khởi động tại `server.js:87-88`. Tái vũ trang việc nền `bo_sung_du_kien` dùng lại `maLuot` giữ nguyên khóa `UNIQUE` của bảng `jobs` và gắn hậu tố `:r<gen>` cho khóa `idem_key` (`core/store/queue.js:125`, `core/jobs.js:94,154`).
 - Thử lại 3 lần có giãn cách: `core/gate.js:12` (1, 5, 15 phút).
 - Đẩy phiếu vào nhóm nhân viên: `core/handoff-ticket.js:107`, bộ quét định kỳ 5 giây `flushDue` tại `server.js:104`.
 - Test tự động chứng minh: `test/core/recover.test.mjs`, `test/core/stress.test.mjs` (SC-001: 1.000 update, 3 lần reboot → 0 tin trùng, 0 tin mất).

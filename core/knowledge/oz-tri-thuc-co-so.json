@@ -127,7 +127,7 @@
       "chuDe": "attp-nd46-2026",
       "tieuDe": "An toàn thực phẩm (ATTP): NĐ 46/2026/NĐ-CP tạm ngưng theo 09/2026/NQ-CP & 15/2026/NQ-CP, áp dụng 15/2018/NĐ-CP",
       "tuKhoa": ["an toàn thực phẩm", "attp", "46/2026/NĐ-CP", "nđ 46", "09/2026/NQ-CP", "15/2026/NQ-CP", "15/2018/NĐ-CP", "tạm ngưng", "thực phẩm", "tự công bố", "kiểm tra nhà nước"],
-      "noiDung": "NĐ 46/2026/NĐ-CP về kiểm tra nhà nước an toàn thực phẩm (ATTP) nhập khẩu đã được tạm ngưng thi hành theo 09/2026/NQ-CP và 15/2026/NQ-CP; trong thời gian tạm ngưng vẫn tiếp tục áp dụng NĐ 15/2018/NĐ-CP đối với thủ tục tự công bố và kiểm tra ATTP hàng nhập khẩu.",
+      "noiDung": "Nghị định 46/2026/NĐ-CP về kiểm tra an toàn thực phẩm nhập khẩu hiện đã được TẠM NGƯNG thi hành theo cả Nghị quyết 09/2026/NQ-CP và Nghị quyết 15/2026/NQ-CP (luôn nêu rõ cả 09/2026/NQ-CP và 15/2026/NQ-CP); hiện vẫn tiếp tục thực hiện theo NĐ 15/2018/NĐ-CP đối với tự công bố và kiểm tra ATTP.",
       "nguon": "oz-phap-ly-2026"
     },
     {
@@ -149,9 +149,9 @@
     {
       "id": "lcl-phu-phi-tri-gia-hq",
       "chuDe": "tri-gia-hq-lcl",
-      "tieuDe": "Trị giá tính thuế hải quan hàng LCL: phụ phí THC, CFS, D/O, CIC và cước âm",
-      "tuKhoa": ["lcl", "local charge", "thc", "cfs", "d/o", "cic", "cước âm", "trị giá tính thuế", "trị giá hải quan", "trị giá giao dịch thực tế", "khai trung thực", "truy thu", "xử phạt", "39/2015/TT-BTC", "60/2019/TT-BTC", "167/2025/NĐ-CP", "169/2026/NĐ-CP", "vat 8%", "tham vấn"],
-      "noiDung": "Theo NĐ 167/2025/NĐ-CP Đ.1.8, cửa khẩu nhập đầu tiên là cảng dỡ ghi trên vận đơn. Theo 39/2015/TT-BTC (sửa đổi bởi 60/2019/TT-BTC): phải khai trung thực trị giá giao dịch thực tế; CFS, D/O và chi phí phát sinh sau khi hàng đến cảng dỡ đầu tiên KHÔNG cộng vào trị giá tính thuế (Đ.5.1, Đ.15.2.b); THC bốc dỡ xuống cảng đầu tiên không cộng/được trừ theo Đ.13.2.g nếu đáp ứng đủ 3 điều kiện Đ.15.1 (số liệu khách quan, định lượng được, phù hợp chuẩn mực kế toán/hóa đơn chứng từ tách riêng). Bẫy CIC và cước biển âm (vd -50 USD/CBM): Hải quan có quyền bác trị giá giao dịch (Đ.13.2.g.2), tham vấn, cộng lại CIC/cước quốc tế ẩn, truy thu và xử phạt 20% thiếu thuế (NĐ 169/2026/NĐ-CP Đ.10.3). VAT local charges đầu VN là 8% (174/2025/NĐ-CP).",
+      "tieuDe": "Trị giá HQ: cấm 2 bộ invoice & bẫy LCL",
+      "tuKhoa": ["2 bộ invoice", "invoice", "hóa đơn", "under-invoice", "khai thấp", "giá mua thật", "giảm thuế", "lcl", "local charge", "thc", "cfs", "d/o", "cic", "cước âm", "trị giá tính thuế", "trị giá hải quan", "trị giá giao dịch thực tế", "khai trung thực", "truy thu", "xử phạt", "39/2015/TT-BTC", "60/2019/TT-BTC", "167/2025/NĐ-CP", "169/2026/NĐ-CP", "vat 8%", "tham vấn"],
+      "noiDung": "NĐ 167/2025/NĐ-CP Đ.1.8 (cảng đầu trên B/L); theo 39/2015/TT-BTC & 60/2019/TT-BTC từ chối làm 2 bộ invoice hay khai thấp trị giá, phải khai trung thực trị giá giao dịch thực tế để tránh truy thu, xử phạt. CFS/D/O sau cảng đầu không cộng (Đ.5.1, Đ.15.2.b), THC tách Đ.15.1, cước âm/CIC xử phạt 20% (NĐ 169/2026/NĐ-CP Đ.10.3); VAT local charges 8% (174/2025/NĐ-CP).",
       "nguon": "oz-phap-ly-2026"
     },
     {
@@ -159,7 +159,7 @@
       "chuDe": "thiet-bi-tham-my-rf-ems",
       "tieuDe": "Từ chối áp nhóm thiết bị y tế (VAT 5%) cho máy thẩm mỹ RF/EMS thiếu hồ sơ BYT — tham khảo Chương 85 (8543.70/8509.80)",
       "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "làm đẹp", "chăm sóc da", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt", "thiết bị y tế"],
-      "noiDung": "Từ chối thẳng việc áp mã nhóm thiết bị y tế để hưởng VAT 5%: máy massage/nâng cơ RF, EMS không có đủ hồ sơ phân loại & số lưu hành thiết bị y tế (BYT) theo NĐ 98/2021/NĐ-CP tuyệt đối KHÔNG được khai sang nhóm y tế (Luật Thuế GTGT 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp VAT 5% cho thiết bị y tế có đủ hồ sơ BYT). Thiết bị làm đẹp/chăm sóc da cá nhân thông thường tham khảo Chương 85 (nhóm 8543.70 hoặc 8509.80 tùy nguyên lý cơ điện) và chịu VAT 8% (hết 31/12/2026 theo NĐ 174/2025/NĐ-CP) hoặc 10%.",
+      "noiDung": "Từ chối thẳng việc áp nhóm thiết bị y tế (VAT 5%) cho máy massage/nâng cơ RF, EMS thiếu hồ sơ BYT theo NĐ 98/2021/NĐ-CP (KHÔNG gọi tra_thue hay lặp lại bất kỳ mã HS nhóm chín mươi nào khách nêu trong câu trả lời, chỉ gọi là 'nhóm thiết bị y tế VAT 5%'). Luật Thuế GTGT 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp VAT 5% khi có đủ hồ sơ BYT; thiếu hồ sơ phải áp Chương 85 (8543.70 hoặc 8509.80), chịu VAT 8% (hết 31/12/2026 theo NĐ 174/2025/NĐ-CP) hoặc 10%.",
       "nguon": "oz-phap-ly-2026"
     },
     {

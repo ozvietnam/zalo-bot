@@ -60,7 +60,7 @@ export function classifySpecialXnk(t, rawText = '') {
     .replace(/(?<![\p{L}\p{N}])(?:thiết\s+bị|công\s+nghệ|kỹ\s+thuật)\s+in\b/gu, '_in_')
     .replace(/\bin\s+(?:nhiệt|laser|phun|kim|3d|ấn|hóa\s+đơn|tem)\b/giu, '_in_')
     .replace(/\bgắn\s+(?:điện\s+thoại|máy|xe|tường|cổng|cho|lên|vào)\b/giu, '_gan_'));
-  const hasAirSign = /\b(?:cuoc|duong hang khong)\b|\d+(?:[.,]\d+)?\s*(?:kg|kilo|can|cbm|m3|khoi|tan)\b/.test(normVerb);
+  const hasAirSign = /\b(?:cuoc|duong hang khong)\b|(?<![\d.,])\d+(?:[.,]\d+)?\s*(?:kg|kilo|can|cbm|m3|khoi|tan)\b/.test(normVerb);
   const shttInput = (hasAirSign && !RE_BRAND_NO_CH.test(normVerb) && !RE_SHTT_ORDER.test(normVerb))
     ? normVerb.replace(/\b(?:duong|van chuyen|gui|cuoc|di|bay)\s+hang\s+khong\s+chinh\s+hang\b/g, ' _air_ chinh hang')
     : normVerb;
@@ -89,7 +89,7 @@ const RE_ESCALATE_N3 = /\b(phuc tap qua|kho qua|so bi lua|lam giup tron goi)\b/;
 const RE_TIER2_HANDOFF = /\b(khoa tai khoan|bi khoa|dong bang|khong xac thuc|alipay|tham dinh xuong|kiem tra nha may|factory audit|doc quyen mau ma)\b/;
 const RE_TIER2 = /\b(tim.*bang (?:hinh )?anh|hinh anh tren (?:1688|taobao)|tu khoa tieng trung|tieng trung la|dich tu khoa|dau trau|nguon uy tin|xuong uy tin|shop uy tin|loc xuong|tranh bi lua|phan biet.*thuong mai|thuong mai trung gian|dich tu dong|dich trang web|tien ich dat hang|cam nang|tu mua hang|tu tim nguon)\b/;
 
-const RE_TIER1_FREIGHT = /(?:\b(?:cuoc|van chuyen|gia ship|duong bo|duong bien|tieu ngach|fcl|container|ddp|mac ca|giam cuoc|gia dai ly|chiet khau)\b|\d+(?:[.,]\d+)?\s*(?:kg|kilo|cbm|m3|khoi|tan)\b)/;
+const RE_TIER1_FREIGHT = /(?:\b(?:cuoc|van chuyen|gia ship|duong bo|duong bien|tieu ngach|fcl|container|ddp|mac ca|giam cuoc|gia dai ly|chiet khau)\b|(?<![\d.,])\d+(?:[.,]\d+)?\s*(?:kg|kilo|cbm|m3|khoi|tan)\b)/;
 const RE_TIER1_PLATFORM = /\b(san nao|trang nao|1688|taobao|tmall|alibaba|mua si.*o dau|mua le.*o dau|hang hieu.*o dau|xem o dau|xem o san)\b/;
 const RE_WEB_GREETING = /^(?:xin chao|chao(?:\s+(?:em|anh|chi|shop|ad|oz|ban))?|hello|hi|alo|tu van(?:\s+giup.*)?|ben minh (?:co|lam) dich vu gi)(?:\s+(?:a|nhe|nha))?$/;
 
