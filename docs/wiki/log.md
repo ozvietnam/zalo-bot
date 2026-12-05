@@ -30,7 +30,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
-## 2026-12-05 — Spec 024 (`T2401`–`T2403`): Tái vũ trang `bo_sung_du_kien` cùng `maLuot` (`oz-gateway 0.1.0`) & gia cố `XNK-04/14/22`, hiệu năng `router` (nhánh `024-sua-bo-sung-du-kien-va-xnk`, gốc `4cfaccf`)
+## 2026-12-05 — Spec 025 (`T2501`–`T2502`): Khóa chặn lặp mã từ chối `XNK-04` (`forbidTraThue`) & giữ đủ trích dẫn (`XNK-10`/`VAT 8%`) (nhánh `025-siet-xnk04-va-trich-dan`, gốc `37ceb52`)
+
+- **Vì sao:** khi đo sống sau Spec 024 (`PR #330` `37ceb52`, đạt `5/5` Cổng thật), kiểm thử HTTPS cho thấy `XNK-04` vẫn kích `tra_thue("90191010")` do `BASE_SYSTEM` & `repairHint` ở `core/quyen-agent-loop.js` thúc gọi công cụ khi khách nêu mã HS, còn `chat_le_tan` ở `core/receptionist-brain.js` giới hạn `<= 60` từ làm rơi `12/2019/TT-BCT`/`174/2025/NĐ-CP`.
+- **Kết quả:** cập nhật `core/quyen-agent-loop.js:18,24,75,183,240` (`267` dòng — đọc tín hiệu `KHÔNG gọi tra_thue` trên thẻ #1 `knowledgeNotes[0]`, lọc bỏ `[Ngữ cảnh:...]` trước khi đối chiếu mã khách tự nêu để không chặn nhầm mạch nối tiếp như `T1305`) và `core/receptionist-brain.js:111,121` (`230` dòng — nâng trần `≤ 85` từ & giữ đủ số hiệu văn bản pháp luật); chốt `T2404` sau khi đo `5/5` trên `37ceb52`.
+- **Kiểm thử:** bổ sung `test/core/kb-refusal-citations-025.test.mjs:1`.
+
+## 2026-12-05 — Spec 024 (`T2401`–`T2404`): Tái vũ trang `bo_sung_du_kien` cùng `maLuot` (`oz-gateway 0.1.0`) & gia cố `XNK-04/14/22`, hiệu năng `router` (nhánh `024-sua-bo-sung-du-kien-va-xnk`, gốc `4cfaccf`)
 
 - **Vì sao:** khi nghiệm thu Cổng thật sau Spec 023 trên `livesite-letan-web`, `bo_sung_du_kien` của `oz-gateway 0.1.0` trả lại chính `maLuot` lượt 1 (`Ca 2`), làm `store.jobs.add` đụng ràng buộc `UNIQUE(pack, ma_luot)` rồi trả `null` (`jobs: 0`) và khóa `idem_key` cũ ở `outbox` chặn tin lượt 2; đồng thời kiểm sống `probe-live-023` ghi nhận `XNK-04` lặp `9019.10.10` qua `tra_thue`, `XNK-22` fallback cắt mất `39/2015`/`60/2019`/`truy thu`/`xử phạt` trước chữ `. `, và `oz-pr-auditor` lưu ý `hasAirSign` chưa có neo `(?<![\d.,])`.
 - **Kết quả:** cập nhật `core/store/queue.js:125` (`168` dòng), `core/jobs.js:75,96,155,261` (`272` dòng — bảo toàn `:r<gen>` trên cả `nhuongNguoi` `:nv`, `baoTienDo` `pj:`, `tick` `j:`/`guiThoai` và `recover` `audit`), `core/knowledge/oz-tri-thuc-co-so.json:1` (`174` dòng, `21` thẻ) và `packs/cskh/router.js:63,92` (`205` dòng).
