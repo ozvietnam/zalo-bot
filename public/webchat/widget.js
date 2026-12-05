@@ -35,7 +35,7 @@
     .err-box{background:#fef2f2;color:#991b1b;font-size:12px;padding:7px 12px;border-bottom:1px solid #fecaca;display:none;font-weight:600;line-height:1.4}
     .banner.show,.err-box.show{display:block}
     .chips{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;background:#f8fafc;border-bottom:1px solid #e2e8f0;scrollbar-width:none}
-    .chip{flex:0 0 auto;background:#fff;border:1px solid #cbd5e1;color:#0f2942;border-radius:999px;padding:5px 10px;font-size:11.5px;cursor:pointer;white-space:nowrap}.chip:hover{border-color:#ea580c;color:#ea580c}
+    .chip{flex:0 0 auto;background:#fff;border:1px solid #cbd5e1;color:#0f2942;border-radius:999px;padding:5px 10px;font-size:11.5px;cursor:pointer;white-space:nowrap}.chip:hover{border-color:#ea580c;color:#ea580c}.chip:disabled{opacity:.55;cursor:not-allowed}
     .msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:#f8fafc}
     .welcome-note{background:#fff;color:#334155;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
     .row,.typing-row{display:flex;flex-direction:column;max-width:86%}.row.me{align-self:flex-end;align-items:flex-end}.row.bot,.row.staff,.typing-row{align-self:flex-start;align-items:flex-start}
@@ -93,13 +93,15 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
+  const ALLOWED_QR_HOSTS = new Set(['img.vietqr.io', 'api.vietqr.io']);
+  const isSafeQrUrl = (raw) => { try { const u = new URL(raw), h = u.hostname.toLowerCase(); return u.protocol === 'https:' && !u.username && !u.password && (ALLOWED_QR_HOSTS.has(h) || h === 'uythacnhapkhau.com' || h.endsWith('.uythacnhapkhau.com')); } catch { return false; } };
   function renderRichExtras(bbl, text) {
     if (text.includes('THẺ XÁC NHẬN THANH TOÁN VIETQR')) {
       const mAmt = /Số tiền niêm yết:\s*(.+)/.exec(text), mRef = /Mã đơn đối soát:\s*([A-Z0-9]+)/.exec(text), mUrl = /Link mã VietQR:\s*(https:\/\/[^\s]+)/.exec(text);
       const card = el('div', 'card'), hd = el('div', 'card-hd'), img = el('img', 'card-qr'), refDiv = el('div', '', 'Nội dung CK: ' + (mRef ? mRef[1] : 'OZPAY'));
       hd.append(el('span', '', '💳 VietQR Thanh Toán'), el('span', '', mAmt ? mAmt[1] : ''));
       img.alt = 'VietQR';
-      img.src = mUrl ? mUrl[1] : fallbackSvgQr(mRef ? mRef[1] : 'OZPAY');
+      img.src = (mUrl && isSafeQrUrl(mUrl[1])) ? mUrl[1] : fallbackSvgQr(mRef ? mRef[1] : 'OZPAY');
       img.onerror = () => { img.onerror = null; img.src = fallbackSvgQr(mRef ? mRef[1] : 'OZPAY'); };
       refDiv.style.cssText = 'font-size:11px;text-align:center;color:#475569';
       card.append(hd, img, refDiv);
@@ -210,23 +212,28 @@
       await ensureSession();
       if (es) es.close();
       const tokQ = visitorToken ? `&token=${encodeURIComponent(visitorToken)}` : '';
-      es = new EventSource(`${endpoint}/api/webchat/stream?visitorId=${encodeURIComponent(visitorId)}${tokQ}`);
-      es.addEventListener('message', (ev) => {
-        try {
-          const d = JSON.parse(ev.data);
-          if (d.speaker !== 'khach') hideTyping();
-          appendMsg(d, true);
-          window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } }));
-        } catch {}
+      const curEs = new EventSource(`${endpoint}/api/webchat/stream?visitorId=${encodeURIComponent(visitorId)}${tokQ}`);
+      es = curEs;
+      let opened = false;
+      curEs.onopen = () => { opened = true; clearErr(); };
+      curEs.onerror = () => {
+        if (es === curEs) { curEs.close(); es = null; }
+        hideTyping();
+        if (!opened) showErr('Mất kết nối luồng trực tiếp tới Lễ tân. Vui lòng thử gửi lại hoặc bấm "Phiên mới".');
+      };
+      curEs.addEventListener('message', (ev) => {
+        opened = true;
+        try { const d = JSON.parse(ev.data); if (d.speaker !== 'khach') hideTyping(); appendMsg(d, true); window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } })); } catch {}
       });
-      es.addEventListener('state', (ev) => { try { setState(JSON.parse(ev.data).state); } catch {} });
+      curEs.addEventListener('state', (ev) => { opened = true; try { setState(JSON.parse(ev.data).state); } catch {} });
     } catch (e) { showErr(fmtErr(e && e.status, e && e.message)); }
   }
 
+  const setSending = (busy) => { sending = busy; $('sendBtn').disabled = busy; root.querySelectorAll('.chip').forEach((c) => { c.disabled = busy; }); };
   async function sendTextOrPhoto(textVal, fromInput = false) {
     const text = String(textVal || '').trim();
     if ((!text && !pendingPhoto) || sending) return;
-    sending = true; $('sendBtn').disabled = true;
+    setSending(true);
     const photoDataUrl = pendingPhoto;
     try {
       const j = await apiJson(() => [`${endpoint}/api/webchat/messages`, {
@@ -242,7 +249,7 @@
       showTyping();
       if (!es) void connectStream();
       setTimeout(() => window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } })), 400);
-    } finally { sending = false; $('sendBtn').disabled = false; }
+    } finally { setSending(false); }
   }
 
   for (const [label, prompt] of CHIPS) {

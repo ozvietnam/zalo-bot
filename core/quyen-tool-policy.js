@@ -3,7 +3,7 @@ import { createTenantProfile } from './export-tenant-adapter.js';
 import { normVi, extractMoney } from './text.js';
 import { evidenceNumbers } from './gate-decide.js';
 import { redact } from './redact.js';
-import { cheSdt, findPhoneSpans } from './sdt.js';
+import { cheSdt, findPhoneSpans, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { soHieuList } from '../packs/hs/input.js';
 import { maDaNeu } from '../packs/hs/brain.js';
 
@@ -31,10 +31,15 @@ const GEMINI_TYPES = new Set(['STRING', 'NUMBER', 'INTEGER', 'BOOLEAN', 'ARRAY',
 const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
 const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
 const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4})\b|\d{1,4}\/\d{4}/;
-const COMPANY_PHONES = new Set(['0972433318']);
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
 const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,]))(\d{4}(?:[.\s]?\d{2}){0,2})(?![\d/]|(?:[.,]\d))/g;
-const PCT_RE = /(\d+(?:[.,]\d+)?)\s*%/g;
+const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
+const FX_MONEY_RE = /(?<![\p{N}.,])(\d+(?:[.,]\d+)*)\s*(?:đô|usd|tệ|rmb)(?![\p{L}\p{N}])/giu;
+const parseAmt = (raw) => {
+  const p = String(raw).split(/[.,]/);
+  return p.length === 1 ? Number(raw) : (p.at(-1).length === 3 ? Number(p.join('')) : Number(`${p.slice(0, -1).join('')}.${p.at(-1)}`));
+};
+export const stripAngleAndCtrl = (s) => String(s ?? '').replace(/[<>]/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').trim();
 const DISCLAIMER = '(Mã HS là gợi ý tham khảo, anh/chị đối chiếu thực tế khi khai báo nhé ạ.)';
 const EMPTY_FALLBACK = 'Dạ em chưa có đủ dữ liệu tra cứu xác thực từ hệ thống cho câu này ạ. Anh/chị nhắn thêm thông tin hàng hoặc để em chuyển chuyên viên OZ hỗ trợ trực tiếp nhé.';
 
@@ -129,6 +134,10 @@ function buildEvidenceIndex(bundle) {
     const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(raw) ? Number(raw.replace(/[.,]/g, '')) : Number(raw.replace(',', '.'));
     if (Number.isFinite(n)) evNums.add(n);
   }
+  for (const m of evText.normalize('NFC').matchAll(FX_MONEY_RE)) {
+    const n = parseAmt(m[1]);
+    if (Number.isFinite(n)) { evMoney.add(n); evNums.add(n); }
+  }
   const evHs = new Set(maDaNeu(evText));
   for (const m of evText.matchAll(/\d{4}(?:[.\s]?\d{2}){0,2}/g)) {
     const d = m[0].replace(/\D/g, '');
@@ -153,14 +162,14 @@ function extractHsCandidates(text) {
     if (digits.length === 4 && (/^20[1-3]\d$/.test(digits) || /\bun\s*$/i.test(before))) continue;
     if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before))) continue;
     if (digits.length === 4 && (digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
-    if (digits.length === 4 && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k)\b/i.test(after)) continue;
+    if (digits.length === 4 && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
     out.push({ raw, digits });
   }
   return out;
 }
 
 export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
-  const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? COMPANY_PHONES;
+  const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? DEFAULT_COMPANY_PHONES;
   const lines = [];
   for (const t of Array.isArray(traces) ? traces : []) {
     if (!t || t.ok === false || t.blocked) continue;
@@ -177,9 +186,9 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
 }
 
 export function verifyGroundedReply(replyText, opts = {}) {
-  const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? COMPANY_PHONES;
+  const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? DEFAULT_COMPANY_PHONES;
   const traces = opts.traces || opts.toolTraces || [];
-  const clean = cheSdt(redact(cleanLatex(replyText).trim()), { allowPhones }).trim();
+  const clean = cheSdt(redact(cleanLatex(replyText).trim()), { allowPhones }).normalize('NFC').trim();
   const fallbackText = buildSafeFallbackFromTraces(traces, { allowPhones });
   if (!clean) return { ok: false, reason: 'empty', fallbackText };
 
@@ -199,7 +208,8 @@ export function verifyGroundedReply(replyText, opts = {}) {
   for (const m of clean.matchAll(PCT_RE)) {
     if (!evNums.has(Number(m[1].replace(',', '.')))) return { ok: false, reason: `pct:${m[0]}`, fallbackText };
   }
-  for (const amt of extractMoney(clean)) {
+  const fxMoney = [...clean.matchAll(FX_MONEY_RE)].map((m) => parseAmt(m[1])).filter(Number.isFinite);
+  for (const amt of [...extractMoney(clean), ...fxMoney]) {
     if (!evMoney.has(amt)) return { ok: false, reason: `money:${amt}`, fallbackText };
   }
   const normReply = normVi(clean);

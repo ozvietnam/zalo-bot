@@ -107,18 +107,27 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
       const recentMessages = lichSuPhien.map((x) => ({
         speaker: x?.speaker === 'bot' || x?.role === 'assistant' ? 'bot' : 'khach',
         text: String(x?.text ?? x?.content ?? ''),
+        untrusted: true,
       }));
+      const untrustedContext = recentMessages
+        .slice(-6)
+        .filter((m) => m.text.trim())
+        .map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${m.text}`)
+        .join('\n');
       const ch = kenh === 'live' ? 'kenhNhom' : 'kenh11';
-      const dec = await receptionBrain.decide({ text: cauHoi, recentMessages, channel: ch });
+      const dec = await receptionBrain.decide({
+        text: cauHoi, recentMessages, contextText: untrustedContext, channel: ch, companyPhones,
+      });
       if ((dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && geminiKey) {
         const res = await agentLoop.run({
           text: cauHoi,
           mcp,
           recentMessages,
           knowledgeNotes: dec.knowledgeNotes || [],
-          contextText: neuralContext.formatPromptContext({ recentMessages }),
+          contextText: untrustedContext,
           personaPrompt: buildQuyenSystemHeader({ channel: ch }),
           nowIso: now().toISOString(),
+          companyPhones,
         });
         return {
           vanBanHienThi: res.replyText, loai: dec.intent, congCu: res.toolCalls.map((c) => c.name),
@@ -129,7 +138,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
         let memSess = {};
         const r = await cskhRef.current.handle(
           { text: cauHoi, channel: 'web-chat', chatId: `ailive:${phienKey}`, convId: `ailive:${phienKey}`, turnId: `ai-${Date.now()}` },
-          { mcp, tools: (await engineRef.current?.tools?.()) ?? new Set(), session: { get: () => memSess, set: (p) => { memSess = { ...memSess, ...p }; } }, now, log },
+          { mcp, tools: (await engineRef.current?.tools?.()) ?? new Set(), companyPhones, session: { get: () => memSess, set: (p) => { memSess = { ...memSess, ...p }; } }, now, log },
         );
         return { vanBanHienThi: r?.replies?.[0]?.text || dec.reply || '', loai: 'cskh_rule', congCu: [], bangChungCongCu: r?.evidence || [], state: 'bot', chuyenNguoi: Boolean(r?.handoff) };
       }

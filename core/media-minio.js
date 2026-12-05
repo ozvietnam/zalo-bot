@@ -2,6 +2,7 @@
 // Thuần Node chuẩn (node:crypto + fetch); không gửi tin (Điều I), không lộ thông tin máy chủ/khóa (Điều IX).
 import { createHash, createHmac } from 'node:crypto';
 import { redact } from './redact.js';
+import { pinnedDownloadBuffer, readCappedResponse, validateExternalMediaUrl } from './ssrf-guard.js';
 import { normVi } from './text.js';
 
 const MIME_TO_EXT = {
@@ -111,7 +112,7 @@ export function createMediaArchive({
   endpoint = process.env.MINIO_ENDPOINT || '', bucket = process.env.MINIO_BUCKET || 'zalo-bot-media',
   accessKey = process.env.MINIO_ACCESS_KEY || '', secretKey = process.env.MINIO_SECRET_KEY || '',
   region = process.env.MINIO_REGION || 'us-east-1', maxBytes = 10_000_000, timeoutMs = 20_000,
-  fetchImpl = fetch, now = () => new Date(), log = null,
+  fetchImpl = fetch, now = () => new Date(), log = null, lookupFn = null, httpsModule = null,
 } = {}) {
   const ep = String(endpoint ?? '').trim();
   const bkt = String(bucket ?? '').trim();
@@ -121,25 +122,41 @@ export function createMediaArchive({
   const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 20_000;
   const warn = (tag, err) => typeof log?.warn === 'function' && log.warn(tag, scrubLog(err, [ep, ak, sk]));
 
-  async function ingestFromUrl(sourceUrl, _meta = {}) {
-    if (!parseHttpUrl(ep) || !bkt || !ak || !sk) return { ok: false, reason: 'not-configured' };
-    if (!parseHttpUrl(sourceUrl)) return { ok: false, reason: 'invalid-url' };
-
+  async function downloadSource(sourceUrl) {
+    if (fetchImpl === fetch) {
+      try {
+        const { buffer, mime } = await pinnedDownloadBuffer(sourceUrl, {
+          maxBytes, timeoutMs: timeout, ...(lookupFn ? { lookupFn } : {}), ...(httpsModule ? { httpsModule } : {}),
+        });
+        return { ok: true, buf: buffer, ct: mime };
+      } catch (err) {
+        if (err?.reason === 'invalid-url' || err?.reason === 'too-large') return { ok: false, reason: err.reason };
+        warn('media-minio download:', err);
+        return { ok: false, reason: 'download-failed', status: err?.status ?? 0 };
+      }
+    }
+    const check = await validateExternalMediaUrl(sourceUrl, { resolveDns: Boolean(lookupFn), ...(lookupFn ? { lookupFn } : {}) });
+    if (!check.ok) return { ok: false, reason: 'invalid-url' };
     let dlRes;
-    try { dlRes = await fetchImpl(sourceUrl, { signal: AbortSignal.timeout(timeout) }); }
+    try { dlRes = await fetchImpl(check.url, { redirect: 'error', signal: AbortSignal.timeout(timeout) }); }
     catch (err) { warn('media-minio download:', err); return { ok: false, reason: 'download-failed', status: 0 }; }
     if (!dlRes?.ok) return { ok: false, reason: 'download-failed', status: dlRes?.status ?? 0 };
+    try {
+      return { ok: true, buf: await readCappedResponse(dlRes, maxBytes), ct: getHeader(dlRes.headers, 'content-type') };
+    } catch (err) {
+      if (err?.reason === 'too-large') return { ok: false, reason: 'too-large' };
+      warn('media-minio read:', err);
+      return { ok: false, reason: 'download-failed', status: dlRes.status ?? 0 };
+    }
+  }
 
-    const contentLength = Number(getHeader(dlRes.headers, 'content-length'));
-    if (Number.isFinite(contentLength) && contentLength > maxBytes) return { ok: false, reason: 'too-large' };
-
-    let buf;
-    try { buf = Buffer.from(await dlRes.arrayBuffer()); }
-    catch (err) { warn('media-minio read:', err); return { ok: false, reason: 'download-failed', status: dlRes.status ?? 0 }; }
-    if (buf.length > maxBytes) return { ok: false, reason: 'too-large' };
-
+  async function ingestFromUrl(sourceUrl, _meta = {}) {
+    if (!parseHttpUrl(ep) || !bkt || !ak || !sk) return { ok: false, reason: 'not-configured' };
+    const dl = await downloadSource(sourceUrl);
+    if (!dl.ok) return dl;
+    const { buf, ct } = dl;
     const sha256 = sha256Hex(buf);
-    const { mimeType, ext } = detectMediaType(getHeader(dlRes.headers, 'content-type'), buf);
+    const { mimeType, ext } = detectMediaType(ct, buf);
     const stamp = typeof now === 'function' ? now() : now;
     const d = stamp instanceof Date ? stamp : new Date(stamp);
     const yyyy = String(d.getUTCFullYear());

@@ -2,7 +2,12 @@
 // Cổng OZ nhận mô tả bằng chữ; nguyên tắc: thông số lấy từ ảnh phải được người dùng XÁC NHẬN trước khi tra.
 // Bot không tự phân loại từ ảnh; người dùng gõ "ok" (hoặc sửa rồi gửi lại) thì mới gọi phan_loai_hs.
 // Lỗi tạm (503 "high demand") → thử lại rồi đổi mẫu nhẹ hơn; lỗi khoá/đầu vào → dừng hẳn.
-import { pinnedDownloadMedia, validateExternalMediaUrl } from '../../core/ssrf-guard.js';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, resolve, sep } from 'node:path';
+import { pinnedDownloadBuffer, readCappedResponse, validateExternalMediaUrl } from '../../core/ssrf-guard.js';
+
+const LOCAL_MEDIA_RE = /^\/api\/webchat\/media\/([a-f0-9]{24}\.(?:png|jpg|webp|gif))$/;
+const LOCAL_MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 
 const SYSTEM_PROMPT = `Bạn là trợ lý chép thông số hàng hoá nhập khẩu từ ảnh (tem nhãn, bao bì, catalogue, ảnh sản phẩm).
 CHỈ ghi những gì ĐỌC ĐƯỢC hoặc NHÌN THẤY RÕ trong ảnh; không đoán mã HS, không bịa thông số.
@@ -34,29 +39,44 @@ export function loiAnhChoKhach(e) {
   return 'Bot chưa đọc được ảnh này';
 }
 
-export function createVision({ apiKey, model = 'gemini-flash-latest', models, fetchImpl = fetch, maxBytes = 8_000_000, retryDelaysMs = [2000, 5000], lookupFn, httpsModule } = {}) {
+export function createVision({ apiKey, model = 'gemini-flash-latest', models, fetchImpl = fetch, maxBytes = 8_000_000, retryDelaysMs = [2000, 5000], lookupFn, httpsModule, localMediaDir = '', resolveDns } = {}) {
   if (!apiKey) return null;
   // Danh sách mẫu thử lần lượt: mẫu chính trước, mẫu nhẹ dự phòng sau.
   const dsMau = (models && models.length ? models : [model, 'gemini-flash-lite-latest'])
     .map((m) => String(m).trim()).filter((m, i, a) => m && a.indexOf(m) === i);
 
   async function download(url) {
+    const raw = String(url || '').trim();
+    const mLocal = LOCAL_MEDIA_RE.exec(raw);
+    if (mLocal && localMediaDir) {
+      const fileName = basename(mLocal[1]);
+      if (fileName !== mLocal[1]) throw new Error('địa chỉ ảnh không hợp lệ (invalid-local-path)');
+      const realBase = realpathSync(localMediaDir);
+      const fullPath = realpathSync(resolve(realBase, fileName));
+      if (!fullPath.startsWith(realBase + sep)) throw new Error('địa chỉ ảnh không hợp lệ (path-traversal)');
+      if (statSync(fullPath).size > maxBytes) throw new Error('ảnh quá lớn');
+      const ext = fileName.split('.').pop();
+      return { data: readFileSync(fullPath).toString('base64'), mime: LOCAL_MIME[ext] || 'image/jpeg' };
+    }
     if (fetchImpl === fetch) {
-      return pinnedDownloadMedia(url, {
+      const { buffer, mime } = await pinnedDownloadBuffer(raw, {
         maxBytes,
         timeoutMs: 20000,
         ...(lookupFn ? { lookupFn } : {}),
         ...(httpsModule ? { httpsModule } : {}),
       });
+      return { data: buffer.toString('base64'), mime: /^image\//i.test(mime) ? mime : 'image/jpeg' };
     }
-    const check = await validateExternalMediaUrl(url, { resolveDns: false });
+    const check = await validateExternalMediaUrl(raw, {
+      resolveDns: Boolean(resolveDns ?? lookupFn),
+      ...(lookupFn ? { lookupFn } : {}),
+    });
     if (!check.ok) throw new Error(`địa chỉ ảnh không hợp lệ (${check.reason})`);
     const res = await fetchImpl(check.url, { redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`không tải được ảnh (HTTP ${res.status})`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > maxBytes) throw new Error('ảnh quá lớn');
-    const type = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
-    return { data: buf.toString('base64'), mime: /^image\//.test(type) ? type : 'image/jpeg' };
+    const buf = await readCappedResponse(res, maxBytes);
+    const type = String(res.headers?.get?.('content-type') ?? res.headers?.['content-type'] ?? 'image/jpeg').split(';')[0].trim();
+    return { data: buf.toString('base64'), mime: /^image\//i.test(type) ? type : 'image/jpeg' };
   }
 
   /** → { tenHang, thuongHieu, model, chatLieu, congDung, thongSo, chuTrongAnh, khongChac } */

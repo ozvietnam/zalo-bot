@@ -4,7 +4,8 @@ import https from 'node:https';
 import { isIP } from 'node:net';
 
 const BLOCKED_EXACT_HOSTS = new Set(['localhost', 'metadata.google.internal']);
-const BLOCKED_HOST_SUFFIXES = ['.localhost', '.local', '.internal', '.nip.io', '.localdomain'];
+const BLOCKED_HOST_SUFFIXES = ['.localhost', '.local', '.internal', '.localdomain'];
+const REBIND_HOST_RE = /(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me)$/i;
 
 export function isPrivateIpv4Octets(o) {
   if (!Array.isArray(o) || o.length !== 4 || o.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
@@ -77,7 +78,7 @@ export async function validateExternalMediaUrl(rawUrl, { resolveDns = false, loo
   if (rawHost.includes('%')) return { ok: false, reason: 'blocked-host' };
   const host = rawHost.replace(/\.+$/, '').toLowerCase();
   if (!host || (u.hostname.startsWith('[') && !isIP(host))) return { ok: false, reason: 'invalid-url' };
-  if (BLOCKED_EXACT_HOSTS.has(host) || BLOCKED_HOST_SUFFIXES.some((s) => host.endsWith(s))) {
+  if (BLOCKED_EXACT_HOSTS.has(host) || BLOCKED_HOST_SUFFIXES.some((s) => host.endsWith(s)) || REBIND_HOST_RE.test(host)) {
     return { ok: false, reason: 'blocked-host' };
   }
   const base = { ok: true, url: u.href, host, port: u.port || '443', explicitPort: u.port || '', pathname: u.pathname, search: u.search };
@@ -91,62 +92,104 @@ export async function validateExternalMediaUrl(rawUrl, { resolveDns = false, loo
   return { ...base, addresses: addrs };
 }
 
-/** Tải ảnh HTTPS qua node:https với lookup ghim đúng IP công cộng đã kiểm định (chặn TOCTOU DNS Rebinding). */
-export async function pinnedDownloadMedia(rawUrl, { lookupFn = lookup, httpsModule = https, maxBytes = 8_000_000, timeoutMs = 20000 } = {}) {
+const errWith = (msg, extra) => Object.assign(new Error(msg), extra);
+const parseCl = (h) => {
+  const v = typeof h?.get === 'function' ? h.get('content-length')
+    : (h && Object.entries(h).find(([k]) => k.toLowerCase() === 'content-length')?.[1]);
+  return v != null && String(v).trim() !== '' ? Number(v) : NaN;
+};
+
+/** Đọc body Response có trần maxBytes theo từng chunk (tránh OOM khi server bỏ qua content-length). */
+export async function readCappedResponse(res, maxBytes) {
+  const cl = parseCl(res?.headers);
+  if (Number.isFinite(cl) && cl > maxBytes) throw errWith('ảnh quá lớn', { reason: 'too-large' });
+  const reader = res?.body?.getReader?.();
+  if (!reader) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > maxBytes) throw errWith('ảnh quá lớn', { reason: 'too-large' });
+    return buf;
+  }
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const buf = Buffer.isBuffer(value) ? value : Buffer.from(value);
+      total += buf.length;
+      if (total > maxBytes) { await reader.cancel?.().catch(() => {}); throw errWith('ảnh quá lớn', { reason: 'too-large' }); }
+      chunks.push(buf);
+    }
+  } finally { reader.releaseLock?.(); }
+  return Buffer.concat(chunks);
+}
+
+/** Tải nhị phân HTTPS qua node:https với lookup ghim đúng IP công cộng, agent: false và tổng deadline. */
+export async function pinnedDownloadBuffer(rawUrl, { lookupFn = lookup, httpsModule = https, maxBytes = 8_000_000, timeoutMs = 20000 } = {}) {
   const check = await validateExternalMediaUrl(rawUrl, { resolveDns: true, lookupFn });
-  if (!check.ok) throw new Error(`địa chỉ ảnh không hợp lệ (${check.reason})`);
+  if (!check.ok) throw errWith(`địa chỉ ảnh không hợp lệ (${check.reason})`, { reason: 'invalid-url' });
   const pinned = check.addresses[0];
-  if (!pinned?.address || isPrivateOrReservedIp(pinned.address)) throw new Error('địa chỉ ảnh không hợp lệ (dns-private-ip)');
+  if (!pinned?.address || isPrivateOrReservedIp(pinned.address)) throw errWith('địa chỉ ảnh không hợp lệ (dns-private-ip)', { reason: 'invalid-url' });
   const pinnedFamily = pinned.family || isIP(pinned.address) || 4;
+  const limitMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 20000;
   const pinnedLookup = (_host, opts, cb) => {
     const callback = typeof opts === 'function' ? opts : cb;
-    return typeof opts === 'object' && opts?.all
-      ? callback(null, [{ address: pinned.address, family: pinnedFamily }])
-      : callback(null, pinned.address, pinnedFamily);
+    return typeof opts === 'object' && opts?.all ? callback(null, [{ address: pinned.address, family: pinnedFamily }]) : callback(null, pinned.address, pinnedFamily);
   };
 
   return new Promise((resolve, reject) => {
-    let settled = false;
-    let req = null;
-    const fail = (err) => { if (!settled) { settled = true; try { req?.destroy?.(); } catch {} reject(err); } };
+    let settled = false, req = null, resRef = null;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true; clearTimeout(deadline);
+      try { resRef?.destroy?.(); } catch {}
+      try { req?.destroy?.(); } catch {}
+      reject(err);
+    };
+    const deadline = setTimeout(() => fail(new Error('quá thời gian tải ảnh')), limitMs);
     const hostKind = isIP(check.host);
-    const hostHdr = hostKind === 6
-      ? (check.explicitPort ? `[${check.host}]:${check.explicitPort}` : `[${check.host}]`)
-      : (check.explicitPort ? `${check.host}:${check.explicitPort}` : check.host);
-
-    req = httpsModule.request({
-      hostname: check.host, port: Number(check.port || 443), path: `${check.pathname}${check.search}`, method: 'GET',
-      ...(hostKind ? {} : { servername: check.host }), headers: { Host: hostHdr }, lookup: pinnedLookup, timeout: timeoutMs,
-    }, (res) => {
-      const code = res.statusCode ?? 0;
-      if (code >= 300 && code < 400) { res.resume?.(); return fail(new Error('không tải được ảnh (redirect)')); }
-      if (code < 200 || code >= 300) { res.resume?.(); return fail(new Error(`không tải được ảnh (HTTP ${code})`)); }
-      const chunks = [];
-      let total = 0;
-      res.on('data', (chunk) => {
-        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-        total += buf.length;
-        if (total > maxBytes) { res.destroy?.(); return fail(new Error('ảnh quá lớn')); }
-        chunks.push(buf);
+    const hostBase = hostKind === 6 ? `[${check.host}]` : check.host;
+    const hostHdr = check.explicitPort ? `${hostBase}:${check.explicitPort}` : hostBase;
+    try {
+      req = httpsModule.request({
+        hostname: check.host, port: Number(check.port || 443), path: `${check.pathname}${check.search}`, method: 'GET',
+        agent: false, ...(hostKind ? {} : { servername: check.host }), headers: { Host: hostHdr }, lookup: pinnedLookup, timeout: limitMs,
+      }, (res) => {
+        resRef = res;
+        const code = res.statusCode ?? 0;
+        if (code >= 300 && code < 400) { res.resume?.(); return fail(errWith('không tải được ảnh (redirect)', { status: code })); }
+        if (code < 200 || code >= 300) { res.resume?.(); return fail(errWith(`không tải được ảnh (HTTP ${code})`, { status: code })); }
+        if (parseCl(res.headers) > maxBytes) { res.destroy?.(); return fail(errWith('ảnh quá lớn', { reason: 'too-large' })); }
+        const chunks = [];
+        let total = 0;
+        res.on('data', (chunk) => {
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          if ((total += buf.length) > maxBytes) { res.destroy?.(); return fail(errWith('ảnh quá lớn', { reason: 'too-large' })); }
+          chunks.push(buf);
+        });
+        res.on('end', () => {
+          if (settled) return;
+          settled = true; clearTimeout(deadline);
+          const rawType = String(res.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase();
+          resolve({ buffer: Buffer.concat(chunks), mime: rawType || 'application/octet-stream' });
+        });
+        res.on('close', () => { if (!settled && res.complete === false) fail(new Error('không tải được ảnh (đóng kết nối sớm)')); });
+        res.on('error', fail);
       });
-      res.on('end', () => {
-        if (settled) return;
-        settled = true;
-        const rawType = String(res.headers?.['content-type'] || 'image/jpeg').split(';')[0].trim();
-        resolve({ data: Buffer.concat(chunks).toString('base64'), mime: /^image\//.test(rawType) ? rawType : 'image/jpeg' });
+      req.on('socket', (socket) => {
+        const guardIp = (ip, label) => { if (ip && isPrivateOrReservedIp(ip)) fail(errWith(`địa chỉ ảnh không hợp lệ (${label})`, { reason: 'invalid-url' })); };
+        guardIp(socket?.remoteAddress, 'socket-private-ip');
+        socket?.on?.('lookup', (_err, addr) => guardIp(addr, 'lookup-private-ip'));
+        socket?.on?.('connect', () => guardIp(socket?.remoteAddress, 'socket-private-ip'));
       });
-      res.on('close', () => { if (!settled && res.complete === false) fail(new Error('không tải được ảnh (đóng kết nối sớm)')); });
-      res.on('error', fail);
-    });
-
-    req.on('socket', (socket) => {
-      const guardIp = (ip, label) => { if (ip && isPrivateOrReservedIp(ip)) fail(new Error(`địa chỉ ảnh không hợp lệ (${label})`)); };
-      guardIp(socket?.remoteAddress, 'socket-private-ip');
-      socket?.on?.('lookup', (_err, addr) => guardIp(addr, 'lookup-private-ip'));
-      socket?.on?.('connect', () => guardIp(socket?.remoteAddress, 'socket-private-ip'));
-    });
-    req.setTimeout?.(timeoutMs, () => fail(new Error('quá thời gian tải ảnh')));
-    req.on('error', fail);
-    req.end();
+      req.setTimeout?.(limitMs, () => fail(new Error('quá thời gian tải ảnh')));
+      req.on('error', fail); req.end();
+    } catch (err) { fail(err); }
   });
+}
+
+/** Tải ảnh base64 HTTPS qua node:https với lookup ghim đúng IP công cộng đã kiểm định (chặn TOCTOU DNS Rebinding). */
+export async function pinnedDownloadMedia(rawUrl, opts = {}) {
+  const { buffer, mime } = await pinnedDownloadBuffer(rawUrl, opts);
+  return { data: buffer.toString('base64'), mime: /^image\//i.test(mime) ? mime : 'image/jpeg' };
 }

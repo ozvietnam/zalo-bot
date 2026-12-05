@@ -368,11 +368,19 @@ test('ZALO-R2-03: WebChat chưa xác thực KHÔNG chiếm dụng hay đặt ch�
   assert.equal(victim2.phoneVerified, true);
 
   // 4. verifyPhone hợp lệ mới thực hiện khâu nối; SĐT công ty bị từ chối
+  assert.equal(stitch.verifyPhone('web:attacker_before'), null, 'ZALO-R3-07 #3: không truyền rawPhone phải trả null');
   assert.equal(stitch.verifyPhone('web:attacker_before', '0972433318'), null);
+  assert.equal(stitch.verifyPhone('web:attacker_before', 'khong-phai-sdt', { allowStoredLead: true }), null);
   const verified = stitch.verifyPhone('web:attacker_before', FAKE_PHONE_2);
   assert.equal(verified.personId, victim2.personId);
   assert.equal(verified.phoneVerified, true);
   assert.deepEqual(stitch.getProfileByConv('zb_victim_2').linkedConvs.map((c) => c.convId).sort(), ['web:attacker_before', 'zb_victim_2']);
+
+  // allowStoredLead: true cho phép xác thực lead_phone khi được bật tường minh
+  stitch.observeTurn({ convId: 'web:lead_optin', channel: 'web-chat', text: `Số chị ${FAKE_PHONE_1}`, phoneVerified: false });
+  const opted = stitch.verifyPhone('web:lead_optin', null, { allowStoredLead: true });
+  assert.equal(opted.phoneVerified, true);
+  assert.equal(opted.personId, 'p_old');
 });
 
 test('T1203: updateSummary che SĐT, cập nhật updated_at và trả null cho conv chưa có', (t) => {

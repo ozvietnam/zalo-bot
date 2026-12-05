@@ -55,14 +55,14 @@ export async function createOmnichannelApp(opts = {}) {
   const config = {
     ...sharedCfg,
     staffChatId: opts.staffChatId ?? sharedCfg.staffChatId,
-    staffUsers: new Set(),
+    staffUsers: opts.staffUsers ?? sharedCfg.staffUsers,
     botNames: ['Lễ tân OZ', 'OZ Bot', 'Bé Quyên'],
     webhookPath: env.ZALO_WEBHOOK_PATH || '/webhook/zalo-bot',
     capChatDay: opts.capChatDay ?? 200,
     capGroupDay: 500,
     capAllDay: opts.capAllDay ?? 5000,
-    capVoiceDay: Number(env.CAP_VOICE_DAY || 20),
-    voiceReplies: env.VOICE_REPLIES || 'off',
+    capVoiceDay: opts.capVoiceDay ?? (String(env.CAP_VOICE_DAY ?? '').trim() ? sharedCfg.capVoiceDay : 0),
+    voiceReplies: opts.voiceReplies ?? (String(env.VOICE_REPLIES ?? '').trim() ? sharedCfg.voiceReplies : 'off'),
     dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
     rateLimitPerMin: 30,
     dangTraSauMs: 1500,
@@ -124,7 +124,11 @@ export async function createOmnichannelApp(opts = {}) {
     store,
     channel: adapters.multiChannel,
     now,
-    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
+    rules: {
+      capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns,
+      ...(opts.capVoiceDay !== undefined || String(env.CAP_VOICE_DAY ?? '').trim() !== '' ? { capVoiceDay: config.capVoiceDay } : {}),
+      similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false,
+    },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
     log: (...a) => log.error?.('[omni-gate]', redact(a.join(' '))),
   });
@@ -137,7 +141,7 @@ export async function createOmnichannelApp(opts = {}) {
   const packs = (await loadPacks(join(ROOT, 'packs'))).filter((p) => p.id !== 'cskh').concat([cskhPack]);
   engine = createEngine({
     config, store, channel: adapters.multiChannel, mcp,
-    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest' }) : null,
+    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir }) : null,
     brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
     editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
     registry: createRegistry(packs), gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),

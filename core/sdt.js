@@ -14,10 +14,13 @@ const digitsOf = (s) => String(s ?? '').replace(/\D/g, '');
 export const DEFAULT_HOTLINE = '0972 433 318';
 export const DEFAULT_COMPANY_PHONES = Object.freeze(new Set(['0972433318']));
 
-/** Chuẩn hoá SĐT về chỉ chữ số; nếu 11 số bắt đầu bằng 84 -> 0 + 9 số. */
+/** Chuẩn hoá SĐT về chỉ chữ số; chuẩn hoá đầu 0084 (13 số), 840 (12 số), 84 (11 số) -> 0 + 9 số. */
 export function normPhoneDigits(raw) {
   const d = digitsOf(raw);
-  return d.length === 11 && d.startsWith('84') ? '0' + d.slice(2) : d;
+  if (d.length === 13 && d.startsWith('0084')) return '0' + d.slice(4);
+  if (d.length === 12 && d.startsWith('840')) return '0' + d.slice(3);
+  if (d.length === 11 && d.startsWith('84')) return '0' + d.slice(2);
+  return d;
 }
 
 const isCompanyDigits = (d) => ((d.length === 10 || d.length === 11) && d[0] === '0') || (d.length === 12 && d.startsWith('84')) || (d.length === 13 && d.startsWith('0084'));
@@ -130,7 +133,7 @@ function gopKhoang(spans) {
  *    thì mới che trọn vẹn, không sót đuôi);
  *  - khoảng che gồm cả dấu phân tách ở giữa, để không sót ký tự lạ lẫn vào.
  */
-function spansTrong(src) {
+function spansTrong(src, allow = null) {
   const spans = [];
   for (const c of src.matchAll(CHAY)) {
     const run = c[0];
@@ -143,7 +146,14 @@ function spansTrong(src) {
       vi += phan.length;
     }
     for (let i = 0; i < nhom.length; i += 1) {
+      let matchedPrev = false;
+      let dPrev = '';
       for (let j = i; j < nhom.length; j += 1) {
+        if (matchedPrev && j > i) {
+          const sep = src.slice(nhom[j - 1].e, nhom[j].s);
+          const isTrailingParen = !dPrev.startsWith('0084') && sep.includes('(') && src[nhom[j].e] === ')';
+          if (isTrailingParen || (allow && allow.has(normPhoneDigits(dPrev)) && sep.includes('('))) break;
+        }
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
         if (d.length > 13) break; // số dài hơn 13 chữ số không phải số điện thoại
@@ -152,8 +162,12 @@ function spansTrong(src) {
           && batDauBangMaHs(nhom, i, j);
         if (laSoDienThoai(d, coMaHs)) {
           spans.push([nhom[i].s, nhom[j].e]);
+          matchedPrev = true;
+          dPrev = d;
           continue; // vẫn thử lát dài hơn (lát 13 chữ số của `0084…`)
         }
+        matchedPrev = false;
+        dPrev = d;
         // Không khớp luật che → thử lát dài hơn (giống hệt `continue` của lõi).
         // Lát này có phải mã HS (8/10 số, không bắt đầu bằng 0) thì cũng vậy:
         // mã HS không khớp luật che nên vốn không bị che; hai nhánh cùng dẫn tới
@@ -188,9 +202,9 @@ function toAllowSet(allowPhones) {
 /** Che mọi số điện thoại trong văn bản bằng `***` (giữ nguyên số trong `opts.allowPhones` nếu truyền). */
 export function cheSdt(text, opts = {}) {
   const src = String(text ?? '').normalize('NFKC');
-  let spans = spansTrong(src);
-  const allow = spans.length ? toAllowSet(opts?.allowPhones) : null;
-  if (allow) spans = spans.filter(([s, e]) => !allow.has(normPhoneDigits(src.slice(s, e))));
+  const allow = toAllowSet(opts?.allowPhones);
+  let spans = spansTrong(src, allow);
+  if (allow && spans.length) spans = spans.filter(([s, e]) => !allow.has(normPhoneDigits(src.slice(s, e))));
   if (!spans.length) return src;
   let ra = '', cur = 0;
   for (const [s, e] of spans) { ra += src.slice(cur, s) + '***'; cur = e; }

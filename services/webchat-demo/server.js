@@ -62,13 +62,13 @@ export async function createWebchatDemoApp(opts = {}) {
   const sharedCfg = loadSharedConfig(env);
   const config = {
     ...sharedCfg,
-    staffUsers: new Set(),
+    staffUsers: opts.staffUsers ?? sharedCfg.staffUsers,
     botNames: ['Lễ tân OZ', 'OZ Bot'],
     capChatDay: opts.capChatDay ?? 200,
     capGroupDay: 500,
     capAllDay: opts.capAllDay ?? 5000,
-    capVoiceDay: 0,
-    voiceReplies: 'off',
+    capVoiceDay: opts.capVoiceDay ?? (String(env.CAP_VOICE_DAY ?? '').trim() ? sharedCfg.capVoiceDay : 0),
+    voiceReplies: opts.voiceReplies ?? (String(env.VOICE_REPLIES ?? '').trim() ? sharedCfg.voiceReplies : 'off'),
     dataDir,
     rateLimitPerMin: 30,
     dangTraSauMs: 1500,
@@ -84,7 +84,8 @@ export async function createWebchatDemoApp(opts = {}) {
   const erpLeads = [];
 
   const adminToken = opts.adminToken ?? (env.WEBCHAT_ADMIN_TOKEN || randomBytes(24).toString('hex'));
-  const demoPanel = opts.demoPanel ?? /^(1|true|yes)$/i.test(env.DEMO_PANEL || '0');
+  const prodNoDemo = env.NODE_ENV === 'production' && !/^(1|true|yes)$/i.test(env.ALLOW_DEMO_IN_PROD || '');
+  const demoPanel = opts.demoPanel ?? (prodNoDemo ? false : /^(1|true|yes)$/i.test(env.DEMO_PANEL || '0'));
   const sessionSecret = resolveWebchatSecret({ dataDir, env, opts, fallback: `wc-${adminToken}` });
   const requireVisitorToken = opts.requireVisitorToken ?? !/^(0|false|no)$/i.test(env.WEBCHAT_REQUIRE_TOKEN || '1');
   let gateway = null;
@@ -116,7 +117,11 @@ export async function createWebchatDemoApp(opts = {}) {
     store,
     channel: adapters.multiChannel,
     now,
-    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
+    rules: {
+      capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns,
+      ...(opts.capVoiceDay !== undefined || String(env.CAP_VOICE_DAY ?? '').trim() !== '' ? { capVoiceDay: config.capVoiceDay } : {}),
+      similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false,
+    },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
     log: (...a) => log.error?.('[demo-gate]', ...a),
   });
@@ -134,60 +139,31 @@ export async function createWebchatDemoApp(opts = {}) {
   neural.setCskhPack(cskhPack);
 
   const basePacks = await loadPacks(join(ROOT, 'packs'));
-  const packs = basePacks.filter((p) => p.id !== 'cskh').concat([cskhPack]);
-  const registry = createRegistry(packs);
+  const registry = createRegistry(basePacks.filter((p) => p.id !== 'cskh').concat([cskhPack]));
   engine = createEngine({
-    config,
-    store,
-    channel: adapters.multiChannel,
-    mcp,
-    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest' }) : null,
+    config, store, channel: adapters.multiChannel, mcp,
+    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir }) : null,
     brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
     editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
-    registry,
-    gate,
-    handoff,
-    now,
-    log,
-    runTask: (k, fn) => queue.run(k, fn),
+    registry, gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
   });
   neural.setEngine(engine);
 
   gateway = createWebchatGateway({
-    webChatChannel,
-    engine,
-    store,
-    handoff,
-    debouncer,
-    identityStitch,
-    memorySummary,
-    mediaDir,
+    webChatChannel, engine, store, handoff, debouncer, identityStitch, memorySummary, mediaDir,
     runTask: (k, fn) => queue.run(k, fn),
     allowedOrigins: opts.allowedOrigins ?? (env.WEBCHAT_ALLOWED_ORIGINS || DEFAULT_WEBCHAT_ORIGINS),
-    sessionSecret,
-    requireVisitorToken,
-    exposeProfile: demoPanel,
-    companyPhones: config.companyPhones,
+    sessionSecret, requireVisitorToken, exposeProfile: demoPanel, companyPhones: config.companyPhones,
     ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
     ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
     publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
-    formatText: (s) => formatWebchatText(s),
-    beforeEngine: neural.beforeEngine,
-    now,
-    log,
+    formatText: (s) => formatWebchatText(s), beforeEngine: neural.beforeEngine, now, log,
   });
   const omnichannelWebhooks = createOmnichannelWebhooks({
-    getAccount: adapters.getAccount,
-    isExcludedUser: adapters.isExcludedUser,
-    getMessengerChannel: adapters.getMessengerChannel,
-    getZaloOaChannel: adapters.getZaloOaChannel,
-    engine,
-    debouncer,
-    mediaMinio: adapters.mediaMinio,
-    beforeEngine: neural.beforeEngine,
-    runTask: (k, fn) => queue.run(k, fn),
-    now,
-    log,
+    getAccount: adapters.getAccount, isExcludedUser: adapters.isExcludedUser,
+    getMessengerChannel: adapters.getMessengerChannel, getZaloOaChannel: adapters.getZaloOaChannel,
+    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: neural.beforeEngine,
+    runTask: (k, fn) => queue.run(k, fn), now, log,
   });
   reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, companyPhones: config.companyPhones, now, log });
 

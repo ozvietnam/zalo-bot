@@ -89,7 +89,7 @@ describe('Spec 017 — Vòng 2 kiểm định toàn diện ZALO-R2-01..08', () =
     assert.notEqual(web.personId, zalo.personId);
     assert.equal(stitch.getProfileByConv('zalo:victim').linkedConvs.some((c) => c.convId === 'web:attacker'), false);
 
-    const linked = stitch.verifyPhone('web:attacker');
+    const linked = stitch.verifyPhone('web:attacker', '0912888999');
     assert.equal(linked.personId, zalo.personId);
     assert.equal(linked.phoneVerified, true);
     stitch.close();
