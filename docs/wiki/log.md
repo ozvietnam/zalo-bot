@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: d3e4155
 > Cập nhật: 2026-12-06 · commit: 1fd103a
 > Cập nhật: 2026-12-06 · commit: b51bed2
 > Cập nhật: 2026-12-06 · commit: c40a2b2
@@ -36,6 +37,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 036 (`T3601`–`T3604`): Vá biên Vòng 13 (`ZALO-R12-02..05`), UI `packs/hs/giong-quyen.js` & `version` ở `/health` (nhánh `036-va-bien-vong-13`, gốc `d3e4155`)
+
+- **Vì sao:** Báo cáo tái kiểm định Vòng 12 của `oz-kiem-dinh` trên `main @ d3e4155` (`PR #342` & `PR #341`) xác nhận `19/19 PASS_TIER1` XNK, `choBoSung_step_motor_vp -> 8501.31.70`, bảo mật WebChat và đóng `PR #341`, đồng thời ghi nhận các điểm còn sót: (1) lỗi sống `"Giá 1 tệ"` rơi `[tri-gia-hq-lcl]` và `1-token` `"Bao nhiêu tiền"`/`"hỗ trợ đến khi nào"` ở `0-LLM`, `INTERNAL_TERMS_RE` chặn nhầm `[QCVN-101]`/`[ISO-9001]`/`[UN-3480]`, `stripAngleAndCtrl` với thuộc tính/thẻ đóng/`'a < b > c'`, và các trường chưa bọc `cleanSafe` ở `packs/hs/render.js`/`packs/hs/giong-quyen.js` + ghi chú UI dòng 1 khi bật `HS_NHAN_MUC_CHOT=1`; (2) `OFFICE_ASK_RE` cướp `"máy in văn phòng"`/`"quạt văn phòng"`, `PURE_SPEC_BLOCK_RE` nuốt `"VAT từ 8% lên 10%"`/`"vat tu 1/7"`, và `10` biến thể vượt `collectArgHs` ở `core/quyen-agent-loop.js`; (3) `8` biến thể exfil mới, `core/redact.js` vs `findLeak` (`Cookie: a="..."`, `abc***def`, `token=***123456`, URL `/Users/` & `=Bearer+`), và `core/sdt.js:122` nuốt `- 5` của `"0912 345 678 - 5 chiếc"`; (4) `HS_BODY` (`|` khoảng trắng rộng, `85.07.60.90`), `0912***8543`, `PCT_STRIP_RE` (`10 * 20`, `1/7`, `Tỉ lệ 03/04`), `DENIER_VOCAB` (`vali 600d`, `túi 600d giá 250k`, `vỏ ghế 600d`), `packs/cskh/router.js` (`dây đai dài 3m`, `hang gia`, `1 tệ giá bao nhiêu`, `in logo custom`, `Thanh toán tự do qua ngân hàng`), và trường `version` ở `GET /health` của `services/webchat-demo/server.js`.
+- **Đã làm:**
+  - Cập nhật `core/quyen-tool-policy.js` (`229` dòng), `core/text.js` (`102` dòng), `core/receptionist-brain.js` (`247` dòng), `core/quyen-agent-loop.js` (`269` dòng), `packs/cskh/router.js` (`218` dòng), `packs/hs/render.js` (`605` dòng), `packs/hs/giong-quyen.js` (`145` dòng), `core/redact.js` (`198` dòng), `core/sdt.js` (`239` dòng), `services/webchat-demo/server.js` (`271` dòng).
+  - Thêm 4 bộ TDD `test/core/grounding-v13-036.test.mjs`, `test/core/brain-loop-v13-036.test.mjs`, `test/core/router-render-v13-036.test.mjs`, `test/core/security-redact-v13-036.test.mjs`, cập nhật `test/core/security-redact-v12-035.test.mjs:117-118`, hoàn tất `specs/035-va-bien-vong-12/tasks.md` (`T3505`), lập `specs/036-va-bien-vong-13/` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/tien-do.md`, `docs/wiki/an-toan.md`, `docs/wiki/log.md`.
 
 ## 2026-12-06 — Spec 035 (`T3501`–`T3504`): Vá biên Vòng 12 (`ZALO-R11-01..05`) (nhánh `035-va-bien-vong-12`, gốc `1fd103a`)
 

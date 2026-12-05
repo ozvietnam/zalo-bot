@@ -50,6 +50,7 @@ function createDemoMcpFallback() {
 /** Dựng ứng dụng HTTP thử nghiệm WebChat Livesite (tách khỏi port bind để test HTTP port 0 sạch). */
 export async function createWebchatDemoApp(opts = {}) {
   const env = opts.env ?? process.env;
+  const appVersion = String(env.APP_VERSION || env.SOURCE_COMMIT || '').trim();
   const dataDir = opts.dataDir ?? (env.DATA_DIR || './data');
   const dbPath = opts.dbPath ?? (dataDir === ':memory:' ? ':memory:' : join(dataDir, 'webchat-demo.db'));
   const stitchPath = dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-stitch.db');
@@ -178,7 +179,7 @@ export async function createWebchatDemoApp(opts = {}) {
     let pathName = new URL(req.url || '/', 'http://127.0.0.1').pathname;
     if (req.method === 'GET' && pathName === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, service: 'oz-webchat-demo', liveMcp: Boolean(env.OZ_MCP_TOKEN && !opts.mcp) }));
+      res.end(JSON.stringify({ ok: true, service: 'oz-webchat-demo', liveMcp: Boolean(env.OZ_MCP_TOKEN && !opts.mcp), ...(appVersion ? { version: appVersion } : {}) }));
       return;
     }
     if (req.method === 'GET' && pathName === '/metrics') {

@@ -3,12 +3,12 @@
 // không dồn tiêu đề in đậm, bỏ "(Tự động chọn gói N)", bỏ chân "Gõ menu", cảnh báo gợi ý 1 dòng ngắn.
 import { fmtHs } from './format.js';
 import { b } from './style.js';
-import { phanTichChinhSach } from './render.js';
+import { phanTichChinhSach, cleanSafe } from './render.js';
 import { tenNuoc } from './input.js';
 import { canCuThue, canCuChinhSach } from './can-cu.js';
 import { batNhanMucChot, docMucChot, dongMucChot } from './muc-chot.js';
 
-const pct = (v) => (v == null || v === '' ? '—' : /^\d+(\.\d+)?$/.test(String(v)) ? `${v}%` : String(v));
+const pct = (v) => { const s = v == null || v === '' ? '' : cleanSafe(v); return !s ? '—' : /^\d+(\.\d+)?$/.test(s) ? `${s}%` : s; };
 const ngayVN = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : null; };
 /** Tin đầu tối đa 3 căn cứ (issue #136 mục B4). */
 const TOI_DA_CAN_CU = 3;
@@ -50,34 +50,27 @@ export function renderPhanLoaiGiongQuyen({
   // Căn cứ của ý chính sách: văn bản CÒN hiệu lực mà dòng chính sách/giấy phép đầu tiên viện dẫn (Cổng đã kiểm).
   // Văn bản hết hiệu lực / chưa xác minh không làm căn cứ chính (mục B3) → không nêu.
   const { cbGoc, ccCs, tgCap } = chonCanhBaoChinhSach(cs, csData, thuTuc);
-  // Ưu tiên tối đa 3 căn cứ: thuế NK, chính sách/giấy phép (còn hiệu lực), FTA, VAT.
-  const chon = new Set([ccThue.mfn, ccCs, ccThue.fta, ccThue.vat].filter((c) => c?.so).map((c) => c.so).filter((so, i, a) => a.indexOf(so) === i).slice(0, TOI_DA_CAN_CU));
-  const cite = (c, them = '') => (c?.so && chon.has(c.so) ? ` (${c.so}${them})` : '');
+  const safeSo = (c) => cleanSafe(c?.so);
+  const chon = new Set([ccThue.mfn, ccCs, ccThue.fta, ccThue.vat].map(safeSo).filter(Boolean).filter((so, i, a) => a.indexOf(so) === i).slice(0, TOI_DA_CAN_CU));
+  const cite = (c, them = '') => { const so = safeSo(c); return so && chon.has(so) ? ` (${so}${them})` : ''; };
 
   // 1. Tên biểu thuế hoặc lý do ngắn
-  let tenTrongBieu = '';
-  if (tx?.nameVi) {
-    tenTrongBieu = String(tx.nameVi).replace(/^[\s\-–]+/, '').trim().toLowerCase();
-    if (tenTrongBieu.length > 50) tenTrongBieu = `${tenTrongBieu.slice(0, 48)}…`;
-  } else if (chinh?.nameVi) {
-    tenTrongBieu = String(chinh.nameVi).trim().toLowerCase();
-    if (tenTrongBieu.length > 50) tenTrongBieu = `${tenTrongBieu.slice(0, 48)}…`;
-  } else {
-    tenTrongBieu = 'mặt hàng phù hợp';
-  }
+  let tenTrongBieu = cleanSafe(String(tx?.nameVi || '').replace(/^[\s\-–]+/, '')) || cleanSafe(chinh?.nameVi);
+  tenTrongBieu = tenTrongBieu ? tenTrongBieu.toLowerCase() : 'mặt hàng phù hợp';
+  if (tenTrongBieu.length > 50) tenTrongBieu = `${tenTrongBieu.slice(0, 48)}…`;
 
-  // Dòng 1: Mã đề xuất & lý do ngọn
-  const lines = [];
-  const maHsFmt = b(fmtHs(maHs));
-  if (giaDinh) {
-    lines.push(`Dạ theo giả định ${giaDinh} thì mã phù hợp nhất là ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`);
-  } else {
-    const tenHien = String(tenHang || '').trim();
-    lines.push(`Dạ ${tenHien} thì mã phù hợp nhất là ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`);
-  }
-
+  // Dòng 1: Mã đề xuất & lý do gọn
   const mucGq = batNhanMucChot() ? docMucChot(phanLoai) : null;
   const dongGq = mucGq && !mucGq.daChot ? dongMucChot(mucGq.muc) : null;
+  const nhanMa = dongGq ? 'mã gợi ý (chưa chốt) là' : 'mã phù hợp nhất là';
+  const giaDinhSach = cleanSafe(giaDinh);
+  const tenHien = cleanSafe(tenHang) || 'mặt hàng';
+  const maSo = cleanSafe(maHs);
+  const maHsSach = maSo && !maSo.includes('***') ? maSo.replace(/\D/g, '').slice(0, 10) : '';
+  const maHsFmt = maHsSach ? b(fmtHs(maHsSach)) : '—';
+  const lines = [giaDinhSach
+    ? `Dạ theo giả định ${giaDinhSach} thì ${nhanMa} ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`
+    : `Dạ ${tenHien} thì ${nhanMa} ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`];
   if (dongGq) lines.push(dongGq);
 
   // Dòng 2: Thuế NK & ACFTA
@@ -105,7 +98,7 @@ export function renderPhanLoaiGiongQuyen({
     // Khách chưa nói nước mà các mức trên lại tính theo một nước → nói thẳng đó là giả định
     // (issue #177, yêu cầu 3). Mức ACFTA/C/O mẫu E chỉ đúng với hàng Trung Quốc, nên im lặng ở đây
     // là đưa khách một con số thuế không có căn cứ trong lượt (Điều III) và nói như đã biết (Điều VIII).
-    if (giaDinhXuatXu) lines.push(`• Các mức trên em tính theo giả định xuất xứ ${tenNuoc(xuatXu)} — anh/chị cho em biết nước nhập để em tra đúng ạ.`);
+    if (giaDinhXuatXu) lines.push(`• Các mức trên em tính theo giả định xuất xứ ${cleanSafe(tenNuoc(xuatXu)) || 'nước xuất xứ'} — anh/chị cho em biết nước nhập để em tra đúng ạ.`);
   }
 
   // Dòng 4: 1 cảnh báo chính sách quan trọng nhất (nêu số hiệu + thời gian cấp phép ngay tin đầu khi Cổng có — UX-02 / OZV-2092)
@@ -133,19 +126,20 @@ const gocSo = (s) => String(s || '').trim().replace(/^(?:NĐ|TT|QĐ|NQ|CV)\s+/i,
 function chonCanhBaoChinhSach(cs, csData, thuTuc) {
   const plList = csData?.chinhSach?.policyLines || csData?.policyLines || [];
   const gpList = Array.isArray(csData?.giayPhep) ? csData.giayPhep.filter((g) => g && typeof g === 'object') : [];
-  const tenGp = (g) => String(g?.ten || g?.label || g?.tenVi || g?.name || '').trim();
-  const soGp = (g) => gocSo(g?.hieuLuc?.soHieu || g?.soHieu || g?.vanBan || g?.legalBasis);
-  const cbGoc = cs?.muc?.length
+  const tenGp = (g) => cleanSafe(g?.ten || g?.label || g?.tenVi || g?.name);
+  const soGp = (g) => cleanSafe(gocSo(g?.hieuLuc?.soHieu || g?.soHieu || g?.vanBan || g?.legalBasis));
+  const cbRaw = cs?.muc?.length
     ? ((!plList.length && cs.muc.find((m) => /^Giấy phép:/i.test(m))) || cs.muc[0])
     : (gpList.length ? `Giấy phép: ${tenGp(gpList[0]) || 'nhập khẩu theo quy định chuyên ngành'}` : null);
+  const cbGoc = cleanSafe(cbRaw) || null;
   if (!cbGoc) return { cbGoc: null, ccCs: null, tgCap: '' };
   const dauPl = plList.find((p) => (p?.soHieu || p?.thoiGianCap) && cbGoc.startsWith(String(p.text || '').slice(0, 15))) || null;
   const dauGp = gpList.find((g) => tenGp(g) && cbGoc.includes(tenGp(g).slice(0, 15)))
-    || (dauPl?.soHieu ? gpList.find((g) => soGp(g) && soGp(g) === gocSo(dauPl.soHieu)) : null)
+    || (dauPl?.soHieu ? gpList.find((g) => soGp(g) && soGp(g) === cleanSafe(gocSo(dauPl.soHieu))) : null)
     || (/^Giấy phép:|giấy phép/i.test(cbGoc) ? gpList.find((g) => soGp(g) || g.thoiGianCap || g.thoiHanCap) : null)
     || null;
-  const soCs = gocSo(dauPl?.soHieu) || soGp(dauGp);
+  const soCs = cleanSafe(gocSo(dauPl?.soHieu)) || soGp(dauGp);
   const ccCs = soCs ? (canCuChinhSach(thuTuc).find((c) => c.so === soCs && c.dung) || null) : null;
-  const tgCap = String(dauGp?.thoiGianCap || dauGp?.thoiHanCap || dauPl?.thoiGianCap || dauPl?.thoiHanCap || ccCs?.thoiGianCap || '').trim();
+  const tgCap = cleanSafe(dauGp?.thoiGianCap || dauGp?.thoiHanCap || dauPl?.thoiGianCap || dauPl?.thoiHanCap || ccCs?.thoiGianCap || '');
   return { cbGoc, ccCs, tgCap };
 }
