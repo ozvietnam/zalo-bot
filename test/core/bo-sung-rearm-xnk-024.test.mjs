@@ -162,3 +162,96 @@ test('router.js: hasAirSign không bị O(n^2) backtracking trên chuỗi 40.000
   const dt = performance.now() - t0;
   assert.ok(dt < 100, `classifySpecialXnk mất ${dt.toFixed(1)}ms (> 100ms)`);
 });
+
+test('rearm đầy đủ nhánh: expired/failed, gen=2 (:r2), baoTienDo pj:..:r1, guiThoai j:..:r1, nhuongNguoi :r1:nv & recover audit', async () => {
+  const store = openStore(':memory:');
+  const sent = [];
+  const staffSent = [];
+  const voices = [];
+  let nowMs = Date.parse('2026-12-05T10:00:00.000Z');
+  const now = () => new Date(nowMs);
+  const gate = createGate({
+    store,
+    channel: { async sendText(chatId, text) { (chatId === 'staff-room' ? staffSent : sent).push({ chatId, text }); return { ok: true }; }, async sendTyping() {} },
+    now,
+    log: NOOP_LOG,
+  });
+  const setConvState = (st) => store.convs.setState('web:c1', 'c1', st, 'nv', 'test', now().toISOString());
+  const handoff = {
+    stateOf: (id) => (id === 'staff-room' ? 'bot' : (store.convs.get(id)?.state || 'bot')),
+    async note(convId, { loai, dong, idemKey }) {
+      const text = `[${loai}] ${dong({ id: 9 }).join('\n')}`;
+      const g = await gate.send({ idemKey, chatId: 'staff-room', convId: 'staff-room', isGroup: false, turnId: idemKey, kind: 'ticket', text, pack: { id: 'hs', moneyCheck: false }, evidence: [] });
+      return { xong: true, sent: g.decision === 'send', ticket: { id: 9 } };
+    },
+  };
+  let mcpRes = { ok: true, data: { trangThai: 'DANG_XU_LY' } };
+  const registry = createRegistry([{
+    id: 'hs',
+    async onJobResult(job, res) {
+      if (!res) return { replies: [{ text: `hết hạn ${job.maLuot}` }], evidence: [] };
+      const rIdx = res.round || 0;
+      return { replies: [{ text: `kq-${rIdx}` }], evidence: [] };
+    },
+    cauDangTra: () => '⏳ Đang kiểm tra tiếp…',
+  }]);
+  const mcp = { async callTool() { return mcpRes; }, async listTools() { return []; } };
+  const jobs = createJobs({
+    store, mcp, registry, gate, now, log: NOOP_LOG, tools: async () => new Set(), handoff,
+    guiThoai: async (_t, _r, key) => { voices.push(key); },
+  });
+
+  // Lượt 1 (gen=0): hết hạn -> status='expired', rồi rearm=true (gen=1), dính crash 'polling' -> recover() ghi job:<id>:r1
+  const turn1 = { chatId: 'c1', convId: 'web:c1', isGroup: false, turnId: 't1', receivedAt: now().toISOString() };
+  const jId1 = jobs.add(turn1, 'web:c1', 'hs', { maLuot: 'ML-ALL', resultTool: 'ket_qua_phan_loai', context: { boSung: false } });
+  nowMs += 31 * 60_000;
+  await jobs.tick();
+  assert.equal(sent.length, 1);
+
+  // Rearm gen=1 từ trạng thái expired, kẹt 'polling' -> recover() -> tick baoTienDo (pj:..:r1) -> xong gửi j:..:r1 + guiThoai
+  const jId2 = jobs.add({ ...turn1, turnId: 't2', receivedAt: now().toISOString() }, 'web:c1', 'hs', { maLuot: 'ML-ALL', resultTool: 'ket_qua_phan_loai', context: { boSung: true } });
+  assert.equal(jId2, jId1);
+  store.jobs.update(jId2, { status: 'polling' });
+  assert.equal(jobs.recover(), 1);
+  const recRows = store.audit.byTurn(`job:${jId2}:r1`);
+  assert.equal(recRows.filter((a) => a.type === 'error' && a.data?.reason === 'crash-mid-poll').length, 1);
+
+  nowMs += 70_000;
+  await jobs.tick(); // DANG_XU_LY > 60s -> gửi pj:web:c1:ML-ALL:r1
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].text, /Đang kiểm tra tiếp/);
+  assert.equal(store.outbox.hasIdem('pj:web:c1:ML-ALL:r1'), true);
+
+  // Mô phỏng kết quả XONG lượt gen=1 trả về đúng lúc phòng sang 'human' (:234 -> j:..:r1:nv)
+  mcpRes = { ok: true, data: { trangThai: 'XONG' }, round: 1 };
+  const origOnJob = registry.available()[0].onJobResult;
+  registry.available()[0].onJobResult = async (job, res) => {
+    setConvState('human');
+    return origOnJob(job, res);
+  };
+  nowMs += 20_000;
+  await jobs.tick(); // nhánh :234 gửi phiếu j:web:c1:ML-ALL:r1:nv
+  assert.equal(staffSent.length, 1);
+  assert.equal(store.outbox.hasIdem('j:web:c1:ML-ALL:r1:nv'), true);
+
+  // Rearm gen=2 từ 'done' khi phòng vẫn ở 'human' -> nhuongNguoi phải gửi phiếu mới :r2:nv (không bị drop duplicate!)
+  const jId3 = jobs.add({ ...turn1, turnId: 't3', receivedAt: now().toISOString() }, 'web:c1', 'hs', { maLuot: 'ML-ALL', resultTool: 'ket_qua_phan_loai', context: { boSung: true } });
+  assert.equal(jId3, jId1);
+  nowMs += 7_000;
+  await jobs.tick();
+  assert.equal(staffSent.length, 2, 'nhuongNguoi ở gen=2 phải gửi phiếu mới :r2:nv, không bị duplicate với :r1:nv');
+  assert.equal(store.outbox.hasIdem('j:web:c1:ML-ALL:r2:nv'), true);
+
+  // Rearm gen=3 từ 'failed', bot cầm phòng, chốt kết quả + guiThoai j:ML-ALL:r3
+  registry.available()[0].onJobResult = origOnJob;
+  setConvState('bot');
+  store.jobs.update(jId1, { status: 'failed' });
+  jobs.add({ ...turn1, turnId: 't4', receivedAt: now().toISOString() }, 'web:c1', 'hs', { maLuot: 'ML-ALL', resultTool: 'ket_qua_phan_loai', context: { boSung: true } });
+  mcpRes = { ok: true, data: { trangThai: 'XONG' }, round: 3 };
+  nowMs += 7_000;
+  await jobs.tick();
+  assert.equal(sent.at(-1).text, 'kq-3');
+  assert.equal(store.outbox.hasIdem('j:web:c1:ML-ALL:r3'), true);
+  assert.deepEqual(voices, ['j:ML-ALL', 'j:ML-ALL:r1', 'j:ML-ALL:r3']);
+  store.close();
+});

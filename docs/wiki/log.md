@@ -33,7 +33,7 @@ Quy ước:
 ## 2026-12-05 — Spec 024 (`T2401`–`T2403`): Tái vũ trang `bo_sung_du_kien` cùng `maLuot` (`oz-gateway 0.1.0`) & gia cố `XNK-04/14/22`, hiệu năng `router` (nhánh `024-sua-bo-sung-du-kien-va-xnk`, gốc `4cfaccf`)
 
 - **Vì sao:** khi nghiệm thu Cổng thật sau Spec 023 trên `livesite-letan-web`, `bo_sung_du_kien` của `oz-gateway 0.1.0` trả lại chính `maLuot` lượt 1 (`Ca 2`), làm `store.jobs.add` đụng ràng buộc `UNIQUE(pack, ma_luot)` rồi trả `null` (`jobs: 0`) và khóa `idem_key` cũ ở `outbox` chặn tin lượt 2; đồng thời kiểm sống `probe-live-023` ghi nhận `XNK-04` lặp `9019.10.10` qua `tra_thue`, `XNK-22` fallback cắt mất `39/2015`/`60/2019`/`truy thu`/`xử phạt` trước chữ `. `, và `oz-pr-auditor` lưu ý `hasAirSign` chưa có neo `(?<![\d.,])`.
-- **Kết quả:** cập nhật `core/store/queue.js:125` (`168` dòng), `core/jobs.js:94,154,260` (`271` dòng), `core/knowledge/oz-tri-thuc-co-so.json:1` (`174` dòng, `21` thẻ) và `packs/cskh/router.js:63,92` (`205` dòng).
+- **Kết quả:** cập nhật `core/store/queue.js:125` (`168` dòng), `core/jobs.js:75,96,155,261` (`272` dòng — bảo toàn `:r<gen>` trên cả `nhuongNguoi` `:nv`, `baoTienDo` `pj:`, `tick` `j:`/`guiThoai` và `recover` `audit`), `core/knowledge/oz-tri-thuc-co-so.json:1` (`174` dòng, `21` thẻ) và `packs/cskh/router.js:63,92` (`205` dòng).
 - **Kiểm thử:** bổ sung `test/core/bo-sung-rearm-xnk-024.test.mjs:1`.
 
 ## 2026-12-05 — Spec 023 (`T2301`–`T2304`): Vá Toàn Diện Vòng 6 → Vòng 7 `ZALO-R6-01..06` (`oz-kiem-dinh`, nhánh `023-va-toan-dien-vong-7`, gốc `c4f5b12`)

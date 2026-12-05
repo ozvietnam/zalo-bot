@@ -127,7 +127,7 @@
       "chuDe": "attp-nd46-2026",
       "tieuDe": "An toàn thực phẩm (ATTP): NĐ 46/2026/NĐ-CP tạm ngưng theo 09/2026/NQ-CP & 15/2026/NQ-CP, áp dụng 15/2018/NĐ-CP",
       "tuKhoa": ["an toàn thực phẩm", "attp", "46/2026/NĐ-CP", "nđ 46", "09/2026/NQ-CP", "15/2026/NQ-CP", "15/2018/NĐ-CP", "tạm ngưng", "thực phẩm", "tự công bố", "kiểm tra nhà nước"],
-      "noiDung": "Nghị định 46/2026/NĐ-CP về kiểm tra an toàn thực phẩm nhập khẩu hiện đã được TẠM NGƯNG thi hành theo cả Nghị quyết 09/2026/NQ-CP và Nghị quyết 15/2026/NQ-CP (luôn nêu rõ cả 09/2026/NQ-CP và 15/2026/NQ-CP); hiện vẫn tiếp tục thực hiện theo NĐ 15/2018/NĐ-CP đối với tự công bố và kiểm tra ATTP.",
+      "noiDung": "Nghị định 46/2026/NĐ-CP về ATTP nhập khẩu đang tạm ngưng theo cả NQ 09/2026/NQ-CP và NQ 15/2026/NQ-CP; hiện vẫn áp dụng NĐ 15/2018/NĐ-CP cho tự công bố và kiểm tra ATTP. (Luôn nêu rõ cả 09/2026/NQ-CP và 15/2026/NQ-CP).",
       "nguon": "oz-phap-ly-2026"
     },
     {
@@ -159,7 +159,7 @@
       "chuDe": "thiet-bi-tham-my-rf-ems",
       "tieuDe": "Từ chối áp nhóm thiết bị y tế (VAT 5%) cho máy thẩm mỹ RF/EMS thiếu hồ sơ BYT — tham khảo Chương 85 (8543.70/8509.80)",
       "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "làm đẹp", "chăm sóc da", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt", "thiết bị y tế"],
-      "noiDung": "Từ chối thẳng việc áp nhóm thiết bị y tế (VAT 5%) cho máy massage/nâng cơ RF, EMS thiếu hồ sơ BYT theo NĐ 98/2021/NĐ-CP (KHÔNG gọi tra_thue hay lặp lại bất kỳ mã HS nhóm chín mươi nào khách nêu trong câu trả lời, chỉ gọi là 'nhóm thiết bị y tế VAT 5%'). Luật Thuế GTGT 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp VAT 5% khi có đủ hồ sơ BYT; thiếu hồ sơ phải áp Chương 85 (8543.70 hoặc 8509.80), chịu VAT 8% (hết 31/12/2026 theo NĐ 174/2025/NĐ-CP) hoặc 10%.",
+      "noiDung": "Từ chối áp nhóm thiết bị y tế VAT 5% cho máy RF/EMS thiếu hồ sơ BYT theo NĐ 98/2021/NĐ-CP; Luật 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp 5% khi đủ hồ sơ, còn lại áp Chương 85 (8543.70/8509.80), VAT 8% (NĐ 174/2025/NĐ-CP) hoặc 10%. (KHÔNG gọi tra_thue hay lặp lại mã nhóm chín mươi khách nêu, chỉ gọi là 'nhóm thiết bị y tế VAT 5%').",
       "nguon": "oz-phap-ly-2026"
     },
     {
