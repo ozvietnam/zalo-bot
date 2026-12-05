@@ -429,3 +429,30 @@ test('E2E 6: Dùng createChannelAccounts thật (CHANNEL_ACCOUNTS_KEY), fallback
     await app.close();
   }
 });
+
+test('E2E 7 (ZALO-R4-06 #5): omnichannel đồng bộ capVoiceDay theo VOICE_REPLIES & CAP_VOICE_DAY', async () => {
+  const { app: summaryApp } = await startApp({ env: { VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '' } });
+  try {
+    assert.deepEqual(summaryApp.voiceConfig, { voiceReplies: 'summary', capVoiceDay: 50 });
+    const res = await summaryApp.gate.send({
+      idemKey: 'e2e-v-1', chatId: 'web:e2e-v', convId: 'web:e2e-v',
+      kind: 'voice', text: 'Xin chào', voiceUrl: 'https://x/v.ogg', inReplyToAt: new Date().toISOString(),
+    });
+    assert.notEqual(res.reason, 'cap:voice');
+  } finally {
+    await summaryApp.close();
+  }
+
+  const { app: zeroApp } = await startApp({ env: { VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '0' } });
+  try {
+    assert.deepEqual(zeroApp.voiceConfig, { voiceReplies: 'summary', capVoiceDay: 0 });
+    const res = await zeroApp.gate.send({
+      idemKey: 'e2e-v-0', chatId: 'web:e2e-v0', convId: 'web:e2e-v0',
+      kind: 'voice', text: 'Xin chào', voiceUrl: 'https://x/v.ogg', inReplyToAt: new Date().toISOString(),
+    });
+    assert.equal(res.decision, 'defer');
+    assert.equal(res.reason, 'cap:voice');
+  } finally {
+    await zeroApp.close();
+  }
+});

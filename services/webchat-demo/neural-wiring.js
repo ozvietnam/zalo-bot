@@ -38,7 +38,7 @@ export function createErpLeadClient({ env, opts, erpLeads, now, log, companyPhon
 export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel }) {
   const companyPhones = config?.companyPhones?.size ? config.companyPhones : DEFAULT_COMPANY_PHONES;
   const knowledgeHub = createKnowledgeHub({ log });
-  const neuralContext = createNeuralContext({ store, identityStitch, sessionTtlMs: config.sessionTtlMs, now });
+  const neuralContext = createNeuralContext({ store, identityStitch, sessionTtlMs: config.sessionTtlMs, companyPhones, hotline: config?.hotline, now });
   const agentLoop = createQuyenAgentLoop({
     apiKey: geminiKey,
     models: ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'],
@@ -58,6 +58,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     knowledgeHub,
     agentEnabled: opts.agentEnabled !== undefined ? Boolean(opts.agentEnabled) : Boolean(geminiKey),
     companyPhones,
+    hotline: config?.hotline,
     log,
   });
   const erpLeadClient = createErpLeadClient({ env, opts, erpLeads, now, log, companyPhones });

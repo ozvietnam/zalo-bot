@@ -312,4 +312,24 @@ test('ZALO-R3-03: an-danh che /Users/..., tên 1 âm tiết qua xưng hô, URL P
   assert.ok(mixed.includes(`tờ khai tk ${soTk12}`));
 });
 
+test('ZALO-R4-03 & R4-06 #3: anDanhVanBan che MST, JSON CMND, chuyển qua NH/chuyển khoản, URL ;secret= và domain lạ', () => {
+  const cccd = ['079', '090', '001234'].join('');
+  const stkA = ['1234', '5678', '9012', '34'].join('');
+  const stkB = ['1903', '5566', '7788', '99'].join('');
+  const secVal = ['mytop', 'secret', '123456'].join('');
+  const soTk12 = ['105234', '567890'].join('');
+
+  assert.equal(anDanhVanBan('MST công ty ABC 3701234567'), 'MST: ***');
+  assert.equal(anDanhVanBan('Mã số thuế công ty TNHH ABC XNK Việt Nam 3701234567'), 'Mã số thuế: ***');
+  assert.equal(anDanhVanBan('chi nhánh 0101234567-001'), 'chi nhánh ***');
+  assert.equal(anDanhVanBan('{"cmnd": "024123456"}'), '{"cmnd": "***"}');
+  assert.equal(anDanhVanBan(`chuyển qua NH ${stkA} nhé`), 'chuyển qua NH *** nhé');
+  assert.equal(anDanhVanBan(`chuyển khoản ${stkB}`), 'chuyển khoản ***');
+  assert.equal(anDanhVanBan(`https://example.com/a;secret=${secVal}`), 'https://example.com/a;secret=***');
+  assert.equal(anDanhVanBan(`https://evil.com/item/${cccd}`), 'https://evil.com/item/***');
+
+  const giu = `https://detail.1688.com/offer/${cccd} | tờ khai tk ${soTk12} | mã HS 84137090 | đơn hàng năm 2026`;
+  assert.equal(anDanhVanBan(giu), giu);
+});
+
 

@@ -1,5 +1,6 @@
 # An toàn
 
+> Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
 > Cập nhật: 2026-12-05 · commit: 8b9d62b
 > Cập nhật: 2026-12-04 · commit: b784aae
@@ -29,7 +30,7 @@ Nơi duy nhất trong toàn bộ mã nguồn sản xuất gọi `channel.sendTex
 | VI | Đơn giản, không phụ thuộp | Đạt phần lớn (`package.json:8` Node ≥ 22.13, 0 dependency; 1 tệp `core/` vượt 300 dòng (`core/engine.js`); 3 tệp `packs/hs/` vượt 300 dòng) |
 | VII | Sai thì dừng | Đạt (`core/gate-decide.js:91`, `core/gate.js:214`, `core/handoff-ticket.js:107`, `server.js:74`, `server.js:87`) |
 | VIII | Trung thực với khách | Đạt (`core/intents.js:185`, `core/intents.js:202`, `packs/hs/packages.js:196`, `packs/hs/input.js:686`) |
-| IX | Bí mật không bao giờ lộ | Đạt (`core/redact.js:111`, `core/sdt.js:203`, `core/sanitizer.js:97`, `core/webchat-security.js:35`, `scripts/audit.mjs:29`, `core/gate-decide.js:170`) |
+| IX | Bí mật không bao giờ lộ | Đạt (`core/redact.js:121`, `core/sdt.js:203`, `core/sanitizer.js:112`, `core/webchat-security.js:35`, `scripts/audit.mjs:29`, `core/gate-decide.js:170`) |
 
 ---
 
@@ -226,16 +227,16 @@ Mức thuế MFN/FTA Cổng OZ trả về và dòng mô tả tờ khai (`sinh_mo
 
 **Đã có code.**
 
-- Che bí mật token/Bearer & PII (email, CCCD/CMND 9–12 số, MST tên công ty/dãn nhóm, STK ngoặc/`tại`, đường dẫn `/Users/` & token gạch nối): `core/redact.js:111` (tách riêng `redactSecrets` ở `core/redact.js:89` cho các mô-đun có bộ che PII chuyên biệt, vẫn che token/email trong path/query URL và path nội bộ).
-- Phát hiện đường dẫn nội bộ và stack trace: `core/redact.js:134` (`findLeak`, bao gồm `AIza...`, `sk-...`, `EAA...`, `xoxb-...`, JWT `eyJ...`, query bí mật/email URL, `'pii'`).
+- Che bí mật token/Bearer & PII (email, CCCD/CMND 9–12 số/JSON, MST tên công ty tới 12 từ, STK ngoặc/`tại`/`NH`/`chuyển khoản`, đường dẫn `/Users/` & `;secret=`): `core/redact.js:121` (tách riêng `redactSecrets` ở `core/redact.js:98`, giới hạn `isEcomCccdSegment` theo domain TMĐT tại `core/redact.js:33`).
+- Phát hiện đường dẫn nội bộ và stack trace: `core/redact.js:144` (`findLeak`, bao gồm `AIza...`, `sk-...`, `EAA...`, `xoxb-...`, JWT `eyJ...`, query/param bí mật `?&#;`, `'pii'`).
 - Bảo mật WebChat, chống IDOR/CSRF/SSRF & bảo vệ `/metrics`: `core/webchat-security.js:10` (CORS whitelist), `core/webchat-security.js:35` (HMAC `visitorToken`, mặc định bắt buộc `requireVisitorToken = true` tại `core/webchat-gateway.js:50`), `core/webchat-security.js:60` (`resolveClientIp`), `core/webchat-security.js:81` (`canReadMetrics` Bearer/loopback), `core/ssrf-guard.js:73` (`validateExternalMediaUrl` chặn IPv4/IPv6 nội bộ & domain rebinding `.nip.io/.sslip.io/.xip.io/.localtest.me/.lvh.me`), `core/ssrf-guard.js:128` (`pinnedDownloadBuffer` với `agent: false` + tổng deadline) + `core/media-minio.js:125` + `packs/hs/flow-photo.js:21`.
-- Chống lộ chứng cứ giả qua câu khách & Prompt Injection đa tầng: `core/quyen-agent-loop.js:41` (`stripAngleAndCtrl` cho toàn bộ trường prompt, bỏ tin khách/`untrusted` khỏi `extraEvidence` tại `core/quyen-agent-loop.js:165`), `core/quyen-tool-policy.js:188` (`verifyGroundedReply` bắt `"50 đô"`/`"99 phần trăm"` và miễn `"9000 BTU"`), `core/receptionist-brain.js:162` (`askGemini` bắt buộc kiểm chứng số liệu & tách `untrusted`), `services/webchat-demo/neural-wiring.js:110` (`aiLiveBridge` đánh dấu `lichSuPhien` `untrusted: true`), `packs/hs/vision.js:48` (chỉ đọc `/api/webchat/media/...` qua `localMediaDir`, kiểm DNS khi có `lookupFn` & cách ly `caption` trong `<ghi_chu_khach_khong_tin_cay>`).
+- Chống lộ chứng cứ giả qua câu khách & Prompt Injection đa tầng: `core/quyen-agent-loop.js:40` (`stripAngleAndCtrl` cho mọi trường prompt & đệ quy trên `functionResponse` công cụ tại `core/quyen-agent-loop.js:250`, tự sửa có kiểm soát + lọc nhiễu tại `core/quyen-agent-loop.js:218`), `core/quyen-tool-policy.js:195` (`verifyGroundedReply` chặn HS gạch nối & `EUR`/`CNY`/`NDT`/`bảng`, miễn đơn vị kỹ thuật mọi độ dài), `core/receptionist-brain.js:161` (`askGemini` loại `raw` khỏi `evidence`, `offlineFallback` lọc `!m?.untrusted` tại `core/receptionist-brain.js:85`), `services/webchat-demo/neural-wiring.js:110` (`aiLiveBridge` đánh dấu `lichSuPhien` `untrusted: true`), `packs/hs/vision.js:73` (đọc `/api/webchat/media/...` qua `localMediaDir` cho path & trusted host, kiểm DNS khi có `lookupFn` & cách ly `caption`).
 - Cửa chặn tin rò rỉ: `core/gate-decide.js:170` (`findLeak`), phối hợp kiểm tiền rò ở `core/handoff-dong.js:28` trước khi `redact`.
-- Che số điện thoại cá nhân theo chuẩn quốc gia: `core/sdt.js:203` (`cheSdt` hỗ trợ `allowPhones`, chuẩn hóa `0084`/`840`/`+84 (0)` & hậu tố máy nhánh `(1)` khi giữ hotline), giữ `DEFAULT_COMPANY_PHONES` tại `core/config.js:35`, phân biệt rõ mã HS và số điện thoại (`core/sdt.js:43` `looksLikeHsCode`).
-- Mô-đun khử trùng dữ liệu nhạy cảm: `core/sanitizer.js:97` (`cheSdt`), `core/sanitizer.js:136` (`cheSoTaiKhoan`), `core/sanitizer.js:150` (`cheThongTinNhayCam`).
+- Che số điện thoại cá nhân theo chuẩn quốc gia: `core/sdt.js:203` (`cheSdt` hỗ trợ `allowPhones`, chuẩn hóa `0084`/`840`/`+84 (0)` & hậu tố máy nhánh `(1)` khi giữ hotline), giữ `DEFAULT_COMPANY_PHONES` tại `core/config.js:35`, dùng `normPhoneDigits` ở `core/customers.js:20` & hotline động ở `core/neural-context.js:34`, `packs/cskh/index.js:169`.
+- Mô-đun khử trùng dữ liệu nhạy cảm: `core/sanitizer.js:112` (`cheSdt`), `core/sanitizer.js:145` (`cheSoTaiKhoan`), `core/sanitizer.js:151` (`cheThongTinNhayCam`).
 - CLI tra cứu audit che trước khi in: `scripts/audit.mjs:29` (kết hợp `cheSdt`, `redact`, regex khoá và đường dẫn nội bộ).
-- Giám sát an toàn 0 rò rỉ dữ liệu (SC-002 của spec 007): `scripts/giam-sat/sc-002.js:47` (`kiemTraSc002`) và `scripts/giam-sat/an-danh.js:148` (`anDanhVanBan`, hỗ trợ đường dẫn `/Users/` và tên khách 1 âm tiết).
-- Lỗi API không kèm thông báo lỗi gốc: `packs/hs/index.js:91`, `packs/hs/vision.js:33-40`, bảo chứng bởi `test/core/loi-goc-khach.test.mjs:101-135`, `test/core/bao-mat-kiem-dinh-016.test.mjs:1`, `test/core/bao-mat-kiem-dinh-017.test.mjs:1` và `test/core/bao-mat-kiem-dinh-018.test.mjs:1`.
+- Giám sát an toàn 0 rò rỉ dữ liệu (SC-002 của spec 007): `scripts/giam-sat/sc-002.js:47` (`kiemTraSc002`) và `scripts/giam-sat/an-danh.js:148` (`anDanhVanBan`, bật `includeMstStk: true`, đường dẫn `/Users/` và tên khách 1 âm tiết).
+- Lỗi API không kèm thông báo lỗi gốc: `packs/hs/index.js:91`, `packs/hs/vision.js:57-64`, bảo chứng bởi `test/core/loi-goc-khach.test.mjs:101-135`, `test/core/bao-mat-kiem-dinh-016.test.mjs:1`, `test/core/bao-mat-kiem-dinh-017.test.mjs:1`, `test/core/bao-mat-kiem-dinh-018.test.mjs:1` và `test/core/bao-mat-kiem-dinh-019.test.mjs:1`.
 
 ---
 

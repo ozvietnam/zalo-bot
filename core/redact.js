@@ -12,24 +12,33 @@ const INTERNAL_PATH_RE = /(^|[\s@"'(=:])(?:\/(?:home|opt|Users)\/[^\s"'(),;]*|[A
 const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/;
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
 const SECRET_SHAPES = /\bBearer\s+\S+|\bbot\d+:[\w-]+|\bAIza[A-Za-z0-9_-]{30,}|\bsk-[\w-]{16,}|\bxox[baprs]-[A-Za-z0-9-]{10,}|\bgh[pousr]_[A-Za-z0-9_]{16,}|\bglpat-[A-Za-z0-9_-]{12,}|\bEAA[A-Za-z0-9]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/;
-const SECRET_QUERY_RE = /([?&#](?:access_token|token|secret|client[_-]?secret|password|passwd|pwd|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)(?!\*\*\*(?:[&#\s,;]|$))[^&#\s,;]+/gi;
+const SECRET_QUERY_RE = /([?&#;](?:access_token|token|secret|client[_-]?secret|password|passwd|pwd|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)(?!\*\*\*(?:[&#\s,;"']|$))[^&#\s,;"']+/gi;
 const URL_RE = /https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)[^\s"'<>,;|]*/giu;
 const URL_SPLIT_RE = /(https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)(?:\/|[?#])[^\s"'<>,;|]*)/giu;
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const UUID_SPLIT_RE = /(\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)/gi;
 
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const DOC_KW_RE = /(?<![\p{L}\p{N}])((?:cccd|cmnd|c[aă]n\s*c[uư][oớ]c(?:\s*c[oô]ng\s*d[aâ]n)?|[đd][iị]nh\s*danh(?:\s*c[aá]\s*nh[aâ]n)?)(?:\s*[:#-])?(?:\s+(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà)){0,3}(?:\s*[:#-]\s*|\s*))(?:\d[\s.-]*){8,11}\d(?![\p{L}\d]|\.\d)/giu;
+const DOC_KW_RE = /(?<![\p{L}\p{N}])((?:cccd|cmnd|c[aă]n\s+c[uư][oớ]c(?:\s+c[oô]ng\s+d[aâ]n)?|[đd][iị]nh\s+danh(?:\s+c[aá]\s+nh[aâ]n)?)(?:\s+(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà)){0,3}(?:\s*["']\s*[:#=-]\s*["']?|\s*[:#=-]\s*["']?|\s+["']?))(?!\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?)(?:\d[\s.-]*){8,11}\d(?![\p{L}\d]|\.\d)/giu;
 const CCCD_SPACED_RE = /(?<![\p{L}\d.])0\d{2}[\s.-]\d{3}[\s.-]\d{3}[\s.-]\d{3}(?![\p{L}\d]|\.\d)(?!\s*(?:đ|vn[dđ]|đồng|usd|t[eệ]|rmb|kg|g|mg|mm|cm|m|km|w|kw|v|kv|a|hz|l[ií]t|ml|cbm|m3|t[aấ]n|c[aá]i|chi[eế]c|b[oộ]|%)(?![\p{L}\p{N}]))/giu;
 const DOC12_RE = /(?<![\p{L}\d.])\d{12}(?![\p{L}\d]|\.\d)/gu;
 const MST_BRANCH_RE = /(?<![\d.])\d{10}-\d{3}(?![\d]|\.\d)/g;
 const MST_NUM = '(?:\\d{10}(?:-\\d{3})?|\\d{3}[\\s.-]\\d{3}[\\s.-]\\d{4}(?:[\\s.-]\\d{3})?|\\d{4}[\\s.-]\\d{3}[\\s.-]\\d{3}(?:[\\s.-]\\d{3})?)';
 const UNIT_GUARD = '(?!\\s*(?:đ|vn[dđ]|đồng|usd|t[eệ]|rmb|triệu|nghìn|ngàn|tỷ|kg|g|mg|mm|cm|m|km|w|kw|v|kv|a|hz|l[ií]t|ml|cbm|m3|t[aấ]n|c[aá]i|chi[eế]c|b[oộ]|%)(?![\\p{L}\\p{N}]))';
-const MST_KW_RE = new RegExp(`(?<![\\p{L}\\p{N}])(mst|m[aã]\\s+s[oố]\\s+thu[eế])(?:\\s*[:#-])?(?:[^\\S\\n]+(?!(?:hs|hscode|t[oờơ]|khai)(?![\\p{L}\\p{N}]))[\\p{L}\\p{N}&.-]*\\p{L}[\\p{L}\\p{N}&.-]*){0,6}[^\\S\\n]*(?:[:#-][^\\S\\n]*)?${MST_NUM}(?![\\d]|\\.\\d)${UNIT_GUARD}`, 'giu');
+const MST_KW_RE = new RegExp(`(?<![\\p{L}\\p{N}])(mst|m[aã]\\s+s[oố]\\s+thu[eế])(?:\\s*[:#-])?(?:[^\\S\\n]+(?!(?:hs|hscode|t[oờơ]|khai)(?![\\p{L}\\p{N}]))[\\p{N}&.-]*\\p{L}[\\p{L}\\p{N}&.-]*){0,12}(?:[^\\S\\n]*[:#-][^\\S\\n]*|[^\\S\\n]+)${MST_NUM}(?![\\d]|\\.\\d)${UNIT_GUARD}`, 'giu');
 const CUSTOMS_DOC_CTX_RE = /(?:t[oờơ]\s*khai|m[aã]\s*hs|hs\s*code|nh[oó]m\s*hs|m[aã]\s*h[aà]ng)(?:\s*tk)?\s*[:#-]?\s*$/iu;
 const URL_CCCD_Q_RE = /(?<!\d)0\d{11}(?!\d)/g;
 const URL_CCCD_PATH_RE = /\/0\d{11}(?=[/?#]|$)/g;
-const isEcomCccdSegment = (head, offset) => /\/imgextra\/|\/(?:offer|item|product|goods)$/i.test(head.slice(0, offset));
+const ECOM_HOSTS = /(?:^|\.)(?:1688|taobao|tmall|alicdn|alibaba)\.com$/i;
+const isEcomCccdSegment = (head, offset) => {
+  if (!/\/imgextra\/|\/(?:offer|item|product|goods)$/i.test(head.slice(0, offset))) return false;
+  try {
+    const { hostname } = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(head) ? head : `https://${head}`);
+    return ECOM_HOSTS.test(hostname.replace(/\.+$/, ''));
+  } catch {
+    return false;
+  }
+};
 
 const looksSecret = (run) => /\d/.test(run) && /[A-Za-z]/.test(run);
 const hasMatch = (re, s) => { re.lastIndex = 0; return re.test(s); };
@@ -90,7 +99,8 @@ export function redactSecrets(s) {
   const step1 = String(s ?? '')
     .replace(BEARER, 'Bearer ***')
     .replace(BOT_TOKEN, 'bot***')
-    .replace(KNOWN_SECRET_RE, '***');
+    .replace(KNOWN_SECRET_RE, '***')
+    .replace(SECRET_QUERY_RE, '$1***');
   return step1.split(URL_SPLIT_RE).map((part, i) => (
     i % 2 === 1
       ? scrubQuery(part)
@@ -99,11 +109,11 @@ export function redactSecrets(s) {
 }
 
 /** Che Email và CCCD/CMND ngoài URL/UUID (dùng cho anonymizer / an-danh; có thể giữ `tờ khai tk <12 số>`). */
-export function redactIdentity(s, { preserveCustomsDoc = false, maskSpacedOnly = false } = {}) {
+export function redactIdentity(s, { preserveCustomsDoc = false, maskSpacedOnly = false, includeMstStk = false } = {}) {
   return String(s ?? '').split(URL_SPLIT_RE).map((part, i) => (
     i % 2 === 1
       ? (maskSpacedOnly ? part : scrubUrlPath(part))
-      : redactSeg(part, { preserveCustomsDoc, maskSpacedOnly, includeMstStk: false })
+      : redactSeg(part, { preserveCustomsDoc, maskSpacedOnly, includeMstStk })
   )).join('');
 }
 

@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
 > Cập nhật: 2026-12-05 · commit: 8b9d62b
 > Cập nhật: 2026-12-04 · commit: b784aae
@@ -26,6 +27,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-05 — Spec 019 (`T1901`–`T1904`): Vá Toàn Diện Vòng 4 → Vòng 5 `ZALO-R4-01..06` (`oz-kiem-dinh`, nhánh `019-va-toan-dien-vong-5`, gốc `65beb7f`)
+
+- **Vì sao:** đợt tái kiểm định Vòng 4 từ `oz/oz-kiem-dinh` (`65beb7f`) xác nhận đạt `7/7` nhóm cốt lõi `ZALO-R3-01..07` (`8/8` SSRF, `5/5` Ca 1–5 XNK), đồng thời chỉ ra `5` lỗi `P1` (`ZALO-R4-01..05`) + `6` mục `P2` (`ZALO-R4-06`): URL đầy đủ từ `saveInlinePhoto` bị chặn vì `packs/hs/vision.js:73` chỉ khớp đường dẫn tương đối; 4 đường né `RE_SHTT_COUNTERFEIT` lọt xuống `chot-uy-thac`; `redact`/`sanitizer` sót CMND JSON, STK `NH`/`chuyển khoản`, MST `>6` từ & `;secret=`; `askGemini` nạp `raw` vào `evidence`, `offlineFallback` đọc `m.untrusted` & `verifyGroundedReply` lọt HS gạch nối; `typo_may_rua_mat` rơi fallback `2/3` lượt & `buildSafeFallbackFromTraces` in nhầm mã `49070060`; kèm `stripAngleAndCtrl` cho đầu ra công cụ, ngoại tệ `EUR`/`CNY`/`NDT`/`bảng` + miễn đơn vị `>4` số (`100000 mAh`), khóa `isEcomCccdSegment`, che MST ở `anDanhVanBan`, hotline động/`0084`/`840`, khóa host `mediaMatch` ở widget, đồng bộ `capVoiceDay` và siết chính tả/viết hoa đầu dòng trong prompt LLM.
+- **Kết quả:** nâng `packs/hs/vision.js:66` (166 dòng), `public/webchat/widget.js:99` (296 dòng), `services/webchat-demo/server.js:63` (273 dòng), `services/omnichannel/server.js:55` (281 dòng), `core/redact.js:121` (170 dòng), `core/sanitizer.js:145` (246 dòng), `scripts/giam-sat/an-danh.js:148` (204 dòng), `core/customers.js:20` (254 dòng), `core/neural-context.js:34` (192 dòng), `packs/cskh/order-handoff.js:8` (146 dòng), `packs/cskh/index.js:150` (223 dòng), `packs/cskh/router.js:14` (207 dòng), `core/receptionist-brain.js:85` (230 dòng), `core/quyen-tool-policy.js:155` (225 dòng), `core/quyen-agent-loop.js:218` (259 dòng).
+- **Kiểm thử:** bổ sung `test/core/bao-mat-kiem-dinh-019.test.mjs:1`, `packs/hs/test/vision-local-url.test.mjs:1`, `packs/cskh/test/router-shtt-019.test.mjs:1` cùng test hồi quy ở `test/core/` & `test/giam-sat/`.
+- **Trang đổi:** `specs/019-va-toan-dien-vong-5/{spec.md,plan.md,tasks.md}`, `docs/ROADMAP.md`, `docs/wiki/{an-toan,kien-truc,tien-do,trien-khai-van-hanh,log}.md`.
 
 ## 2026-12-05 — Spec 018 (`T1801`–`T1804`): Siết Bảo Mật & Định Tuyến XNK Vòng 3 `ZALO-R3-01..07` (`oz-kiem-dinh`, nhánh `018-siet-bao-mat-va-xnk-vong-3`, gốc `85d0d89`)
 

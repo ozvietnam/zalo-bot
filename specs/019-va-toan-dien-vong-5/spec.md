@@ -1,0 +1,12 @@
+# Đặc tả Spec 019: Vá Vòng 4 → Vòng 5 (`ZALO-R4-01..06`)
+
+- **Nguồn:** Báo cáo tái kiểm định Vòng 4 từ `oz/oz-kiem-dinh` trên `main` `65beb7f` (`reports/2026-12-05-tai-kiem-zalo-bot-65beb7f.md`).
+- **Mục tiêu:** Đóng dứt điểm toàn bộ `5` phiếu `P1` (`ZALO-R4-01..05`) và `6` mục `P2` (`ZALO-R4-06`) trong khi giữ trọn `100%` bề mặt đã đạt ở `ZALO-R3-01..07`.
+
+## Phạm vi 6 nhóm yêu cầu
+1. **`ZALO-R4-01` (`packs/hs/vision.js`):** Nhận diện cả URL đầy đủ `/api/webchat/media/<24hex>.(png|jpg|webp|gif)` trỏ về máy chủ nội bộ/loopback/`publicBaseUrl`/domain tin cậy để đọc an toàn từ `localMediaDir` (`realpathSync` + biên thư mục), tránh vướng `SSRF guard` khi dùng `saveInlinePhoto`.
+2. **`ZALO-R4-02` (`packs/cskh/router.js`):** Vá 4 đường né `RE_SHTT_COUNTERFEIT` (`"không chính hãng"`, `"replica 1:1"`/`"rep"`, chèn `"tránh mua nhầm"`/`"cách lọc"` trong câu tìm xưởng, khoảng cách >40 ký tự giữa `gia cong` và brand hoặc mở rộng danh sách thương hiệu như `Lacoste`) while giữ < 220 dòng.
+3. **`ZALO-R4-03` (`core/redact.js`, `core/sanitizer.js`):** Bắt `{"cmnd": "024123456"}`, STK sau `"NH"`/`"chuyển khoản"`, MST cách >6 từ sau tên công ty, và tham số bí mật phân tách bằng `;` (`;secret=...`) ở cả `redact()` lẫn `findLeak()`.
+4. **`ZALO-R4-04` (`core/receptionist-brain.js`, `core/quyen-tool-policy.js`):** Bỏ `raw` khỏi `evidence` của `askGemini`, lọc `!m.untrusted` trong `offlineFallback`, và chặn mã HS có dấu gạch nối (`8507-60-00`) ở `verifyGroundedReply`.
+5. **`ZALO-R4-05` (`core/quyen-agent-loop.js`, `core/quyen-tool-policy.js`):** Ổn định trả lời câu XNK tiếng Việt không dấu/typo (như `"may rua mat co pin lithium"`): chuẩn hóa hướng dẫn chuyển từ có dấu trước khi gọi `tim_ma_hs`, thêm lượt tự sửa khi `verifyGroundedReply` bác thay vì rơi ngay về `EMPTY_FALLBACK`, và không để `buildSafeFallbackFromTraces` lấy mù quáng `results[0]` sai nhóm hàng từ `tim_ma_hs` (như `49070060`) hoặc bỏ trống khi đã có công cụ/tri thức hợp lệ.
+6. **`ZALO-R4-06` (`6` mục `P2`):** Lọc `<`/`>` trên `cleaned` ở `functionResponse`, thêm tiền tệ `EUR`/`CNY`/`NDT`/`bảng` + miễn đơn vị kỹ thuật >4 chữ số (`100000 mAh`), giới hạn `isEcomCccdSegment` theo domain TMĐT & che MST trong `anDanhVanBan`, đồng nhất `HOTLINE`/`companyPhones` & `0084`/`840` ở `customers`/`neural-context`/`cskh`, khóa `mediaMatch` trong `widget.js` & đồng bộ `capVoiceDay` với `VOICE_REPLIES`, kèm siết chính tả/viết hoa đầu dòng trong prompt LLM.

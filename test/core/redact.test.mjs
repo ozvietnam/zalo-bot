@@ -153,3 +153,56 @@ test('ZALO-R3-03: chặn đường vòng URL/query/fragment, CMND 9 số, MST k�
     assert.equal(redact(s), s, `không được sửa nhầm: ${s}`);
   }
 });
+
+test('ZALO-R4-03 & R4-06 #3: chặn JSON cmnd, MST 7–12 từ xen, URL ;secret=, domain lạ và chuyển NH/khoản', () => {
+  const cccd = ['079', '090', '001234'].join('');
+  const stkA = ['1234', '5678', '9012', '34'].join('');
+  const stkB = ['1903', '5566', '7788', '99'].join('');
+  const secVal = ['mytop', 'secret', '123456'].join('');
+
+  const piiCases = [
+    ['{"cmnd": "024123456"}', '{"cmnd": "***"}'],
+    ['{"cmnd":"024123456"}', '{"cmnd":"***"}'],
+    ["{'cccd': '001090123456'}", "{'cccd': '***'}"],
+    ['{"cmnd": 024123456}', '{"cmnd": ***}'],
+    ['Mã số thuế công ty TNHH ABC XNK Việt Nam 3701234567', 'Mã số thuế: ***'],
+    ['MST công ty cổ phần xuất nhập khẩu dịch vụ tổng hợp ABC 0101234567', 'MST: ***'],
+    [`chuyển qua NH ${stkA} nhé`, 'chuyển qua NH *** nhé'],
+    [`chuyển khoản ${stkB}`, 'chuyển khoản ***'],
+    [`https://evil.com/item/${cccd}`, 'https://evil.com/item/***'],
+    [`https://evil1688.com/offer/${cccd}`, 'https://evil1688.com/offer/***'],
+    [`https://1688.com.evil.com/product/${cccd}`, 'https://1688.com.evil.com/product/***'],
+    [`https://evil.com/1688.com/offer/${cccd}`, 'https://evil.com/1688.com/offer/***'],
+    [`https://1688.com@evil.com/offer/${cccd}`, 'https://[EMAIL]/offer/***'],
+  ];
+  for (const [raw, expected] of piiCases) {
+    assert.equal(findLeak(raw), 'pii', `findLeak phải bắt pii: ${raw}`);
+    assert.equal(redact(raw), expected, `redact sai: ${raw}`);
+    assert.equal(findLeak(redact(raw)), null, `sau redact phải sạch: ${raw}`);
+  }
+
+  const semiUrl = `https://example.com/a;secret=${secVal}`;
+  assert.equal(findLeak(semiUrl), 'secret');
+  assert.equal(redactSecrets(semiUrl), 'https://example.com/a;secret=***');
+  assert.equal(redact(semiUrl), 'https://example.com/a;secret=***');
+  assert.equal(findLeak(redact(semiUrl)), null);
+
+  assert.equal(findLeak('site.com;email:khach@oz.vn'), 'pii');
+  assert.equal(redact('site.com;email:khach@oz.vn'), 'site.com;email:[EMAIL]');
+
+  const safe = [
+    `https://detail.1688.com/offer/${cccd}`,
+    `https://img.alicdn.com/imgextra/i1/${cccd}/O1CN01.jpg`,
+    `https://item.taobao.com/item/${cccd}`,
+    `https://detail.tmall.com/item/${cccd}`,
+    `https://www.alibaba.com/product/${cccd}`,
+    '{"hs": "84137090"}',
+    '{"cmnd": "8413.70.90"}',
+    'cmnd chưa có, mã HS 8413.70.90.90',
+    'MST công ty chưa có mã HS 8413709090',
+  ];
+  for (const s of safe) {
+    assert.equal(findLeak(s), null, `không được bắt nhầm: ${s}`);
+    assert.equal(redact(s), s, `không được sửa nhầm: ${s}`);
+  }
+});

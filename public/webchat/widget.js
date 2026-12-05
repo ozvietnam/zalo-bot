@@ -94,7 +94,13 @@
   }
 
   const ALLOWED_QR_HOSTS = new Set(['img.vietqr.io', 'api.vietqr.io']);
-  const isSafeQrUrl = (raw) => { try { const u = new URL(raw), h = u.hostname.toLowerCase(); return u.protocol === 'https:' && !u.username && !u.password && (ALLOWED_QR_HOSTS.has(h) || h === 'uythacnhapkhau.com' || h.endsWith('.uythacnhapkhau.com')); } catch { return false; } };
+  const isOzHost = (h) => h === 'uythacnhapkhau.com' || h.endsWith('.uythacnhapkhau.com');
+  const isSafeQrUrl = (raw) => { try { const u = new URL(raw), h = u.hostname.toLowerCase(); return u.protocol === 'https:' && !u.username && !u.password && (ALLOWED_QR_HOSTS.has(h) || isOzHost(h)); } catch { return false; } };
+  const isSafeMediaCand = (cand) => {
+    if (!cand) return false;
+    if (cand.startsWith('/api/webchat/media/')) return true;
+    try { const u = new URL(cand), h = u.hostname.toLowerCase().replace(/\.+$/, ''); let ep = ''; try { ep = new URL(endpoint, window.location?.origin).origin; } catch {} return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password && ((ep && u.origin === ep) || h === '127.0.0.1' || h === 'localhost' || isOzHost(h)); } catch { return false; }
+  };
   function renderRichExtras(bbl, text) {
     if (text.includes('THẺ XÁC NHẬN THANH TOÁN VIETQR')) {
       const mAmt = /Số tiền niêm yết:\s*(.+)/.exec(text), mRef = /Mã đơn đối soát:\s*([A-Z0-9]+)/.exec(text), mUrl = /Link mã VietQR:\s*(https:\/\/[^\s]+)/.exec(text);
@@ -139,9 +145,11 @@
 
     const row = el('div', `row ${speaker}`);
     const who = el('div', 'who', speaker === 'me' ? 'Anh/Chị' : (speaker === 'staff' ? 'Chuyên viên OZ' : 'Lễ tân OZ'));
-    const bbl = el('div', 'bbl', clean || (m.photoPreview ? '📷 Đã gửi ảnh' : ''));
-    const mediaMatch = /((?:https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?)?\/api\/webchat\/media\/[a-f0-9]{24,40}\.[a-z]+)/.exec(String(m.text || ''));
-    const imgSrc = m.photoPreview || (mediaMatch ? (mediaMatch[1].startsWith('http') ? mediaMatch[1] : endpoint + mediaMatch[1]) : '');
+    const rawText = String(m.text || '');
+    const mediaMatch = /(?:^|\s)((?:https?:\/\/[^\s/]+)?\/api\/webchat\/media\/[a-f0-9]{24,40}\.[a-z]+)(?=$|\s)/.exec(rawText);
+    const cand = mediaMatch && isSafeMediaCand(mediaMatch[1]) ? mediaMatch[1] : '';
+    const imgSrc = m.photoPreview || (cand ? (cand.startsWith('http') ? cand : endpoint + cand) : '');
+    const bbl = el('div', 'bbl', imgSrc ? (clean || (m.photoPreview ? '📷 Đã gửi ảnh' : '')) : rawText);
     if (imgSrc) { const img = el('img', 'img-thumb'); img.src = imgSrc; bbl.append(document.createElement('br'), img); }
     if (speaker !== 'me') renderRichExtras(bbl, String(m.text || ''));
     row.append(who, bbl);

@@ -326,3 +326,13 @@ test('F6 hai người khác nhau trong cùng nhóm không lẫn hồ sơ', () =>
   assert.equal(u2.turns, 1);
   assert.equal(u2.chat_id, 'g1');
 });
+
+test('ZALO-R4-06 #4: extractPhone chuẩn hoá companyPhones dạng 0084, 840 và +84 (0)', () => {
+  const p0084 = ['0084', ' 912', ' 345', ' 678'].join('');
+  const p840 = ['840', ' 912', ' 345', ' 678'].join('');
+  const pPlus840 = ['+84', ' (0)912', '.345', '.678'].join('');
+  assert.equal(extractPhone(`gọi ${PHONE}`, new Set([p0084])), null);
+  assert.equal(extractPhone(`gọi ${PHONE}`, new Set([p840])), null);
+  assert.equal(extractPhone(`gọi ${PHONE}`, new Set([pPlus840])), null);
+  assert.equal(extractPhone('gọi +84 912 345 678', new Set([p0084.replace(/\s+/g, '')])), null);
+});
