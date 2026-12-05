@@ -3,7 +3,7 @@
 import { extractMoney, normVi } from './text.js';
 import { evidenceNumbers } from './gate-decide.js';
 import { redact } from './redact.js';
-import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
+import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { extractPhone } from './customers.js';
 import { buildQuyenSystemHeader } from './quyen-persona.js';
 import { CONFIRM_PAID_RE } from './quyen-agent-loop.js';
@@ -120,8 +120,8 @@ CẤM BỊA SỐ TIỀN hay MÃ HS ngoài dữ kiện trong Ngữ cảnh hoặc 
 /** Tạo bộ não Lễ tân đa mặt trận (Gemini Flash + tri thức FTS5 + điều phối Spec 009 + fallback offline). */
 export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'], fetchImpl = fetch, timeoutMs = 8000, knowledgeHub = null, agentEnabled = null, companyPhones = DEFAULT_COMPANY_PHONES, hotline = HOTLINE, log = console } = {}) {
   const canUseAgent = agentEnabled !== null ? Boolean(agentEnabled) : Boolean(apiKey);
-  const defaultPhones = companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES;
   const effectiveHotline = String(hotline || '').trim() || HOTLINE;
+  const defaultPhones = buildCompanyPhoneSet([effectiveHotline, ...(companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES)]);
 
   async function askGemini(raw, recentMessages, hsSession, summary, kbHits, kbContext, kbEvidence, personaHeader, contextText, allowPhones) {
     const cleanField = (v, n) => sanitizeUntrusted(v, allowPhones).slice(0, n);

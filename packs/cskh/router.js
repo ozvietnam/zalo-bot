@@ -34,7 +34,7 @@ const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
   String.raw`(?:mo\b[\s\S]{0,16}|dang ky\b[\s\S]{0,25})\b(?:2027|qua ngay|31\/12\/2026|vat)\b`,
   String.raw`\b(?:tri gia tinh thue|tri gia hai quan|local\s*charges?|cuoc am|cic|thc|cfs|d\/o|39\/2015|167\/2025|tham van gia)\b`,
   String.raw`\b(?:phu phi|lcl)\b[\s\S]{0,40}\b(?:tri gia|tinh thue|cong vao)\b`,
-  String.raw`\b(?:quy doi|ty gia|doi tien)\b[^\n]{0,40}\b(?:vnd|rmb|te|usd)\b|\bvnd\b[^\n]{0,30}\b(?:rmb|te)\b`,
+  String.raw`\b(?:quy doi|ty gia|doi tien)\b[^\n]{0,40}\b(?:vnd|rmb|cny|ndt|usd|(?<!\b(?:quoc|thuc|kinh|y|tinh|hau|co|sinh|tri|chi)\s+)te)\b|\bvnd\b[^\n]{0,30}\b(?:rmb|cny|ndt|(?<!\b(?:quoc|thuc|kinh|y|tinh|hau|co|sinh|tri|chi)\s+)te)\b|\b(?:rmb|cny|ndt|(?<!\b(?:quoc|thuc|kinh|y|tinh|hau|co|sinh|tri|chi)\s+)te)\s+(?:sang|ra|ve)\s+vnd\b`,
 ].join('|'));
 const RE_SHTT_RISK = /\b(?:rui ro|xu phat|bi phat|muc phat|nghi dinh|theo nd|nd nao|luat shtt|so huu tri tue|vi pham|co sao|hai quan)\b/;
 

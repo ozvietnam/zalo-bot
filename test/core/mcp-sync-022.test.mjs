@@ -21,6 +21,9 @@ test('Spec 022: 4 công cụ MCP mới là mien_phi (32 công cụ) & sticky cho
   const legalSel = selectAgentTools(catalog, 'Nghị định 98/2021 quy định pháp luật và cặp mã dễ nhầm', { maxToolsPerTurn: 8 }).map((t) => t.name);
   assert.ok(legalSel.includes('hoi_phap_luat'));
   assert.ok(legalSel.includes('tra_cap_ma_de_nham'));
+  const brandSel = selectAgentTools(catalog, 'kiểm tra thương hiệu Gucci và tra trường khai chương 62', { maxToolsPerTurn: 8 }).map((t) => t.name);
+  assert.ok(brandSel.includes('nhan_dien_thuong_hieu'));
+  assert.ok(brandSel.includes('tra_truong_khai_chuong'));
 });
 
 test('Spec 022: sanitizeGeminiSchema giải $ref nội bộ (#/properties/...) và fallback hiểu items/entries/trangThaiHieuLuc/hoi_phap_luat', () => {
@@ -54,6 +57,10 @@ test('Spec 022: sanitizeGeminiSchema giải $ref nội bộ (#/properties/...) v
   }], { userText: '128/2020 Điều 8' });
   assert.match(fbLaw, /128\/2020\/NĐ-CP/);
   assert.match(fbLaw, /Điều 8/);
+  const fbEmptyLaw = buildSafeFallbackFromTraces([{
+    name: 'hoi_phap_luat', ok: true, result: { data: { tomTatNhap: [{}] } },
+  }], { userText: 'hỏi trống' });
+  assert.equal(fbEmptyLaw.includes('Pháp luật hải quan (hoi_phap_luat)'), false);
 });
 
 test('Spec 022: XNK-23 quy đổi VND -> RMB không bị chot-uy-thac cướp luồng & askGemini nhận HOTLINE cấu hình', async () => {
@@ -61,23 +68,31 @@ test('Spec 022: XNK-23 quy đổi VND -> RMB không bị chot-uy-thac cướp lu
   assert.equal(classifySpecialXnk(q, q), 'legal');
   assert.equal(routeCskh({ text: q, channel: 'web-chat' }), null);
 
+  for (const safe of [
+    'Tôi muốn thuê OZ nhập ủy thác thanh toán VND cho hợp đồng quốc tế',
+    'Chuyển tiền VND thanh toán thực tế cho xưởng TQ khi ủy thác',
+    'Báo cước 20kg quốc tế trả bằng VND thực tế hết bao nhiêu',
+  ]) {
+    assert.notEqual(routeCskh({ text: safe, channel: 'web-chat' }), null, `Không được đẩy về legal sai: ${safe}`);
+  }
+
   let sentPrompt = '';
   const brain = createReceptionistBrain({
     apiKey: 'fake-key',
-    hotline: '0972 433 318',
+    hotline: '0911 222 333',
     fetchImpl: async (_url, init) => {
       sentPrompt = JSON.parse(init.body).contents[0].parts[0].text;
       return {
         ok: true, status: 200,
         async json() {
-          return { candidates: [{ content: { parts: [{ text: '{"intent":"chat_le_tan","reply":"Dạ hotline chính thức OZ Việt Nam là 0972 433 318 ạ."}' }] } }] };
+          return { candidates: [{ content: { parts: [{ text: '{"intent":"chat_le_tan","reply":"Dạ hotline chính thức OZ Việt Nam là 0911 222 333 ạ."}' }] } }] };
         },
       };
     },
   });
   const dec = await brain.decide({ text: 'Số hotline liên hệ trực tiếp OZ Việt Nam là số nào ạ' });
-  assert.match(sentPrompt, /0972 433 318/);
-  assert.match(dec.reply, /0972 433 318/);
+  assert.match(sentPrompt, /0911 222 333/);
+  assert.match(dec.reply, /0911 222 333/);
 
   for (const [rel, cap] of [['core/quyen-tool-policy.js', 230], ['packs/cskh/router.js', 220], ['core/receptionist-brain.js', 300]]) {
     const lines = readFileSync(join(ROOT, rel), 'utf8').split('\n').length - 1;

@@ -1,4 +1,4 @@
-// core/quyen-tool-policy.js — Phân loại 28 công cụ Cổng OZ, làm sạch schema Gemini, lọc AI_CHUA_KIEM & chống bịa (Spec 009).
+// core/quyen-tool-policy.js — Phân loại 32 công cụ Cổng OZ, làm sạch schema Gemini, lọc AI_CHUA_KIEM & chống bịa (Spec 009 + 022).
 import { createTenantProfile } from './export-tenant-adapter.js';
 import { normVi, extractMoney } from './text.js';
 import { evidenceNumbers } from './gate-decide.js';
@@ -20,8 +20,8 @@ export const TOOL_TIERS = Object.freeze(Object.fromEntries([
 
 const GEMINI_TYPES = new Set(['STRING', 'NUMBER', 'INTEGER', 'BOOLEAN', 'ARRAY', 'OBJECT']);
 const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
-const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban', 'hoi_phap_luat', 'tra_cap_ma_de_nham'];
-const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4}|cas|hoa chat|phap ly|khai bao|truong khai|de nham|nham ma|phan biet|thuong hieu)\b|\d{1,4}\/\d{4}/;
+const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
+const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4}|cas|hoa chat|phap ly|de nham|nham ma|phan biet)\b|\d{1,4}\/\d{4}/;
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
 const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,-]))(\d{4}(?:\s{0,2}[-./]\s{0,2}\d{4}|(?:(?:\s{0,2}[-./]\s{0,2}|\s{1,2})?\d{2}){1,3})?)(?![\d/]|(?:[.,-]\d))/g;
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
@@ -78,7 +78,7 @@ export function selectAgentTools(allTools, userText = '', opts = {}) {
   const maxToolsPerTurn = opts.maxToolsPerTurn ?? opts.limit ?? 8;
   const sticky = Array.isArray(opts.stickyToolNames)
     ? opts.stickyToolNames
-    : (maxToolsPerTurn >= 6 ? (maxToolsPerTurn >= 8 || LEGAL_TOOL_RE.test(normVi(userText)) ? LEGAL_STICKY : CORE_STICKY) : []);
+    : (maxToolsPerTurn >= 6 ? (LEGAL_TOOL_RE.test(normVi(userText)) ? LEGAL_STICKY : CORE_STICKY) : []);
   return createTenantProfile({ maxToolsPerTurn }).selectRelevantTools(allowed, userText, sticky);
 }
 
@@ -173,10 +173,10 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
     if (vat != null) lines.push(`• VAT: ${String(vat).replace(/%+$/, '')}%`);
     if (Array.isArray(row.giayPhep) && row.giayPhep.length) lines.push(`• Giấy phép/KTCL: ${row.giayPhep.slice(0, 2).map((g) => (typeof g === 'string' ? g : g?.ten || g?.name || '')).filter(Boolean).join('; ')}`);
     const stDoc = row.trangThaiHieuLuc || row.tinhTrang || row.hieuLuc || row.trangThai, thayBoi = Array.isArray(row.biThayTheBoi) && row.biThayTheBoi.length ? row.biThayTheBoi.join(', ') : row.thayThe;
-    const plLaw = !hs && nk == null && vat == null ? ((Array.isArray(d.dieuKhoanNguonA) && d.dieuKhoanNguonA[0]) || (Array.isArray(d.tomTatNhap) && d.tomTatNhap[0]) || null) : null;
+    const plTxt = !hs && nk == null && vat == null ? [((Array.isArray(d.dieuKhoanNguonA) && d.dieuKhoanNguonA[0]) || (Array.isArray(d.tomTatNhap) && d.tomTatNhap[0]) || null)].filter((x) => x && typeof x === 'object').flatMap((p) => [p.soHieu, p.dieu, p.ten, p.tomTat || p.noiDung].filter(Boolean)).join(' — ') : '';
     if (!hs && nk == null && vat == null && (row.soHieu || stDoc || row.ketLuan || row.tomTat)) {
       lines.push(`• Thông tin pháp lý (${t.name || 'tra cứu'}): ${clipClean([row.soHieu || row.ten, stDoc, row.ketLuan || row.tomTat || row.productName, thayBoi ? `thay bằng ${thayBoi}` : ''].filter(Boolean).join(' — '), 200)}`);
-    } else if (plLaw) lines.push(`• Pháp luật hải quan (${t.name || 'tra cứu'}): ${clipClean([plLaw.soHieu, plLaw.dieu, plLaw.ten, plLaw.tomTat || plLaw.noiDung].filter(Boolean).join(' — '), 200)}`);
+    } else if (plTxt) lines.push(`• Pháp luật hải quan (${t.name || 'tra cứu'}): ${clipClean(plTxt, 200)}`);
   }
   if (!lines.length) {
     for (const t of valid.filter((x) => x.name === 'tim_ma_hs')) {
