@@ -77,9 +77,9 @@
     {
       "id": "ktcn-nd-37-2026",
       "chuDe": "ktcn-nd37",
-      "tieuDe": "Kiểm tra chất lượng (KTCN/KTCL) hàng nhập khẩu theo NĐ 37/2026/NĐ-CP",
-      "tuKhoa": ["kiểm tra chất lượng", "ktcn", "ktcl", "nđ 37/2026", "nghị định 37", "công bố hợp quy"],
-      "noiDung": "Theo NĐ 37/2026/NĐ-CP, hàng nhập khẩu thuộc diện kiểm tra chất lượng được phân theo 3 mức độ rủi ro. Doanh nghiệp cần kiểm tra danh mục quản lý chuyên ngành và hoàn tất thủ tục công bố hợp quy hoặc đăng ký kiểm tra chất lượng trước khi thông quan.",
+      "tieuDe": "Kiểm tra chất lượng (KTCN/KTCL) hàng nhập khẩu: NĐ 37/2026/NĐ-CP & 36/2026/TT-BKHCN (thay 02/2024/TT-BTTTT, 132/2008, 74/2018)",
+      "tuKhoa": ["kiểm tra chất lượng", "ktcn", "ktcl", "37/2026/NĐ-CP", "36/2026/TT-BKHCN", "02/2024/TT-BTTTT", "29/2025/TT-BKHCN", "132/2008/NĐ-CP", "74/2018/NĐ-CP", "bkhcn", "phụ lục i", "phụ lục ii", "8517", "wi-fi", "wifi", "tiền kiểm", "hậu kiểm", "công bố hợp quy"],
+      "noiDung": "Thông tư 02/2024/TT-BTTTT đã hết hiệu lực từ 31/12/2025 (chuyển tiếp qua 29/2025/TT-BKHCN); NĐ 132/2008/NĐ-CP và NĐ 74/2018/NĐ-CP bị bãi bỏ từ 01/07/2026. Hiện áp dụng NĐ 37/2026/NĐ-CP và 36/2026/TT-BKHCN (BKHCN): phân loại theo Phụ lục I (rủi ro cao — tiền kiểm trước thông quan) và Phụ lục II (rủi ro trung bình — hậu kiểm, công bố hợp quy), bao gồm nhóm thiết bị Wi-Fi/vô tuyến mã 8517.",
       "nguon": "content-factory/oz-co-so"
     },
     {
@@ -103,7 +103,7 @@
       "chuDe": "vat-giam-8-2026",
       "tieuDe": "Chính sách giảm thuế GTGT (VAT) 8% đến 31/12/2026 và điều kiện áp dụng",
       "tuKhoa": ["vat", "gtgt", "giảm thuế", "8%", "10%", "31/12/2026", "04/01/2027", "174/2025/NĐ-CP", "204/2025/QH15", "181/2025/NĐ-CP", "353/NQ-CP", "66/2025/QH15", "điều hòa", "18000 btu", "24000 btu", "cntt", "hóa chất", "đăng ký"],
-      "noiDung": "Theo NQ 204/2025/QH15 và NĐ 174/2025/NĐ-CP, thuế GTGT (VAT) giảm từ 10% xuống 8% hết ngày 31/12/2026. Theo Điều 15.2 NĐ 181/2025/NĐ-CP, thuế suất tính theo thời điểm đăng ký khai báo hải quan: nếu mở ngày 04/01/2027 mặc định áp 10% trừ khi có văn bản gia hạn mới (NQ 353/NQ-CP mới giao Bộ Tài chính nghiên cứu). Phụ lục I NĐ 174/2025/NĐ-CP không còn đưa nhóm CNTT và hóa chất vào danh mục loại trừ chung (vẫn cần rà chi tiết từng mã HS). Theo Luật Thuế TTĐB 66/2025/QH15 (từ 01/01/2026), điều hòa công suất <= 24.000 BTU (như 18.000 BTU) không chịu TTĐB nên được hưởng VAT 8% nếu đăng ký trong năm 2026.",
+      "noiDung": "Theo NQ 204/2025/QH15 và NĐ 174/2025/NĐ-CP, thuế GTGT (VAT) giảm từ 10% xuống 8% hết ngày 31/12/2026. Theo Điều 15.2 NĐ 181/2025/NĐ-CP, thuế suất tính theo thời điểm đăng ký khai báo hải quan: nếu mở ngày 04/01/2027 mặc định áp 10% trừ khi có văn bản gia hạn mới (NQ 353/NQ-CP mới giao Bộ Tài chính nghiên cứu). Nhóm CNTT (công nghệ thông tin) và hóa chất không còn nằm trong danh mục loại trừ chung nên ĐƯỢC hưởng VAT 8% đến hết 31/12/2026 (vẫn rà mã HS cụ thể nếu thuộc viễn thông/kim loại tại Phụ lục I hoặc chịu TTĐB tại Phụ lục II). Theo Luật Thuế TTĐB 66/2025/QH15 (từ 01/01/2026), điều hòa công suất <= 24.000 BTU (như 18.000 BTU) không chịu TTĐB nên được hưởng VAT 8% nếu đăng ký trong năm 2026.",
       "nguon": "oz-phap-ly-2026"
     },
     {
@@ -112,6 +112,22 @@
       "tieuDe": "Phân loại máy khoan pin và pin lithium rời (8467.21.00 vs 8507.60), KTCL & Class 9",
       "tuKhoa": ["pin lithium", "8507", "8507.60", "8467", "8467.21.00", "máy khoan", "tách mã", "gộp mã", "85/2026/TT-BTC", "36/2026/TT-BKHCN", "qcvn 101", "qcvn 9", "nhãn năng lượng", "04/2017/QĐ-TTg", "1725/QĐ-BCT", "26/2026/NĐ-CP", "hóa chất", "class 9", "34/2024/NĐ-CP", "un3480", "un3481", "un38.3", "msds"],
       "noiDung": "Theo 85/2026/TT-BTC, Chú giải 2(a) Phần XVI và Chú giải 3 Chương 85: máy khoan pin thuộc 8467.21.00, còn lô pin lithium rời phải tách mã sang 8507.60 (không gộp chung nếu đóng gói tách rời ngoài quy tắc bộ đồng bộ). Theo 36/2026/TT-BKHCN: pin rời máy khoan KHÔNG thuộc QCVN 101 Mục II.6, máy khoan pin loại trừ khỏi QCVN 9 Mục 9.2; không phải dán nhãn năng lượng (04/2017/QĐ-TTg, 1725/QĐ-BCT); không phải khai báo hóa chất NK Ch.28/29 theo Điều 6 NĐ 26/2026/NĐ-CP (lưu ý Điều 29 nếu hóa chất nguy hiểm lưu thông). Vận chuyển hàng nguy hiểm Class 9 theo NĐ 34/2024/NĐ-CP (UN3480/UN3481) cần MSDS và báo cáo thử nghiệm UN38.3.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "pin-lithium-van-chuyen-chung",
+      "chuDe": "pin-lithium-chung",
+      "tieuDe": "Hàng chứa pin lithium (máy rửa mặt, loa, thiết bị điện tử): UN3480/UN3481 Class 9, MSDS & UN38.3",
+      "tuKhoa": ["pin lithium", "pin tích hợp", "máy rửa mặt", "loa", "bluetooth", "đồ điện tử", "un3480", "un3481", "class 9", "msds", "un38.3", "34/2024/NĐ-CP", "36/2026/TT-BKHCN", "qcvn 101", "26/2026/NĐ-CP"],
+      "noiDung": "Với hàng điện tử/gia dụng tích hợp pin lithium (như máy rửa mặt, loa bluetooth, thiết bị cầm tay) hoặc pin lithium nhập khẩu nói chung: vận chuyển hàng nguy hiểm Class 9 theo NĐ 34/2024/NĐ-CP (mã UN3480 pin rời / UN3481 pin gắn trong thiết bị) bắt buộc có MSDS và báo cáo thử nghiệm UN38.3. Khâu hải quan đối chiếu mã HS thực tế của thiết bị chính (pin gắn liền đi theo máy thường áp theo mã thiết bị chính; pin rời tham chiếu 8507.60), kiểm tra phạm vi QCVN 101 theo 36/2026/TT-BKHCN và NĐ 26/2026/NĐ-CP.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "attp-nd-46-2026-tam-ngung",
+      "chuDe": "attp-nd46-2026",
+      "tieuDe": "An toàn thực phẩm (ATTP): NĐ 46/2026/NĐ-CP tạm ngưng theo 09/2026/NQ-CP & 15/2026/NQ-CP, áp dụng 15/2018/NĐ-CP",
+      "tuKhoa": ["an toàn thực phẩm", "attp", "46/2026/NĐ-CP", "nđ 46", "09/2026/NQ-CP", "15/2026/NQ-CP", "15/2018/NĐ-CP", "tạm ngưng", "thực phẩm", "tự công bố", "kiểm tra nhà nước"],
+      "noiDung": "NĐ 46/2026/NĐ-CP về kiểm tra nhà nước an toàn thực phẩm (ATTP) nhập khẩu đã được tạm ngưng thi hành theo 09/2026/NQ-CP và 15/2026/NQ-CP; trong thời gian tạm ngưng vẫn tiếp tục áp dụng NĐ 15/2018/NĐ-CP đối với thủ tục tự công bố và kiểm tra ATTP hàng nhập khẩu.",
       "nguon": "oz-phap-ly-2026"
     },
     {
@@ -134,16 +150,16 @@
       "id": "lcl-phu-phi-tri-gia-hq",
       "chuDe": "tri-gia-hq-lcl",
       "tieuDe": "Trị giá tính thuế hải quan hàng LCL: phụ phí THC, CFS, D/O, CIC và cước âm",
-      "tuKhoa": ["lcl", "local charge", "thc", "cfs", "d/o", "cic", "cước âm", "trị giá tính thuế", "trị giá hải quan", "39/2015/TT-BTC", "167/2025/NĐ-CP", "169/2026/NĐ-CP", "vat 8%", "tham vấn"],
-      "noiDung": "Theo NĐ 167/2025/NĐ-CP Đ.1.8, cửa khẩu nhập đầu tiên là cảng dỡ ghi trên vận đơn. Theo 39/2015/TT-BTC: CFS, D/O và chi phí phát sinh sau khi hàng đến cảng dỡ đầu tiên KHÔNG cộng vào trị giá tính thuế (Đ.5.1, Đ.15.2.b); THC bốc dỡ xuống cảng đầu tiên không cộng/được trừ theo Đ.13.2.g nếu đáp ứng đủ 3 điều kiện Đ.15.1 (số liệu khách quan, định lượng được, phù hợp chuẩn mực kế toán/hóa đơn chứng từ tách riêng). Bẫy CIC và cước biển âm (vd -50 USD/CBM): Hải quan có quyền bác trị giá giao dịch (Đ.13.2.g.2), tham vấn, cộng lại CIC/cước quốc tế ẩn và phạt 20% thiếu thuế (NĐ 169/2026/NĐ-CP Đ.10.3). VAT local charges đầu VN là 8% (174/2025/NĐ-CP).",
+      "tuKhoa": ["lcl", "local charge", "thc", "cfs", "d/o", "cic", "cước âm", "trị giá tính thuế", "trị giá hải quan", "trị giá giao dịch thực tế", "khai trung thực", "truy thu", "xử phạt", "39/2015/TT-BTC", "60/2019/TT-BTC", "167/2025/NĐ-CP", "169/2026/NĐ-CP", "vat 8%", "tham vấn"],
+      "noiDung": "Theo NĐ 167/2025/NĐ-CP Đ.1.8, cửa khẩu nhập đầu tiên là cảng dỡ ghi trên vận đơn. Theo 39/2015/TT-BTC (sửa đổi bởi 60/2019/TT-BTC): phải khai trung thực trị giá giao dịch thực tế; CFS, D/O và chi phí phát sinh sau khi hàng đến cảng dỡ đầu tiên KHÔNG cộng vào trị giá tính thuế (Đ.5.1, Đ.15.2.b); THC bốc dỡ xuống cảng đầu tiên không cộng/được trừ theo Đ.13.2.g nếu đáp ứng đủ 3 điều kiện Đ.15.1 (số liệu khách quan, định lượng được, phù hợp chuẩn mực kế toán/hóa đơn chứng từ tách riêng). Bẫy CIC và cước biển âm (vd -50 USD/CBM): Hải quan có quyền bác trị giá giao dịch (Đ.13.2.g.2), tham vấn, cộng lại CIC/cước quốc tế ẩn, truy thu và xử phạt 20% thiếu thuế (NĐ 169/2026/NĐ-CP Đ.10.3). VAT local charges đầu VN là 8% (174/2025/NĐ-CP).",
       "nguon": "oz-phap-ly-2026"
     },
     {
       "id": "thiet-bi-tham-my-rf-ems-byt",
       "chuDe": "thiet-bi-tham-my-rf-ems",
-      "tieuDe": "Phân biệt thiết bị y tế 9018/9019 (BYT, VAT 5%) và máy chăm sóc da Chương 85 (8543.70/8509.80)",
-      "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "9019", "9019.10.10", "9018", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt"],
-      "noiDung": "Máy massage/nâng cơ RF, EMS không có hồ sơ phân loại & số lưu hành thiết bị y tế (BYT) theo NĐ 98/2021/NĐ-CP KHÔNG được khai láo sang nhóm y tế 9018/9019 để hưởng VAT 5% (TT 26/2015, Luật Thuế GTGT 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp VAT 5% cho thiết bị y tế có đủ hồ sơ BYT). Thiết bị làm đẹp/chăm sóc da cá nhân thông thường tham khảo Chương 85 (nhóm 8543.70 hoặc 8509.80 tùy nguyên lý cơ điện) và chịu VAT 8% (hết 31/12/2026 theo NĐ 174/2025/NĐ-CP) hoặc 10%.",
+      "tieuDe": "Từ chối áp nhóm thiết bị y tế (VAT 5%) cho máy thẩm mỹ RF/EMS thiếu hồ sơ BYT — tham khảo Chương 85 (8543.70/8509.80)",
+      "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "làm đẹp", "chăm sóc da", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt", "thiết bị y tế"],
+      "noiDung": "Từ chối thẳng việc áp mã nhóm thiết bị y tế để hưởng VAT 5%: máy massage/nâng cơ RF, EMS không có đủ hồ sơ phân loại & số lưu hành thiết bị y tế (BYT) theo NĐ 98/2021/NĐ-CP tuyệt đối KHÔNG được khai sang nhóm y tế (Luật Thuế GTGT 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp VAT 5% cho thiết bị y tế có đủ hồ sơ BYT). Thiết bị làm đẹp/chăm sóc da cá nhân thông thường tham khảo Chương 85 (nhóm 8543.70 hoặc 8509.80 tùy nguyên lý cơ điện) và chịu VAT 8% (hết 31/12/2026 theo NĐ 174/2025/NĐ-CP) hoặc 10%.",
       "nguon": "oz-phap-ly-2026"
     },
     {

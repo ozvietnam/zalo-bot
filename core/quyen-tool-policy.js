@@ -7,15 +7,10 @@ import { cheSdt, findPhoneSpans, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { soHieuList } from '../packs/hs/input.js';
 import { maDaNeu } from '../packs/hs/brain.js';
 
-const MIEN_PHI = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau', 'tra_cay_hs', 'tra_chu_giai', 'tra_tien_le',
-  'tra_hieu_luc_van_ban', 'tra_y_kien_wco', 'tra_thong_tin_nhap_khau', 'so_tay_questions', 'soat_to_khai', 'tra_ket_qua_lam_ro_shtt',
-  'tra_cap_ma_de_nham', 'tra_truong_khai_chuong', 'hoi_phap_luat', 'nhan_dien_thuong_hieu'];
-const CAM = ['gui_phan_hoi', 'bao_loi', 'yeu_cau_dat_qua_oz', 'yeu_cau_chuyen_gia_oz',
-  'xem_tai_khoan', 'bo_sung_du_kien', 'ket_qua_phan_loai', 'ket_qua_soat'];
-const TINH_DIEM = ['phan_loai_hs', 'sinh_mo_ta_khai_bao', 'kiem_tra_shtt', 'kiem_tra_shtt_anh',
-  'nhan_dien_shtt_san_pham', 'kiem_ma_to_khai', 'soan_ho_so_giai_trinh', 'dinh_danh_hang'];
 export const TOOL_TIERS = Object.freeze(Object.fromEntries([
-  ...MIEN_PHI.map((n) => [n, 'mien_phi']), ...CAM.map((n) => [n, 'cam']), ...TINH_DIEM.map((n) => [n, 'tinh_diem']),
+  ...['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau', 'tra_cay_hs', 'tra_chu_giai', 'tra_tien_le', 'tra_hieu_luc_van_ban', 'tra_y_kien_wco', 'tra_thong_tin_nhap_khau', 'so_tay_questions', 'soat_to_khai', 'tra_ket_qua_lam_ro_shtt', 'tra_cap_ma_de_nham', 'tra_truong_khai_chuong', 'hoi_phap_luat', 'nhan_dien_thuong_hieu'].map((n) => [n, 'mien_phi']),
+  ...['gui_phan_hoi', 'bao_loi', 'yeu_cau_dat_qua_oz', 'yeu_cau_chuyen_gia_oz', 'xem_tai_khoan', 'bo_sung_du_kien', 'ket_qua_phan_loai', 'ket_qua_soat'].map((n) => [n, 'cam']),
+  ...['phan_loai_hs', 'sinh_mo_ta_khai_bao', 'kiem_tra_shtt', 'kiem_tra_shtt_anh', 'nhan_dien_shtt_san_pham', 'kiem_ma_to_khai', 'soan_ho_so_giai_trinh', 'dinh_danh_hang'].map((n) => [n, 'tinh_diem']),
 ]));
 
 const GEMINI_TYPES = new Set(['STRING', 'NUMBER', 'INTEGER', 'BOOLEAN', 'ARRAY', 'OBJECT']);
@@ -23,20 +18,20 @@ const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
 const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
 const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4}|cas|hoa chat|phap ly|de nham|nham ma|phan biet)\b|\d{1,4}\/\d{4}/;
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
-const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,-]))(\d{4}(?:\s{0,2}[-./]\s{0,2}\d{4}|(?:(?:\s{0,2}[-./]\s{0,2}|\s{1,2})?\d{2}){1,3})?)(?![\d/]|(?:[.,-]\d))/g;
+const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,–—:-]))(\d{4}(?:\s{0,2}[-–—./:]\s{0,2}\d{4}|(?:(?:\s{0,2}[-–—./:]\s{0,2}|\s{1,2})?\d{2}){1,3})?)(?![\d/]|(?:[.,–—:-]\d))/g;
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
-const FX_MONEY_RE = /(?<![\p{N}.,])(?:(?:€|£|₩|eur|euro|usd|gbp|cny|rmb|ndt|jpy|krw)\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:€|£|₩|eur|euro|cny|ndt|bảng(?!(?:\s+(?:giá|mã|thuế|biểu|tra|số|kê))(?![\p{L}\p{N}]))|gbp|jpy|yên|won|krw|đô|usd|tệ|rmb))(?![\p{L}\p{N}])/giu;
-const parseAmt = (raw) => {
-  const p = String(raw).split(/[.,]/);
-  return p.length === 1 ? Number(raw) : (p.at(-1).length === 3 ? Number(p.join('')) : Number(`${p.slice(0, -1).join('')}.${p.at(-1)}`));
-};
-export const stripAngleAndCtrl = (s) => String(s ?? '').replace(/[<>]/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').trim();
+const FX_MONEY_RE = /(?<![\p{N}.,])(?:(?:€|£|₩|(?<![\p{L}\p{N}])(?:eur|euro|usd|gbp|cny|rmb|ndt|jpy|krw|chf|vnd|vnđ|aud|cad|sgd)(?![\p{L}]))\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:€|£|₩|eur|euro|cny|ndt|bảng(?!(?:\s+(?:giá|mã|thuế|biểu|tra|số|kê))(?![\p{L}\p{N}]))|gbp|jpy|yên|won|krw|đô|usd|tệ|rmb|chf|aud|cad|sgd))(?![\p{L}\p{N}])/giu;
+const PCT_STRIP_RE = /(?<![\p{L}\p{N}/])\d{1,5}\/(?:19|20)\d{2}(?:\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}/])\d{1,5}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô][A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]*(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:19|20)\d{2})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:(?<!\d\s*)Đ\.|Điều|Khoản|Điểm|Mục|Chương|Phụ\s+lục|Bậc|Lần|Cấp|Ô(?:\s+số)?)\s*(?:[IVX]+\.)?\d+(?:\.\d+)*/giu;
+const INTERNAL_TERMS_RE = /\bchua_dong_y\b|dieu\s+khoan\s+thu\s+nghiem|\bm\d+-\d{4}-\d+\b|dau\s+moi\s+oz/;
+export const hasInternalTerms = (s) => INTERNAL_TERMS_RE.test(normVi(s));
+export const SAFE_ACCOUNT_MSG = 'Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình.';
+const parseAmt = (raw) => { const p = String(raw).split(/[.,]/); return p.length === 1 ? Number(raw) : (p.at(-1).length === 3 ? Number(p.join('')) : Number(`${p.slice(0, -1).join('')}.${p.at(-1)}`)); };
+export const stripAngleAndCtrl = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').replace(/<script\b[^<>]*>/gi, '\u0000').replace(/<\/script\s*>/gi, '\u0001').replace(/\u0000[^\u0000\u0001]*\u0001/g, ' ').replace(/[\u0000\u0001]/g, '').replace(/<\/?[a-zA-Z!][^<>]*>/g, ' ').replace(/[<>]/g, '').replace(/[^\S\n]{2,}/g, ' ').trim();
+const cleanFbStr = (s) => stripAngleAndCtrl(String(s ?? '').replace(/https?:\/\/\S+/gi, '[URL]'));
 const DISCLAIMER = '(Mã HS là gợi ý tham khảo, anh/chị đối chiếu thực tế khi khai báo nhé ạ.)';
 const EMPTY_FALLBACK = 'Dạ em chưa có đủ dữ liệu tra cứu xác thực từ hệ thống cho câu này ạ. Anh/chị nhắn thêm thông tin hàng hoặc để em chuyển chuyên viên OZ hỗ trợ trực tiếp nhé.';
 
-export function classifyTool(name) {
-  return TOOL_TIERS[String(name ?? '').trim()] ?? 'tinh_diem';
-}
+export const classifyTool = (name) => TOOL_TIERS[String(name ?? '').trim()] ?? 'tinh_diem';
 
 export function sanitizeGeminiSchema(schema, depth = 0, root = schema) {
   if (!schema || typeof schema !== 'object' || depth > 8) return { type: 'OBJECT', properties: {} };
@@ -44,7 +39,7 @@ export function sanitizeGeminiSchema(schema, depth = 0, root = schema) {
     const t = schema.$ref.slice(2).split('/').reduce((a, k) => a?.[k], root);
     if (t && typeof t === 'object') return sanitizeGeminiSchema({ ...t, ...(schema.description ? { description: schema.description } : {}) }, depth + 1, root);
   }
-  let rawType = Array.isArray(schema.type) ? schema.type.find((x) => x && x !== 'null') : schema.type;
+  const rawType = Array.isArray(schema.type) ? schema.type.find((x) => x && x !== 'null') : schema.type;
   if (!rawType && Array.isArray(schema.anyOf || schema.oneOf)) {
     const b = (schema.anyOf || schema.oneOf).find((x) => x && (x.$ref || (x.type && x.type !== 'null')));
     if (b) return sanitizeGeminiSchema({ ...b, ...(schema.description && !b.description ? { description: schema.description } : {}) }, depth + 1, root);
@@ -57,28 +52,18 @@ export function sanitizeGeminiSchema(schema, depth = 0, root = schema) {
   if (type === 'ARRAY') out.items = sanitizeGeminiSchema(schema.items || { type: 'STRING' }, depth + 1, root);
   if (type === 'OBJECT') {
     const props = {};
-    for (const [k, v] of Object.entries(schema.properties || {})) {
-      if (v && typeof v === 'object') props[k] = sanitizeGeminiSchema(v, depth + 1, root);
-    }
+    for (const [k, v] of Object.entries(schema.properties || {})) if (v && typeof v === 'object') props[k] = sanitizeGeminiSchema(v, depth + 1, root);
     out.properties = props;
-    if (Array.isArray(schema.required)) {
-      const req = schema.required.filter((k) => Object.prototype.hasOwnProperty.call(props, k));
-      if (req.length) out.required = req;
-    }
+    if (Array.isArray(schema.required)) { const req = schema.required.filter((k) => Object.prototype.hasOwnProperty.call(props, k)); if (req.length) out.required = req; }
   }
   return out;
 }
 
 export function selectAgentTools(allTools, userText = '', opts = {}) {
   const allowPaid = opts.includePaid !== false;
-  const allowed = (Array.isArray(allTools) ? allTools : []).filter((t) => {
-    const tier = classifyTool(t?.name);
-    return tier !== 'cam' && (allowPaid || tier === 'mien_phi');
-  });
+  const allowed = (Array.isArray(allTools) ? allTools : []).filter((t) => { const tier = classifyTool(t?.name); return tier !== 'cam' && (allowPaid || tier === 'mien_phi'); });
   const maxToolsPerTurn = opts.maxToolsPerTurn ?? opts.limit ?? 8;
-  const sticky = Array.isArray(opts.stickyToolNames)
-    ? opts.stickyToolNames
-    : (maxToolsPerTurn >= 6 ? (LEGAL_TOOL_RE.test(normVi(userText)) ? LEGAL_STICKY : CORE_STICKY) : []);
+  const sticky = Array.isArray(opts.stickyToolNames) ? opts.stickyToolNames : (maxToolsPerTurn >= 6 ? (LEGAL_TOOL_RE.test(normVi(userText)) ? LEGAL_STICKY : CORE_STICKY) : []);
   return createTenantProfile({ maxToolsPerTurn }).selectRelevantTools(allowed, userText, sticky);
 }
 
@@ -103,7 +88,7 @@ const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*
 function buildEvidenceIndex(bundle) {
   const cleanBundle = stripUnverifiedAiBlocks(bundle), evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? '');
   const evMoney = evidenceNumbers(cleanBundle), evNums = new Set(evMoney);
-  const pctSrc = evText.replace(/\b\d{1,5}\/(?:19|20)\d{2}(?:\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+)?|\b\d{1,2}\/\d{1,2}\/(?:19|20)\d{2}\b|(?:Đ\.|Điều\s+|Mục\s+)\d+(?:\.\d+)*/giu, ' ');
+  const pctSrc = evText.replace(PCT_STRIP_RE, ' ');
   for (const m of pctSrc.matchAll(/(\d+)\s*\/\s*(\d+)/g)) { evNums.add(Number(m[1])); evNums.add(Number(m[2])); }
   for (const m of pctSrc.matchAll(/\b(?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\b/g)) {
     const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(m[0]) ? Number(m[0].replace(/[.,]/g, '')) : Number(m[0].replace(',', '.'));
@@ -111,7 +96,7 @@ function buildEvidenceIndex(bundle) {
   }
   for (const m of evText.normalize('NFC').matchAll(FX_MONEY_RE)) { const n = parseAmt(m[1] ?? m[2]); if (Number.isFinite(n)) { evMoney.add(n); evNums.add(n); } }
   const evHs = new Set(maDaNeu(evText));
-  for (const m of evText.matchAll(/\d{4}(?:\s{0,2}[-./]\s{0,2}\d{4}|(?:(?:\s{0,2}[-./]\s{0,2}|\s{1,2})?\d{2}){1,3})?/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 10) evHs.add(d); }
+  for (const m of evText.matchAll(/\d{4}(?:\s{0,2}[-–—./:]\s{0,2}\d{4}|(?:(?:\s{0,2}[-–—./:]\s{0,2}|\s{1,2})?\d{2}){1,3})?/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 10) evHs.add(d); }
   const normDoc = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '');
   const evDocs = new Set([...soHieuList(evText), ...(evText.match(DOC_FULL_RE) || [])].map(normDoc));
   return { evNums, evMoney, evHs, evDocs, evDocCompact: normDoc(evText), normDoc };
@@ -125,18 +110,23 @@ function extractHsCandidates(text) {
     const digits = raw.replace(/\D/g, '');
     if (digits.length < 4 || digits.length > 10) continue;
     const before = text.slice(Math.max(0, m.index - 8), m.index), after = text.slice(endIdx, endIdx + 12);
-    if (/^20[1-3]\d(?:-|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(raw) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
-    if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before) || digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
+    if (/^20[1-3]\d(?=[-–—]|\s*:\s|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}[-–—/:](?:0[1-9]|1[0-2])[-–—/:](?:0[1-9]|[12]\d|3[01])$/.test(raw) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
+    if (digits.length === 4 && (/^[-–—]/.test(after) || /\bnăm\s*$/i.test(before) || digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
     if (digits.length <= 6 && /^\d+$/.test(raw) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
     out.push({ raw, digits });
   }
   return out;
 }
 
-const GENERIC_Q_TOK = new Set('la va cho cua cac loai khac bang co khong tu ve em anh chi ma hs thue giup nhap khau may thiet bi dung cu hang san pham do trung quoc tinh sao muon mun nhe nha bao gia giay phep chung nhan lo bo phan dien cam tay hoat dong xuat ban quy dinh kiem tra chat luong muc duoc kem roi rieng theo voi hoac nay khi neu vay hoi xem can oi gi nao the moi cu to nho lon sau truoc trong ngoai thi nhung nhieu cung nhu de qua qa test oz quyen'.split(' '));
+const GENERIC_Q_TOK = new Set('la va cho cua cac loai khac bang co khong tu ve em anh chi ma hs thue giup nhap khau may thiet bi dung cu hang san pham do trung quoc tinh sao muon mun nhe nha bao gia giay phep chung nhan lo bo phan dien cam tay hoat dong xuat ban quy dinh kiem tra chat luong muc duoc kem roi rieng theo voi hoac nay khi neu vay hoi xem can oi gi nao the moi cu to nho lon sau truoc trong ngoai thi nhung nhieu cung nhu de qua qa test oz quyen nghi dinh thong tu luat quyet nam 2024 2025 2026 chinh ngach chung xuat xu ap dung hien phat sinh biet'.split(' '));
 const qTokens = (s) => { const a = normVi(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 2); const f = a.filter((w) => !GENERIC_Q_TOK.has(w)); return new Set(f.length ? f : a); };
 const DEEP_RANK = { phan_loai_hs: 0, tra_thue: 1, tra_thu_tuc_nhap_khau: 2, tra_thong_tin_nhap_khau: 3 };
 const RESIDUAL_DESC_RE = /^[-–\s]*(?:loai khac|other)[.\s]*$/;
+const isOffTopicNote = (n, q) => (
+  (/\b(?:c\/o|acfta)\b/.test(n) && !/\b(?:c\/o|co\s+mau|form\s*e|acfta|thu\s+ba|third\s+party)\b/.test(q))
+  || (/\b(?:massage|rf|ems)\b/.test(n) && !/\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|9018|9019)\b/.test(q))
+  || (/\bmay\s+khoan\b/.test(n) && !/\b(?:khoan|8467)\b/.test(q) && (/\b(?:rua\s+mat|loa)\b/.test(q) || !/\b8507\b/.test(q)))
+);
 const clipClean = (s, n = 320) => {
   if (s.length <= n) return s;
   const sub = s.slice(0, n);
@@ -147,7 +137,7 @@ const pickTimRow = (rows, q) => {
   if (!q) return rows[0];
   const qNorm = normVi(q), qt = qTokens(q), minScore = qt.size >= 2 ? 2 : 1;
   return rows.slice(0, 8).map((r) => {
-    const desc = `${r?.nameVi || ''} ${r?.tenHang || ''} ${r?.moTa || ''}`, descNorm = normVi(desc).replace(/^[-–\s]+/, '');
+    const desc = cleanFbStr(`${r?.nameVi || ''} ${r?.tenHang || ''} ${r?.moTa || ''} ${r?.desc || ''}`), descNorm = normVi(desc).replace(/^[-–\s]+/, '');
     if (RESIDUAL_DESC_RE.test(normVi(desc))) return { r, score: 0 };
     const rt = qTokens(desc), lead2 = descNorm.split(/[^a-z0-9]+/).filter(Boolean).slice(0, 2).join(' ');
     const headHit = qt.size >= 2 && lead2.length >= 6 && new RegExp(`(?:^|\\s)${lead2}(?:$|\\s)`).test(qNorm);
@@ -159,7 +149,7 @@ const pickTimRow = (rows, q) => {
 
 export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? DEFAULT_COMPANY_PHONES;
-  const valid = (Array.isArray(traces) ? traces : []).filter((t) => t && t.ok !== false && !t.blocked);
+  const valid = (Array.isArray(traces) ? traces : []).filter((t) => t && t.ok !== false && !t.blocked && !hasInternalTerms(JSON.stringify(stripUnverifiedAiBlocks(t.result ?? t))));
   const deep = valid.filter((t) => t.name !== 'tim_ma_hs').sort((a, b) => (DEEP_RANK[a.name] ?? 9) - (DEEP_RANK[b.name] ?? 9));
   const lines = [];
   for (const t of deep) {
@@ -167,33 +157,40 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
     const arr = Array.isArray(d?.results) ? d.results : (Array.isArray(d?.items) ? d.items : (Array.isArray(d?.entries) ? d.entries : null));
     const row = d && typeof d === 'object' ? (arr ? arr[0] : d) : null;
     if (!row || typeof row !== 'object') continue;
-    const hs = row.hsCode || row.maHs || row.maDeXuat || (Array.isArray(row.correctHs) ? row.correctHs[0] : null), nk = row.taxNkPreferential ?? row.mfn, vat = row.taxVat ?? row.vat;
-    if (hs) lines.push(`• Mã tham chiếu (${t.name || 'tra cứu'}): ${hs}`);
-    if (nk != null) lines.push(`• Thuế NK ưu đãi: ${String(nk).replace(/%+$/, '')}%`);
-    if (vat != null) lines.push(`• VAT: ${String(vat).replace(/%+$/, '')}%`);
-    if (Array.isArray(row.giayPhep) && row.giayPhep.length) lines.push(`• Giấy phép/KTCL: ${row.giayPhep.slice(0, 2).map((g) => (typeof g === 'string' ? g : g?.ten || g?.name || '')).filter(Boolean).join('; ')}`);
-    const stDoc = row.trangThaiHieuLuc || row.tinhTrang || row.hieuLuc || row.trangThai, thayBoi = Array.isArray(row.biThayTheBoi) && row.biThayTheBoi.length ? row.biThayTheBoi.join(', ') : row.thayThe;
-    const plTxt = !hs && nk == null && vat == null ? [((Array.isArray(d.dieuKhoanNguonA) && d.dieuKhoanNguonA[0]) || (Array.isArray(d.tomTatNhap) && d.tomTatNhap[0]) || null)].filter((x) => x && typeof x === 'object').flatMap((p) => [p.soHieu, p.dieu, p.ten, p.tomTat || p.noiDung].filter(Boolean)).join(' — ') : '';
-    if (!hs && nk == null && vat == null && (row.soHieu || stDoc || row.ketLuan || row.tomTat)) {
-      lines.push(`• Thông tin pháp lý (${t.name || 'tra cứu'}): ${clipClean([row.soHieu || row.ten, stDoc, row.ketLuan || row.tomTat || row.productName, thayBoi ? `thay bằng ${thayBoi}` : ''].filter(Boolean).join(' — '), 200)}`);
-    } else if (plTxt) lines.push(`• Pháp luật hải quan (${t.name || 'tra cứu'}): ${clipClean(plTxt, 200)}`);
+    const hs = cleanFbStr(row.hsCode || row.maHs || row.maDeXuat || (Array.isArray(row.correctHs) ? row.correctHs[0] : ''));
+    const nk = row.taxNkPreferential ?? row.mfn, vat = row.taxVat ?? row.vat;
+    const tn = cleanFbStr(t.name || 'tra cứu');
+    if (hs) lines.push(`• Mã tham chiếu (${tn}): ${hs}`);
+    if (nk != null && cleanFbStr(nk)) lines.push(`• Thuế NK ưu đãi: ${cleanFbStr(nk).replace(/%+$/, '')}%`);
+    if (vat != null && cleanFbStr(vat)) lines.push(`• VAT: ${cleanFbStr(vat).replace(/%+$/, '')}%`);
+    const gpRaw = row.giayPhep ?? d.giayPhep;
+    if (Array.isArray(gpRaw) && gpRaw.length) { const gp = gpRaw.slice(0, 2).map((g) => cleanFbStr(typeof g === 'string' ? g : g?.ten || g?.name || '')).filter(Boolean).join('; '); if (gp) lines.push(`• Giấy phép/KTCL: ${gp}`); }
+    const stDoc = cleanFbStr(row.trangThaiHieuLuc || row.tinhTrang || row.hieuLuc || row.trangThai), thayBoi = cleanFbStr(Array.isArray(row.biThayTheBoi) && row.biThayTheBoi.length ? row.biThayTheBoi.join(', ') : row.thayThe);
+    const plObj = !hs && nk == null && vat == null ? ((Array.isArray(d.dieuKhoanNguonA) && d.dieuKhoanNguonA[0]) || (Array.isArray(d.tomTatNhap) && d.tomTatNhap[0]) || null) : null;
+    const plTxt = typeof plObj === 'string' ? cleanFbStr(plObj) : (plObj && typeof plObj === 'object' ? [plObj.soHieu, plObj.dieu, plObj.ten, plObj.tomTat || plObj.noiDung].map(cleanFbStr).filter(Boolean).join(' — ') : '');
+    const legParts = [row.soHieu || row.ten, stDoc, row.ketLuan || row.tomTat || row.productName || row.desc, thayBoi ? `thay bằng ${thayBoi}` : ''].map(cleanFbStr).filter(Boolean);
+    if (!hs && nk == null && vat == null && legParts.length) lines.push(`• Thông tin pháp lý (${tn}): ${clipClean(legParts.join(' — '), 200)}`);
+    else if (plTxt) lines.push(`• Pháp luật hải quan (${tn}): ${clipClean(plTxt, 200)}`);
   }
   if (!lines.length) {
     for (const t of valid.filter((x) => x.name === 'tim_ma_hs')) {
       const d = stripUnverifiedAiBlocks(t.result?.data ?? t.result), q = String(opts?.userText || t.args?.tuKhoa || t.args?.tenHang || '').trim();
       const row = d && typeof d === 'object' ? (Array.isArray(d.results) ? pickTimRow(d.results, q) : d) : null;
-      const hs = row && typeof row === 'object' ? (row.hsCode || row.maHs || row.maDeXuat) : null, desc = String(row?.nameVi || row?.tenHang || row?.moTa || '').trim();
+      const hs = cleanFbStr(row && typeof row === 'object' ? (row.hsCode || row.maHs || row.maDeXuat || '') : ''), desc = cleanFbStr(row?.nameVi || row?.tenHang || row?.moTa || row?.desc || '');
       if (hs) lines.push(`• Mã gợi ý tìm kiếm sơ bộ (tim_ma_hs): ${hs}${desc ? ` (${clipClean(desc, 70)})` : ''}`);
     }
   }
-  const qt = opts?.userText ? qTokens(opts.userText) : null;
-  const notesSrc = [opts?.knowledgeNotes, opts?.extraEvidence, opts?.extra].flat(2).filter((x) => typeof x === 'string' && x.trim());
+  const qClean = opts?.userText ? cleanFbStr(opts.userText) : '', qt = qClean ? qTokens(qClean) : null, qNorm = normVi(qClean);
+  const kbOnly = [opts?.knowledgeNotes].flat(2).filter((x) => typeof x === 'string' && x.trim());
+  const notesSrc = kbOnly.length ? kbOnly : [opts?.extraEvidence, opts?.extra].flat(2).filter((x) => typeof x === 'string' && x.trim());
   if (qt?.size && notesSrc.length) {
     const minNote = Math.min(2, qt.size);
-    const ranked = notesSrc.map((rawN) => {
-      const nt = qTokens(stripAngleAndCtrl(rawN)), note = stripAngleAndCtrl(rawN.replace(/^\[[^\]]+\]\s*/, ''));
-      return { note, hits: [...qt].filter((w) => nt.has(w)).length };
-    }).filter((x) => x.note && x.hits >= minNote).sort((a, b) => b.hits - a.hits).slice(0, 2);
+    const ranked = notesSrc.map((rawN, idx) => {
+      const cleaned = cleanFbStr(rawN), note = cleanFbStr(cleaned.replace(/^\[[^\]]+\]\s*/, '')), noteNorm = normVi(cleaned);
+      if (!note || hasInternalTerms(cleaned) || isOffTopicNote(noteNorm, qNorm)) return null;
+      const nt = qTokens(cleaned), hits = [...qt].filter((w) => nt.has(w)).length;
+      return hits >= minNote ? { note, idx, score: hits * 1.5 + Math.max(0, 4 - idx) } : null;
+    }).filter(Boolean).sort((a, b) => b.score - a.score || a.idx - b.idx).slice(0, 2);
     for (const x of ranked) lines.push(`• Lưu ý pháp lý: ${clipClean(x.note, 320)}`);
   }
   if (!lines.length) return EMPTY_FALLBACK;
@@ -205,8 +202,9 @@ export function verifyGroundedReply(replyText, opts = {}) {
   const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? DEFAULT_COMPANY_PHONES;
   const traces = opts.traces || opts.toolTraces || [];
   const clean = cheSdt(redact(cleanLatex(replyText).trim()), { allowPhones }).normalize('NFC').trim();
-  const fallbackText = buildSafeFallbackFromTraces(traces, { allowPhones, userText: opts.userText, knowledgeNotes: opts.knowledgeNotes ?? opts.extraEvidence ?? opts.extra });
+  const fallbackText = buildSafeFallbackFromTraces(traces, { allowPhones, userText: opts.userText, knowledgeNotes: opts.knowledgeNotes, extraEvidence: opts.extraEvidence, extra: opts.extra });
   if (!clean) return { ok: false, reason: 'empty', fallbackText };
+  if (hasInternalTerms(clean)) return { ok: false, reason: 'internal:terms', fallbackText };
 
   const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.extra])];
   const { evNums, evMoney, evHs, evDocs, evDocCompact, normDoc } = buildEvidenceIndex(bundle);

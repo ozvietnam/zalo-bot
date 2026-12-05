@@ -2,7 +2,7 @@
 // Tách khỏi render.js để giữ Điều VI của hiến pháp (mỗi tệp dưới 300 dòng): bản vá #169 làm render.js
 // phình từ 446 lên 585 dòng (soát #169 [S9]). Dùng clip/businessText/renderError của render.js,
 // render.js KHÔNG import lại tệp này nên không có vòng import.
-import { clip, businessText, renderError } from './render.js';
+import { clip, businessText, renderError, laChuaDongY } from './render.js';
 
 // Cổng trả khuôn khoá tiếng Anh lồng nhiều tầng (reasons/evidence/scope/suggestions/disclaimer). Trước đây khối này
 // rơi vào renderGeneric nên khách Zalo đọc nguyên khoá JSON và thấy miễn trừ hai lần. Ở đây CHỈ lấy ra vài dữ kiện
@@ -165,7 +165,7 @@ function viecNenLam(d, den) {
  */
 export function renderShtt(r, { tenNhan = '', chiTiet = false, anh = false } = {}) {
   if (!r) return '⚠️ Không có kết quả.';
-  if (r.ok === false || r.isError) return renderError(r);
+  if (r.ok === false || r.isError || laChuaDongY(r)) return renderError(r);
   const d = (r.data ?? r) || {};
   const ds = nhanTimThay(d);
 
