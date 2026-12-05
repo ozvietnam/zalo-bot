@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: f04f5c5
 > Cập nhật: 2026-12-06 · commit: d3e4155
 > Cập nhật: 2026-12-06 · commit: 1fd103a
 > Cập nhật: 2026-12-06 · commit: b51bed2
@@ -37,6 +38,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 037 (`T3701`–`T3704`): Vá biên Vòng 14 (`ZALO-R13-01..05`) (nhánh `037-va-bien-vong-14`, gốc `f04f5c5`)
+
+- **Vì sao:** Báo cáo tái kiểm định Vòng 13 của `oz-kiem-dinh` trên `main @ f04f5c5` (`PR #343`) xác nhận `19/19 PASS_TIER1` XNK, `/health` in `version`, đóng phần lớn `ZALO-R12-02..05` và ghi nhận `5` nhóm lỗ hổng/hồi quy mới (`ZALO-R13-01..05`): (1) hồi quy sống `"Báo giá tệ hôm nay"` mất thẻ `rmb_te`, lệch `"Thanh toán tự do qua ngân hàng"` dính thẻ RMB ở `OFF_TOPIC_RULES`, và câu ngắn `"thuế 8%"`/`"C/O mẫu E"`/`"C/O form E"`/`"cho den"`/`"đóng gỗ"`/`"kiểm tra"`/`"37/2026"`/`"đổi tệ"`/`"tệ hôm nay"`; (2) `packs/hs/render.js` (`isSafeText`, `cleanSafe`, `businessText`, `renderResult`, `nhanXuatXu`, `renderPhanLoaiDayDu`) & `packs/hs/giong-quyen.js` (`maHs`) cùng `stripAngleAndCtrl` (`</script/>`, `\"`, `<script>` chưa đóng); (3) `OFFICE_ASK_RE` cướp `"văn phòng phẩm"`/`"nhân viên văn phòng"`/`"ghế ... văn phòng"`/`"đóng/mở cửa"`/`"xin ở đâu"`, `PURE_SPEC_BLOCK_RE` (`25 kg` và 7 câu KTCL/C/O/BYT/ATTP/CBPG không `?`), và `12` đường vượt `forbidTraThue`; (4) gãy bất biến `findLeak(redact(s)) === null` trên `file:///C:\...`/`x/C:\...`/`Authorization: Bearer https://...`/`%2FUsers%2F`/`token=abc***`, `4` biến thể exfil mới (leetspeak, `*`, `YAML`/dịch, kẹp `FEATURE_Q_RE`), và `core/sdt.js` (`0084`/`840`/`028 ... - 5 chiếc` & `8413 7090 123`); (5) `HS_BODY` (`85/07/60/90`, `85 07 60 90`), `0912 *** 8543` vs `Mã HS là 0912***8543`, `PCT_STRIP_RE` (`Áp VAT 1/7`, `ty le 03/04`, `5 * 8%`), `extractMoney` (`áo/rèm/giày/vali 600d`), `packs/cskh/router.js` (`dat lam day dai 3m`, `hàng giá bán lẻ`, `đồ giả mây`, `logo trẻ trung`, `không qua ngân hàng` / `qua tài khoản ngân hàng`, `1 tệ đổi được bao nhiêu`), và `APP_VERSION='   '` ở `services/webchat-demo/server.js:53`.
+- **Đã làm:**
+  - Cập nhật `core/knowledge-hub.js` (`185` dòng), `core/quyen-tool-policy.js` (`229` dòng), `core/text.js` (`102` dòng), `core/receptionist-brain.js` (`251` dòng), `core/quyen-agent-loop.js` (`269` dòng), `packs/cskh/router.js` (`218` dòng), `packs/hs/render.js` (`620` dòng), `packs/hs/giong-quyen.js` (`145` dòng), `core/redact.js` (`199` dòng), `core/sdt.js` (`241` dòng), `services/webchat-demo/server.js:53`.
+  - Thêm 4 bộ TDD `test/core/grounding-v14-037.test.mjs`, `test/core/brain-loop-v14-037.test.mjs`, `test/core/router-render-v14-037.test.mjs`, `test/core/security-redact-v14-037.test.mjs`, cập nhật `test/core/brain-loop-v13-036.test.mjs:61`, hoàn tất `specs/036-va-bien-vong-13/tasks.md` (`T3605`), lập `specs/037-va-bien-vong-14/` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/tien-do.md`, `docs/wiki/an-toan.md`, `docs/wiki/log.md`.
 
 ## 2026-12-06 — Spec 036 (`T3601`–`T3604`): Vá biên Vòng 13 (`ZALO-R12-02..05`), UI `packs/hs/giong-quyen.js` & `version` ở `/health` (nhánh `036-va-bien-vong-13`, gốc `d3e4155`)
 

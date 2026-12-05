@@ -5,14 +5,14 @@ const TOKEN_BODY = String.raw`(?:\\?["'](?!\*{3}(?:\\?["'])?(?:$|[\s"',;)\]}]))[
 const BEARER = new RegExp(`\\bBearer\\s+${TOKEN_BODY}`, 'gi');
 const AUTH_HEADER_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(authorization(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?(?:Basic|Token)\\s+)${TOKEN_BODY}`, 'giu');
 const COOKIE_HEADER_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:set-)?cookie(?:\\?["'])?\s*:\s*)(?:(\\?")(?!\*{3}(?:\\?")?(?:$|[\s"',;)\]}]))(?=(?:\\.|[^\r\n"\\])*=)(?:\\.|[^\r\n"\\])+|(\\?')(?!\*{3}(?:\\?')?(?:$|[\s"',;)\]}]))(?=(?:\\.|[^\r\n'\\])*=)(?:\\.|[^\r\n'\\])+|(?!\s*(?:\\?["']|\*{3}(?:$|[\s"',;)\]}])))(?=[^\r\n]*=)[^\r\n]+)/giu;
-const SECRET_KV_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:x-(?:goog-api-key|api-key|auth-token)|api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?key|auth[_-]?token|session(?:[_-]?(?:id|token|key))?|connect\.sid|token|secret|password|passwd|pwd)(?:\\?["'])?\s*[:=]\s*(?:\\?["']){0,2})(?!\*{3}(?:\\?["']){0,2}(?:$|[\s"',;)\]}]))(?!(?<!["'])[A-Za-z]+(?:\.[A-Za-z]+)+(?![\p{L}\p{N}_-]))(?:(?=[^\s"',;)\]}{\[<>&\\]*\d)[^\s"',;)\]}{\[<>&\\]{6,}|[^\s"',;)\]}{\[<>&\\]{10,}|[A-Za-z0-9_#?-]+\*{2,}[A-Za-z0-9_#?-]+[^\s"',;)\]}{\[<>&\\]*|\*{2,}[A-Za-z0-9_#?-]{2,}[^\s"',;)\]}{\[<>&\\]*)/giu;
+const SECRET_KV_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:x-(?:goog-api-key|api-key|auth-token)|api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?key|auth[_-]?token|session(?:[_-]?(?:id|token|key))?|connect\.sid|token|secret|password|passwd|pwd)(?:\\?["'])?\s*[:=]\s*(?:\\?["']){0,2})(?!\*{3}(?:\\?["']){0,2}(?:$|[\s"',;)\]}]))(?!(?<!["'])[A-Za-z]+(?:\.[A-Za-z]+)+(?![\p{L}\p{N}_-]))(?:(?=[^\s"',;)\]}{\[<>&\\]*\d)[^\s"',;)\]}{\[<>&\\]{6,}|[^\s"',;)\]}{\[<>&\\]{10,}|[A-Za-z0-9_#?-]+\*{2,}[A-Za-z0-9_#?-]+[^\s"',;)\]}{\[<>&\\]*|[A-Za-z0-9_#?-]{2,}\*{2,}[^\s"',;)\]}{\[<>&\\]*|\*{2,}[A-Za-z0-9_#?-]{2,}[^\s"',;)\]}{\[<>&\\]*)/giu;
 const BOT_TOKEN = /\bbot[0-9]+:[A-Za-z0-9_-]+/gi;
 const KNOWN_SECRET_RE = /(?<![\p{L}\p{N}])(?:AIza[A-Za-z0-9_-]{30,}|sk-[\w-]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_-]{12,}|EAA[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})(?![\p{L}\p{N}])/gu;
 const LONG_RUN = /[A-Za-z0-9+/_]{32,}={0,2}/g;
 
-const PATH = /(?:^|[\s@"'(=:])(?:\/home\/|\/opt\/|\/Users\/)|(?:^|[\s@"'(=:/])[A-Za-z]:\\/;
-const INTERNAL_PATH_RE = /(^|[\s@"'(=:])(?:\/(?:home|opt|Users)\/[^\s"'(),;]*|[A-Za-z]:\\[^\s"'(),;]*)/g;
-const INTERNAL_URL_PATH_RE = /([/@=:(])(?:\/(?:home|opt|Users)\/[^&#?\s"'()]*|[A-Za-z]:\\[^&#?\s"'()]*)/g;
+const PATH = /(?:^|[\s@"'(=:?&/]|(?<=%(?:25)?(?:3[df]|26|23|3b)))(?:\/|%(?:25)?2[fF])(?:home|opt|Users)(?:\/|%(?:25)?2[fF])|(?:^|[\s@"'(=:/])[A-Za-z]:\\/;
+const INTERNAL_PATH_RE = /(^|[\s@"'(=:/?&])(?:(?:\/|%(?:25)?2[fF])(?:home|opt|Users)(?:\/|%(?:25)?2[fF])[^\s"'(),;]*|[A-Za-z]:\\[^\s"'(),;]*)/g;
+const INTERNAL_URL_PATH_RE = /([/@=:(?&]|(?<=%(?:25)?(?:3[df]|26|23|3b)))(?:(?:\/|%(?:25)?2[fF])(?:home|opt|Users)(?:\/|%(?:25)?2[fF])[^&#?\s"'()]*|[A-Za-z]:\\[^&#?\s"'()]*)/g;
 // Chỉ `at <tên> (<đường dẫn>:dòng:cột)` hoặc `at <tệp>.js|mjs|cjs:dòng:cột`; "at 9:30:00" không tính.
 const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/;
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
@@ -52,6 +52,7 @@ const looksSecret = (run) => /\d/.test(run) && /[A-Za-z]/.test(run);
 const hasMatch = (re, s) => { re.lastIndex = 0; return re.test(s); };
 const isCustomsCtx = (str, offset) => CUSTOMS_DOC_CTX_RE.test(str.slice(Math.max(0, offset - 32), offset));
 
+const URL_TAIL_PATH_RE = /(^|[?&#=:(@/]|(?<=%(?:25)?(?:3[df]|26|23|3b)))(?:(?:\/|%(?:25)?2[fF])(?:home|opt|Users)(?:\/|%(?:25)?2[fF])[^&#\s"'()]*|[A-Za-z]:\\[^&#\s"'()]*)/g;
 const scrubQuery = (urlPart) => {
   const u = urlPart.replace(URL_BEARER_RE, '$1***');
   const q = u.search(/[?#;]|%(?:25)?(?:3f|26|23|3b)/i);
@@ -62,7 +63,7 @@ const scrubQuery = (urlPart) => {
     .replace(PII_QUERY_RE, '$1***')
     .replace(EMAIL_RE, '[EMAIL]')
     .replace(URL_CCCD_Q_RE, '***')
-    .replace(/(^|[?&#=:(@])(?:\/(?:home|opt|Users)\/[^&#\s"'()]*|[A-Za-z]:\\[^&#\s"'()]*)/g, '$1***')
+    .replace(URL_TAIL_PATH_RE, '$1***')
     .replace(LONG_RUN, (m) => (looksSecret(m) ? '***' : m));
   return head + scrubbed;
 };
@@ -78,7 +79,7 @@ const scrubUrlPath = (urlPart) => {
   const cleanTail = urlPart.slice(q)
     .replace(PII_QUERY_RE, '$1***')
     .replace(EMAIL_RE, '[EMAIL]')
-    .replace(/(^|[?&#=:(@])(?:\/(?:home|opt|Users)\/[^&#\s"'()]*|[A-Za-z]:\\[^&#\s"'()]*)/g, '$1***');
+    .replace(URL_TAIL_PATH_RE, '$1***');
   return cleanHead + cleanTail;
 };
 
@@ -173,8 +174,8 @@ export function findLeak(s, banned = []) {
   if (PATH.test(text)) return 'path';
   if (STACK.test(text)) return 'stack';
   if (hasMatch(BOT_TOKEN, text) || hasMatch(KNOWN_SECRET_RE, text) || hasMatch(SECRET_QUERY_RE, text) || hasUrlBearer(text)) return 'secret';
+  if (SECRET_SHAPES.test(text) || hasMatch(AUTH_HEADER_RE, text) || hasMatch(COOKIE_HEADER_RE, text) || hasMatch(SECRET_KV_RE, text)) return 'secret';
   const noUrl = text.replace(URL_RE, ' ');
-  if (SECRET_SHAPES.test(noUrl) || hasMatch(AUTH_HEADER_RE, noUrl) || hasMatch(COOKIE_HEADER_RE, noUrl) || hasMatch(SECRET_KV_RE, noUrl)) return 'secret';
   for (const run of noUrl.match(LONG_RUN) || []) if (looksSecret(run)) return 'secret';
   for (const re of banned) {
     re.lastIndex = 0;

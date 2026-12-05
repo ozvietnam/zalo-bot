@@ -99,9 +99,11 @@ const CHAY = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
  * @param {Array<{d: string}>} nhom các nhóm số của lát cắt
  */
 export function batDauBangMaHs(nhom, i, j) {
+  const full = nhom.slice(i, j + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('');
   for (let k = i; k <= j; k += 1) {
     const seg = nhom.slice(i, k + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('.');
     if (looksLikeHsCode(seg)) return true;
+    if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0') && (full.length === 11 || !/^84[02]/.test(full))) return true;
   }
   return false;
 }
@@ -127,8 +129,8 @@ const laSoDienThoai = (d, coMaHs) => {
     return true;
   }
   if (d.length === 12 && /^84[012]/.test(d)) return !coMaHs;
-  if (d.length === 13 && d.startsWith('840')) return !coMaHs;
-  if ((d.length === 13 || d.length === 14) && d.startsWith('0084')) return true;
+  if (d.length === 13 && /^840[12]/.test(d)) return !coMaHs;
+  if ((d.length === 13 && d.startsWith('0084')) || (d.length === 14 && /^0084[012]/.test(d))) return true;
   return false;
 };
 
@@ -173,7 +175,7 @@ function spansTrong(src, allow = null) {
         if (matchedPrev && j > i) {
           const sep = scanSrc.slice(nhom[j - 1].e, nhom[j].s);
           const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(scanSrc.slice(nhom[j].e));
-          if (isTrailingParen || (allow && allow.has(normPhoneDigits(dPrev)))) break;
+          if (isTrailingParen || (dPrev.length >= 10 && /^\s+[-–—]\s+$/.test(sep)) || (allow && allow.has(normPhoneDigits(dPrev)))) break;
         }
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;

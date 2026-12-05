@@ -50,7 +50,7 @@ function createDemoMcpFallback() {
 /** Dựng ứng dụng HTTP thử nghiệm WebChat Livesite (tách khỏi port bind để test HTTP port 0 sạch). */
 export async function createWebchatDemoApp(opts = {}) {
   const env = opts.env ?? process.env;
-  const appVersion = String(env.APP_VERSION || env.SOURCE_COMMIT || '').trim();
+  const appVersion = String(env.APP_VERSION ?? '').trim() || String(env.SOURCE_COMMIT ?? '').trim();
   const dataDir = opts.dataDir ?? (env.DATA_DIR || './data');
   const dbPath = opts.dbPath ?? (dataDir === ':memory:' ? ':memory:' : join(dataDir, 'webchat-demo.db'));
   const stitchPath = dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-stitch.db');

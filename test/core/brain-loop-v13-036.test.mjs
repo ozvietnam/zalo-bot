@@ -51,14 +51,14 @@ describe('Spec 036 — Vá biên Vòng 13 (brain + agent-loop)', () => {
       assert.match(r.knowledgeNotes[0] || '', /thanh-toan-chinh-ngach-vnd-usd/, `Phải khớp thẻ thanh toán RMB cho: ${rmbQ}`);
     }
 
-    // Mock hub kiểm tra "Báo giá tệ hôm nay", "đánh giá tệ quá", "cho đến nay" không biến thành rmb_te
+    // Mock hub kiểm tra "Báo giá tệ hôm nay vậy shop", "đánh giá tệ quá", "cho đến nay" không biến thành rmb_te
     const mockBrain = createReceptionistBrain({
       apiKey: '',
       knowledgeHub: {
         search: () => [{ chuDe: 'fx', tieuDe: 'Nhân dân tệ', noiDung: 'nhân dân tệ', tuKhoa: ['nhân dân tệ', 'chợ đen'] }],
       },
     });
-    for (const safeQ of ['Báo giá tệ hôm nay', 'đánh giá tệ quá', 'cho đến nay']) {
+    for (const safeQ of ['Báo giá tệ hôm nay vậy shop', 'đánh giá tệ quá', 'cho đến nay']) {
       const r = await mockBrain.decide({ text: safeQ });
       assert.deepEqual(r.knowledgeNotes, [], `Không được biến "${safeQ}" thành rmb_te`);
     }
