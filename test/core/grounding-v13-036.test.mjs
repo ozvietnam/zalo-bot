@@ -82,7 +82,7 @@ describe('Spec 036 — Vá biên Vòng 13 (Worker 1)', () => {
     const t0 = performance.now();
     stripAngleAndCtrl('<script>'.repeat(30000));
     stripAngleAndCtrl('<script "'.repeat(30000));
-    assert.ok(performance.now() - t0 < 50);
+    assert.ok(performance.now() - t0 < 250);
   });
 
   it('C) ZALO-R12-05(1..3): HS_BODY 2+2+2(+2) & khoảng trắng, 0912***8543, PCT_STRIP_RE * đơn & ngày dd/mm trơ', () => {

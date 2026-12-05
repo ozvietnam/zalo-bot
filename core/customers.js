@@ -31,6 +31,7 @@ export function extractPhone(text, companyPhones = new Set()) {
   // `null` cũng phải coi như không có số của công ty, không ném lỗi.
   const company = new Set([...(companyPhones ?? new Set())].map(normCompanyPhone).filter(Boolean));
   const src = String(text ?? '')
+    .normalize('NFKC')
     .replace(/\(\s*(\+?\d{2,5})\s*\)(?=\s*(?:\(\s*0\s*\)|\d))/g, '$1 ')
     .replace(INTL_ZERO_PAREN_RE, '$1 ')
     .replace(EXT_KEYWORD_RE, ' ');
@@ -41,7 +42,8 @@ export function extractPhone(text, companyPhones = new Set()) {
     for (let i = 0; i < groups.length; i++) {
       let dPrev = '';
       for (let j = i; j < groups.length; j++) {
-        if (j > i && dPrev.length >= 10 && /^\s*[-–—\u2212]\s+$/.test(parts[2 * j - 1])) break;
+        const minDone = dPrev.startsWith('0084') ? 13 : (dPrev.startsWith('84') ? 11 : 10);
+        if (j > i && dPrev.length >= minDone && /[-–—\u2212]/.test(parts[2 * j - 1]) && (/\s/.test(parts[2 * j - 1]) || groups[j].length === 1)) break;
         const d = dPrev + groups[j];
         dPrev = d;
         if (d.length > 14) break; // số dài hơn 14 không phải SĐT, thử cách chia khác

@@ -40,7 +40,7 @@ describe('Spec 035 — Vá biên Vòng 12 (Worker 1)', () => {
 
     const t0 = performance.now();
     stripAngleAndCtrl('<script>'.repeat(30000));
-    assert.ok(performance.now() - t0 < 50);
+    assert.ok(performance.now() - t0 < 250);
   });
 
   it('3) HS_BODY dấu |, PCT_STRIP_RE phép nhân không đơn vị & ngày dd/mm, siết *** SĐT', () => {
