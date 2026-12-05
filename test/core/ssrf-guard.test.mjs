@@ -2,11 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   isPrivateIpv4Octets,
   isPrivateOrReservedIp,
   parseIpv6Hextets,
+  pinnedDownloadBuffer,
   pinnedDownloadMedia,
+  readCappedResponse,
   validateExternalMediaUrl,
 } from '../../core/ssrf-guard.js';
 import { resolveClientIp } from '../../core/webchat-security.js';
@@ -197,4 +202,99 @@ test('ZALO-R2-08 #4: resolveClientIp nhánh fallback chỉ nhận xffList hợp 
     resolveClientIp({ headers: { 'x-forwarded-for': '9.9.9.9, 198.51.100.7' }, socket: { remoteAddress: '127.0.0.1' } }),
     '198.51.100.7',
   );
+});
+
+test('ZALO-R3-07 #1 & ZALO-R3-01: chặn rebinding .sslip.io/.xip.io/.localtest.me/.lvh.me, agent: false, tổng deadline & pinnedDownloadBuffer', async (t) => {
+  for (const bad of [
+    'https://127.0.0.1.sslip.io/a.png',
+    'https://sslip.io/a.png',
+    'https://10.0.0.1.xip.io./a.png',
+    'https://sub.localtest.me/a.png',
+    'https://localtest.me/a.png',
+    'https://app.lvh.me/a.png',
+    'https://lvh.me/a.png',
+  ]) {
+    assert.deepEqual(await validateExternalMediaUrl(bad), { ok: false, reason: 'blocked-host' }, bad);
+  }
+  for (const good of ['https://notsslip.io/a.png', 'https://my-lvh.me/a.png', 'https://img.vietqr.io/a.png']) {
+    assert.equal((await validateExternalMediaUrl(good)).ok, true, good);
+  }
+
+  const cap = {};
+  const bufRes = await pinnedDownloadBuffer('https://cdn.example/a.bin', {
+    lookupFn: async () => [{ address: '93.184.216.34', family: 4 }],
+    httpsModule: mockHttpsRequest({ headers: {}, chunks: [Buffer.from('ok')], capture: cap }),
+  });
+  assert.equal(cap.opts.agent, false, 'phải tắt agent để không dùng lại keepAlive socket');
+  assert.equal(Buffer.isBuffer(bufRes.buffer), true);
+  assert.equal(bufRes.buffer.toString(), 'ok');
+  assert.equal(bufRes.mime, 'application/octet-stream');
+
+  // Slowloris / stream treo: tổng timer timeoutMs phải cắt request kể cả sau khi headers đã về
+  const slowCap = {};
+  const slowHttps = {
+    request(_opts, cb) {
+      const req = new EventEmitter();
+      req.destroy = () => { slowCap.reqDestroyed = true; };
+      req.setTimeout = () => {};
+      req.end = () => {
+        queueMicrotask(() => {
+          const res = new EventEmitter();
+          res.statusCode = 200;
+          res.headers = { 'content-type': 'image/png' };
+          res.destroy = () => { slowCap.resDestroyed = true; };
+          cb(res);
+          res.emit('data', Buffer.from([1, 2]));
+          // Không emit 'end' để mô phỏng stream treo
+        });
+      };
+      return req;
+    },
+  };
+  await assert.rejects(
+    pinnedDownloadBuffer('https://slow.example/a.png', { lookupFn: async () => [{ address: '93.184.216.34', family: 4 }], httpsModule: slowHttps, timeoutMs: 30 }),
+    /quá thời gian/,
+  );
+  assert.equal(slowCap.reqDestroyed, true);
+  assert.equal(slowCap.resDestroyed, true);
+
+  // readCappedResponse cắt ngay theo chunk trên ReadableStream
+  let pulls = 0;
+  const stream = new ReadableStream({
+    pull(ctrl) {
+      pulls++;
+      if (pulls <= 3) ctrl.enqueue(new Uint8Array(60));
+      else ctrl.close();
+    },
+  });
+  await assert.rejects(readCappedResponse(new Response(stream, { status: 200 }), 100), /ảnh quá lớn/);
+  assert.equal(pulls, 2, 'phải hủy stream ngay khi vượt maxBytes ở chunk 2');
+
+  // createVision: đọc ảnh cục bộ /api/webchat/media/<24hex>.png qua localMediaDir (0 gọi mạng) & chặn traversal
+  const dir = mkdtempSync(join(tmpdir(), 'oz-vis-local-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const hex24 = '0123456789abcdef01234567';
+  writeFileSync(join(dir, `${hex24}.png`), Buffer.from([137, 80, 78, 71]));
+  let fetchCalls = 0;
+  const visionLocal = createVision({
+    apiKey: 'k-test',
+    localMediaDir: dir,
+    fetchImpl: async (u) => {
+      fetchCalls++;
+      assert.match(String(u), /generativelanguage\.googleapis\.com/);
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"tenHang":"Cảm biến"}' }] } }] }), { status: 200 });
+    },
+  });
+  const localOut = await visionLocal.readSpecs(`/api/webchat/media/${hex24}.png`);
+  assert.equal(localOut.tenHang, 'Cảm biến');
+  assert.equal(fetchCalls, 1, 'chỉ gọi fetch tới Gemini, 0 gọi HTTP localhost cho ảnh cục bộ');
+  await assert.rejects(visionLocal.readSpecs('/api/webchat/media/../../etc/passwd'), /không hợp lệ/);
+  await assert.rejects(visionLocal.readSpecs('/api/webchat/media/not-hex.png'), /không hợp lệ/);
+
+  const visionDnsBlock = createVision({
+    apiKey: 'k-test',
+    lookupFn: async () => [{ address: '127.0.0.1', family: 4 }],
+    fetchImpl: async () => { throw new Error('không được gọi mạng'); },
+  });
+  await assert.rejects(visionDnsBlock.readSpecs('https://rebind.example/a.png'), /dns-private-ip/);
 });

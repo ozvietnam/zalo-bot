@@ -193,12 +193,13 @@ export function createIdentityStitch({ dbPath = ':memory:', store = null, compan
     });
   }
 
-  function verifyPhone(convId, rawPhone = null) {
+  function verifyPhone(convId, rawPhone = null, { allowStoredLead = false } = {}) {
     if (!convId) return null;
     const id = String(convId);
     const link = q.getLink.get(id);
     const cur = link ? q.getProfile.get(link.person_id) : null;
     const hasArg = rawPhone != null && String(rawPhone).trim() !== '';
+    if (!hasArg && !allowStoredLead) return null;
     const phone = hasArg ? extractPhone(String(rawPhone), allowPhones) : (cur?.lead_phone ?? cur?.phone ?? null);
     if (!phone) return null;
     const chan = link?.channel || (id.startsWith('web:') ? 'web-chat' : 'unknown');

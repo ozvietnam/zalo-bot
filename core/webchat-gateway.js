@@ -47,7 +47,7 @@ export function createWebchatGateway({
   runTask = (_k, fn) => fn(),
   allowedOrigins = DEFAULT_WEBCHAT_ORIGINS,
   sessionSecret = 'oz-wc-dev-secret',
-  requireVisitorToken = false,
+  requireVisitorToken = true,
   exposeProfile = false,
   companyPhones = new Set(['0972433318']),
   maxPerMin = 30,
@@ -200,10 +200,14 @@ export function createWebchatGateway({
 
     const baseOrigin = resolveSafeMediaBaseOrigin(req, publicBaseUrl);
     let resolvedPhotoUrl = typeof b.photoUrl === 'string' && b.photoUrl.trim() ? b.photoUrl.trim() : null;
-    if (resolvedPhotoUrl && !LOCAL_MEDIA_PATH_RE.test(resolvedPhotoUrl)) {
-      const checked = await validateExternalMediaUrl(resolvedPhotoUrl, { resolveDns: true });
-      if (!checked.ok) return sendJson(res, 400, { ok: false, error: 'unsafe-photo-url' }, cors);
-      resolvedPhotoUrl = checked.url;
+    if (resolvedPhotoUrl) {
+      if (resolvedPhotoUrl.startsWith('/api/webchat/media/')) {
+        if (!LOCAL_MEDIA_PATH_RE.test(resolvedPhotoUrl)) return sendJson(res, 400, { ok: false, error: 'unsafe-photo-url' }, cors);
+      } else {
+        const checked = await validateExternalMediaUrl(resolvedPhotoUrl, { resolveDns: true });
+        if (!checked.ok) return sendJson(res, 400, { ok: false, error: 'unsafe-photo-url' }, cors);
+        resolvedPhotoUrl = checked.url;
+      }
     }
     if (b.photoDataUrl) {
       const saved = saveInlinePhoto(b.photoDataUrl, baseOrigin, mediaDir);

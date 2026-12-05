@@ -24,6 +24,7 @@ function fakeCtx(overrides = {}) {
     mcp: fakeMcp(script), tools: new Set(ALL), vision: null, customer: null, history: () => [],
     session: { get: () => structuredClone(store), set: (p) => Object.assign(store, structuredClone(p)) },
     now: () => new Date('2026-11-10T03:00:00Z'), log: { info() {}, error() {} },
+    lookupFn: async () => [{ address: '42.1.81.87', family: 4 }],
   };
   return { ctx, store, calls: ctx.mcp.calls };
 }
@@ -246,4 +247,20 @@ test('gói 3 "Thương hiệu: OEM" → sinh_mo_ta_khai_bao nhận "không nhãn
   assert.equal(calls.find((c) => c.name === 'sinh_mo_ta_khai_bao').args.thuongHieu, 'không nhãn hiệu');
   assert.match(s, NHAC);
   assert.doesNotMatch(s, /nhãn hiệu OEM/i);
+});
+
+test('gói 6 + ảnh SSRF / DNS nội bộ → chặn trước khi gọi kiem_tra_shtt_anh (ZALO-R3-01)', async () => {
+  for (const bad of ['http://127.0.0.1/logo.png', 'https://127.0.0.1.sslip.io/logo.png', 'https://169.254.169.254/latest/meta-data/']) {
+    const { ctx, calls } = fakeCtx();
+    await hs.handle(turn('6'), ctx);
+    const r = await hs.handle({ ...turn(null), photoUrl: bad }, ctx);
+    assert.equal(calls.filter((c) => c.name === 'kiem_tra_shtt_anh').length, 0, bad);
+    assert.match(r.replies[0].text, /Địa chỉ ảnh không hợp lệ hoặc không an toàn/);
+  }
+  const { ctx: dnsCtx, calls: dnsCalls } = fakeCtx();
+  dnsCtx.lookupFn = async () => [{ address: '10.0.0.8', family: 4 }];
+  await hs.handle(turn('6'), dnsCtx);
+  const rDns = await hs.handle({ ...turn(null), photoUrl: 'https://rebind-shtt.example/logo.png' }, dnsCtx);
+  assert.equal(dnsCalls.filter((c) => c.name === 'kiem_tra_shtt_anh').length, 0);
+  assert.match(rDns.replies[0].text, /Địa chỉ ảnh không hợp lệ hoặc không an toàn/);
 });

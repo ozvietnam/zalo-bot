@@ -392,3 +392,55 @@ test('T1205: Điều VI & Điều IX — core/media-minio.js < 240 dòng, 0 depe
     assert.ok(imp.startsWith('node:') || imp.startsWith('./'), `không được dùng dependency ngoài: ${imp}`);
   }
 });
+
+test('ZALO-R3-01: ingestFromUrl chặn SSRF/DNS rebinding, ép redirect:error & cắt stream vượt maxBytes', async () => {
+  let fetchCalls = 0;
+  const archive = createMediaArchive({
+    endpoint: 'http://127.0.0.1:9000',
+    accessKey: 'ak',
+    secretKey: 'sk',
+    maxBytes: 100,
+    fetchImpl: async (_url, opts = {}) => {
+      fetchCalls++;
+      assert.equal(opts.redirect, 'error');
+      const stream = new ReadableStream({
+        start(ctrl) {
+          ctrl.enqueue(new Uint8Array(60));
+          ctrl.enqueue(new Uint8Array(60));
+          ctrl.close();
+        },
+      });
+      return new Response(stream, { status: 200, headers: { 'content-type': 'image/png' } });
+    },
+  });
+
+  for (const bad of ['http://127.0.0.1/a.png', 'https://127.0.0.1/a.png', 'https://[::1]/a.png', 'https://127.0.0.1.sslip.io/a.png', 'https://a.lvh.me/a.png']) {
+    assert.deepEqual(await archive.ingestFromUrl(bad), { ok: false, reason: 'invalid-url' }, bad);
+  }
+  assert.equal(fetchCalls, 0);
+
+  // Vượt maxBytes khi đọc stream chunked (không có content-length)
+  assert.deepEqual(await archive.ingestFromUrl('https://cdn.example.test/stream-big.png'), { ok: false, reason: 'too-large' });
+  assert.equal(fetchCalls, 1);
+
+  // DNS lookupFn trả IP nội bộ phải chặn trước khi tải
+  let dnsFetchCalls = 0;
+  const archiveDns = createMediaArchive({
+    endpoint: 'http://127.0.0.1:9000',
+    accessKey: 'ak',
+    secretKey: 'sk',
+    lookupFn: async () => [{ address: '169.254.169.254', family: 4 }],
+    fetchImpl: async () => { dnsFetchCalls++; throw new Error('must not fetch'); },
+  });
+  assert.deepEqual(await archiveDns.ingestFromUrl('https://rebind.example/a.png'), { ok: false, reason: 'invalid-url' });
+  assert.equal(dnsFetchCalls, 0);
+
+  // Mặc định fetchImpl === fetch đi qua pinnedDownloadBuffer (chặn IP nội bộ từ lookupFn mà không chạm mạng)
+  const archivePinned = createMediaArchive({
+    endpoint: 'http://127.0.0.1:9000',
+    accessKey: 'ak',
+    secretKey: 'sk',
+    lookupFn: async () => [{ address: '127.0.0.1', family: 4 }],
+  });
+  assert.deepEqual(await archivePinned.ingestFromUrl('https://rebind-pinned.example/a.png'), { ok: false, reason: 'invalid-url' });
+});

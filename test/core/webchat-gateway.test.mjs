@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import vm from 'node:vm';
 import { mkdtempSync, readFileSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -322,4 +323,219 @@ test('ZALO-R2-03 & ZALO-R2-08 #3: mặc định ẩn profile (exposeProfile=fals
   assert.equal(demoGet.messages.some((m) => m.text === `[ảnh] ${legitUrl}`), true, 'link media chuẩn phải được giữ nguyên');
   assert.equal(JSON.stringify(demoGet.messages).includes('0912345678'), false, 'URL ghép giả không được vượt qua maskOut');
   assert.equal(JSON.stringify(demoGet.messages).includes('Zx9aB3c4D5e6F7g8'), false, 'secret trong URL ghép giả phải bị che');
+});
+
+test('ZALO-R3-06: createWebchatGateway mặc định fail-closed requireVisitorToken=true & chặn /api/webchat/media/ sai tên tệp 400', async (t) => {
+  const store = openStore(':memory:');
+  t.after(() => store.close());
+  const ch = createWebChatChannel({ secret: 'sec-r306' });
+  const gw = createWebchatGateway({
+    webChatChannel: ch,
+    engine: { async process() {} },
+    store,
+    handoff: { stateOf: () => 'bot' },
+    debouncer: null,
+    log: { info() {}, warn() {}, error() {} },
+  });
+  const srv = http.createServer((req, res) => { if (!gw.handler(req, res)) { res.writeHead(404); res.end(); } });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  t.after(async () => { gw.closeStreams(); await new Promise((r) => srv.close(r)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+
+  assert.equal((await fetch(`${base}/api/webchat/messages?visitorId=vis_fc_01`)).status, 403);
+  assert.equal((await fetch(`${base}/api/webchat/stream?visitorId=vis_fc_01`)).status, 403);
+
+  const first = await postMsg(base, { visitorId: 'vis_fc_01', text: 'Xin chào' });
+  assert.equal(first.status, 200);
+  assert.ok(first.data.visitorToken);
+
+  const secondNoTok = await postMsg(base, { visitorId: 'vis_fc_01', text: 'Gửi tiếp không token' });
+  assert.equal(secondNoTok.status, 403);
+
+  const okGet = await fetch(`${base}/api/webchat/messages?visitorId=vis_fc_01`, { headers: { 'x-visitor-token': first.data.visitorToken } });
+  assert.equal(okGet.status, 200);
+
+  for (const badPath of ['/api/webchat/media/bad.png', '/api/webchat/media/../../etc/passwd', '/api/webchat/media/0123.png']) {
+    const res = await fetch(`${base}/api/webchat/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-visitor-token': first.data.visitorToken },
+      body: JSON.stringify({ visitorId: 'vis_fc_01', text: 'ảnh', photoUrl: badPath }),
+    });
+    assert.equal(res.status, 400, badPath);
+  }
+  const okMediaPath = await fetch(`${base}/api/webchat/messages`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-visitor-token': first.data.visitorToken },
+    body: JSON.stringify({ visitorId: 'vis_fc_01', text: 'ảnh', photoUrl: '/api/webchat/media/0123456789abcdef01234567.png' }),
+  });
+  assert.equal(okMediaPath.status, 200);
+});
+
+test('ZALO-R3-07 #5: widget.js đóng stream khi es.onerror, lọc allowlist VietQR & khóa chip khi đang gửi', async () => {
+  const mkClassList = () => {
+    const s = new Set();
+    return { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c), toggle: (c, f) => (f ? s.add(c) : s.delete(c)) };
+  };
+  const mkNode = (tag, id = '') => {
+    const n = {
+      tag, id, className: '', textContent: '', value: '', disabled: false, style: {}, children: [],
+      classList: mkClassList(), scrollTop: 0, scrollHeight: 100,
+      append(...args) { for (const a of args) { this.children.push(a); if (a && typeof a === 'object') a.parent = this; } },
+      appendChild(a) { this.append(a); return a; },
+      replaceChildren(...args) { this.children = []; this.append(...args); },
+      remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); },
+    };
+    return n;
+  };
+  const byId = new Map();
+  for (const id of ['fab', 'box', 'sub', 'resetBtn', 'closeBtn', 'banner', 'errBox', 'chips', 'msgs', 'welcomeNote', 'form', 'preview', 'previewName', 'clearImg', 'fileInp', 'camBtn', 'txt', 'sendBtn']) {
+    byId.set(id, mkNode('div', id));
+  }
+  const createdElements = [];
+  const root = {
+    innerHTML: '',
+    getElementById: (id) => byId.get(id) || createdElements.find((n) => n.id === id) || null,
+    querySelectorAll: (sel) => (sel === '.chip' ? byId.get('chips').children : []),
+  };
+  const esInstances = [];
+  let releasePost;
+  const fetchCalls = [];
+  const storage = new Map();
+  const sandbox = {
+    window: { location: { origin: 'https://letan-web.uythacnhapkhau.com', href: 'https://letan-web.uythacnhapkhau.com/' }, addEventListener() {}, dispatchEvent() {} },
+    document: {
+      currentScript: null,
+      querySelector: () => null,
+      body: mkNode('body'),
+      createElement(tag) { const n = mkNode(tag); createdElements.push(n); return n; },
+    },
+    localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) },
+    crypto: { getRandomValues: (arr) => { for (let i = 0; i < arr.length; i++) arr[i] = i + 1; return arr; } },
+    CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail; } },
+    URL, setTimeout, clearTimeout,
+    EventSource: class {
+      constructor(url) { this.url = url; this.closed = false; this.listeners = {}; esInstances.push(this); }
+      addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
+      close() { this.closed = true; }
+    },
+    fetch: async (url, init = {}) => {
+      fetchCalls.push({ url, method: init.method || 'GET' });
+      if (url.endsWith('/api/webchat/session')) return { ok: true, status: 200, json: async () => ({ ok: true, visitorToken: 'tok-1' }) };
+      if (url.includes('/api/webchat/messages?')) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            ok: true, state: 'bot',
+            messages: [
+              { id: '1', speaker: 'bot', text: 'THẺ XÁC NHẬN THANH TOÁN VIETQR\nSố tiền niêm yết: 1.000.000 đ\nMã đơn đối soát: OZ1\nLink mã VietQR: https://evil.attacker/pwn.png' },
+              { id: '2', speaker: 'bot', text: 'THẺ XÁC NHẬN THANH TOÁN VIETQR\nSố tiền niêm yết: 2.000.000 đ\nMã đơn đối soát: OZ2\nLink mã VietQR: https://img.vietqr.io/image/VCB.png' },
+            ],
+          }),
+        };
+      }
+      if (url.endsWith('/api/webchat/messages') && init.method === 'POST') {
+        await new Promise((r) => { releasePost = r; });
+        return { ok: true, status: 200, json: async () => ({ ok: true, accepted: true }) };
+      }
+      return { ok: false, status: 404, json: async () => ({ ok: false }) };
+    },
+  };
+  sandbox.document.createElement = (tag) => {
+    const n = mkNode(tag);
+    if (tag === 'div') n.attachShadow = () => root;
+    createdElements.push(n);
+    return n;
+  };
+  vm.runInNewContext(readFileSync(join(ROOT, 'public/webchat/widget.js'), 'utf8'), sandbox);
+
+  await sandbox.window.__ozWebchat.open();
+  const qrImgs = createdElements.filter((n) => n.tag === 'img' && n.className === 'card-qr');
+  assert.equal(qrImgs.length, 2);
+  assert.ok(qrImgs[0].src.startsWith('data:image/svg+xml'), 'URL ngoài allowlist phải rơi về SVG QR nội bộ');
+  assert.equal(qrImgs[1].src, 'https://img.vietqr.io/image/VCB.png', 'URL thuộc img.vietqr.io phải được giữ nguyên');
+
+  // Khóa chip trong lúc đang gửi và mở lại sau finally
+  const chips = byId.get('chips').children;
+  assert.ok(chips.length > 0);
+  const sendPromise = chips[0].onclick();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(chips.every((c) => c.disabled === true), true, 'tất cả chip phải disabled khi sending=true');
+  await chips[1].onclick();
+  assert.equal(fetchCalls.filter((c) => c.method === 'POST' && c.url.endsWith('/api/webchat/messages')).length, 1, 'không gửi trùng khi đang sending');
+  releasePost();
+  await sendPromise;
+  assert.equal(chips.every((c) => c.disabled === false), true, 'chip phải mở lại sau khi gửi xong');
+
+  // es.onerror đóng stream, dọn typingRow và hiện errBox nếu chưa từng mở
+  assert.equal(esInstances.length, 1);
+  assert.ok(byId.get('msgs').children.some((c) => c.id === 'typingRow'));
+  esInstances[0].onerror();
+  assert.equal(esInstances[0].closed, true);
+  assert.equal(byId.get('msgs').children.some((c) => c.id === 'typingRow'), false);
+  assert.equal(byId.get('errBox').classList.contains('show'), true);
+});
+
+test('ZALO-R3-07 #7: server giữ STAFF_USERS/VOICE_REPLIES/CAP_VOICE_DAY từ env & khóa DEMO_PANEL ở NODE_ENV=production', async (t) => {
+  const { createWebchatDemoApp } = await import('../../services/webchat-demo/server.js');
+  const { createOmnichannelApp } = await import('../../services/omnichannel/server.js');
+  const silent = { info() {}, warn() {}, error() {}, log() {} };
+
+  // 1. NODE_ENV=production + DEMO_PANEL=1 không có ALLOW_DEMO_IN_PROD -> khóa cứng demoPanel=false
+  const prodLocked = await createWebchatDemoApp({
+    dataDir: ':memory:', debounceMs: 10, geminiKey: '', log: silent,
+    env: { NODE_ENV: 'production', DEMO_PANEL: '1', STAFF_CHAT_ID: 'STAFF_GRP', STAFF_USERS: 'nv_env_1', VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '5' },
+  });
+  await new Promise((r) => prodLocked.server.listen(0, '127.0.0.1', r));
+  t.after(() => prodLocked.close());
+  const lockedBase = `http://127.0.0.1:${prodLocked.server.address().port}`;
+  assert.equal((await fetch(`${lockedBase}/demo-api/leads`)).status, 404);
+  assert.doesNotMatch(await (await fetch(`${lockedBase}/`)).text(), /data-demo="1"/);
+
+  // Kiểm tra STAFF_USERS & VOICE_REPLIES từ env được tôn trọng trên webchat-demo
+  const staffRes = await prodLocked.engine.process({
+    updateKey: 'st-wc-1', chatId: 'STAFF_GRP', userId: 'nv_env_1', chatType: 'GROUP',
+    event: 'message.text.received', text: '/tra-bot web:c1', channel: 'zalo-bot', isGroup: true,
+  });
+  assert.deepEqual(staffRes, { handled: 'staff-cmd', cmd: 'tra-bot', turnId: 'st-wc-1' });
+  await prodLocked.engine.process({
+    updateKey: 'v-wc-1', chatId: 'web:v1', userId: 'v1', chatType: 'PRIVATE',
+    event: 'message.text.received', text: 'Xin chào', channel: 'web-chat', isGroup: false,
+  });
+  assert.equal(prodLocked.store.audit.byChat('web:v1').some((a) => a.type === 'error' && a.data?.stage === 'voice'), true);
+
+  // 2. ALLOW_DEMO_IN_PROD=1 mới cho phép DEMO_PANEL=1 trong production
+  const prodAllowed = await createWebchatDemoApp({
+    dataDir: ':memory:', debounceMs: 10, geminiKey: '', log: silent,
+    env: { NODE_ENV: 'production', DEMO_PANEL: '1', ALLOW_DEMO_IN_PROD: '1' },
+  });
+  await new Promise((r) => prodAllowed.server.listen(0, '127.0.0.1', r));
+  t.after(() => prodAllowed.close());
+  assert.equal((await fetch(`http://127.0.0.1:${prodAllowed.server.address().port}/demo-api/leads`)).status, 200);
+
+  // 3. Mặc định không set VOICE_REPLIES -> off (không gọi voice) + omnichannel giữ STAFF_USERS & VOICE_REPLIES
+  const omniApp = await createOmnichannelApp({
+    dataDir: ':memory:', debounceMs: 10, geminiKey: '', quietHours: false, log: silent,
+    env: { STAFF_CHAT_ID: 'STAFF_OMNI', STAFF_USERS: 'nv_omni_1', VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '7' },
+  });
+  t.after(() => omniApp.close());
+  const omniStaff = await omniApp.engine.process({
+    updateKey: 'st-om-1', chatId: 'STAFF_OMNI', userId: 'nv_omni_1', chatType: 'GROUP',
+    event: 'message.text.received', text: '/tra-bot web:c2', channel: 'zalo-bot', isGroup: true,
+  });
+  assert.deepEqual(omniStaff, { handled: 'staff-cmd', cmd: 'tra-bot', turnId: 'st-om-1' });
+  await omniApp.engine.process({
+    updateKey: 'v-om-1', chatId: 'web:vo1', userId: 'vo1', chatType: 'PRIVATE',
+    event: 'message.text.received', text: 'Xin chào', channel: 'web-chat', isGroup: false,
+  });
+  assert.equal(omniApp.store.audit.byChat('web:vo1').some((a) => a.type === 'error' && a.data?.stage === 'voice'), true);
+
+  const omniOff = await createOmnichannelApp({ dataDir: ':memory:', debounceMs: 10, geminiKey: '', quietHours: false, log: silent, env: {} });
+  t.after(() => omniOff.close());
+  await omniOff.engine.process({
+    updateKey: 'v-om-off', chatId: 'web:vo2', userId: 'vo2', chatType: 'PRIVATE',
+    event: 'message.text.received', text: 'Xin chào', channel: 'web-chat', isGroup: false,
+  });
+  assert.equal(omniOff.store.audit.byChat('web:vo2').some((a) => a.type === 'error' && a.data?.stage === 'voice'), false);
+
+  await assert.rejects(createOmnichannelApp({ dataDir: ':memory:', log: silent, env: { VOICE_REPLIES: 'bogus' } }), /VOICE_REPLIES/);
 });

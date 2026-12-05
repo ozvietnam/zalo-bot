@@ -8,6 +8,7 @@ import { trenHoSo, themCauDan } from './chay-goi.js';
 import { layHoSo, themAnh, mauThuan, dongDangTra, duDeTra } from './ho-so.js';
 import { redact } from '../../core/redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
+import { validateExternalMediaUrl } from '../../core/ssrf-guard.js';
 
 const cleanOcr = (v) => cheSdt(redact(String(v ?? '')), { allowPhones: DEFAULT_COMPANY_PHONES });
 
@@ -17,7 +18,14 @@ export async function photoFlow(turn, ctx, st) {
   const s = st.session;
   const footer = st.footer;
   if (s.goi === 6 && (!tn || tn.has('kiem_tra_shtt_anh'))) {
-    const k = await st.mcp.callTool('kiem_tra_shtt_anh', { urlAnh: turn.photoUrl });
+    const check = await validateExternalMediaUrl(turn.photoUrl, {
+      resolveDns: ctx.resolveMediaDns ?? true,
+      ...(ctx.lookupFn ? { lookupFn: ctx.lookupFn } : {}),
+    });
+    if (!check.ok) {
+      return result(st, [`📷 Địa chỉ ảnh không hợp lệ hoặc không an toàn để kiểm tra nhãn hiệu.\n\n${footer}`]);
+    }
+    const k = await st.mcp.callTool('kiem_tra_shtt_anh', { urlAnh: check.url });
     // renderShtt tự dán câu miễn trừ "So logo bằng máy…" đúng MỘT lần (issue #169).
     const tieuDe = '{b}®️ So logo với nhãn hiệu đã đăng ký (CN, VN){/b}';
     s.chiTiet = { text: `${tieuDe}\n${renderShtt(k, { anh: true, chiTiet: true })}`, at: Date.now() };
