@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: cba82d7
 > Cập nhật: 2026-12-05 · commit: a7f96fd
 > Cập nhật: 2026-12-05 · commit: 79279bf
 > Cập nhật: 2026-12-05 · commit: b56ea5c
@@ -32,7 +33,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
-## 2026-12-05 — Spec 030 (`T3001`): Ổn định `XNK-11` (`C/O Form E` Ô 13) & giữ giọng Lễ tân tự nhiên (nhánh `030-on-dinh-xnk11-va-giong-le-tan`, gốc `a7f96fd`)
+## 2026-12-05 — Spec 031 (`T3101`): Chống bão Gemini `http-429` cho dự phòng KB (`0-LLM`) (nhánh `031-chong-429-fallback-31-31`, gốc `cba82d7`)
+
+- **Vì sao:** Đo sống `PR #336` (`cba82d7`) đạt `5/5` Cổng thật và **`13/13 PASS_TIER1`** XNK holdout, nhưng khi dồn `26` lượt gọi LLM liên tiếp gây `http-429` ở cuối dãy, tầng dự phòng `0-LLM` gặp `3` điểm hở: `gia_te` rơi `EMPTY_FALLBACK` do thiếu chữ `"ngoại tệ"` trong `thanh-toan-chinh-ngach-khong-doi-rmb`, `dong_phuc_khong_logo` kéo nhầm `[shtt-oem-2026]` do chưa lọc `"không logo"` ở `isOffTopicNote`, và `ktcn-nd-37-2026`/`pin-lithium-van-chuyen-chung` thiếu `"không được"`.
+- **Kết quả:** Cập nhật `core/knowledge/oz-tri-thuc-co-so.json:31,46,67` (`71` dòng `< 180`), bổ sung nhánh lọc `shtt-oem-2026` khi `"không logo"` ở `core/quyen-tool-policy.js:134-135` (`229` dòng `< 250`), đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.
+- **Kiểm thử:** Bổ sung TDD Spec 031 trong `test/core/grounding-xnk-028.test.mjs:246`.
+
+## 2026-12-05 — Spec 030 (`T3001`–`T3002`): Ổn định `XNK-11` & giọng Lễ tân tự nhiên (`PR #336`, `main @ cba82d7`)
 
 - **Vì sao:** Đo sống `PR #335` (`a7f96fd`) đạt `5/5` Cổng thật và đóng `XNK-08`, `XNK-14` (`30/31` probes), nhưng `XNK-11` (`quên tích Ô số 13 C/O Form E hưởng thuế 0%`) rơi `offlineFallback` do thẻ `co-mau-e-acfta` thiếu `"0%"`, `"124/2026/TT-BTC"` và câu từ chối nhánh quên tích Ô 13 / thiếu Ô 7; đồng thời lệnh ép mở đầu `"Không được"`/`"Không đúng"` trong `SYSTEM_PROMPT`/`BASE_SYSTEM` làm câu trả lời lành tính như `đồng phục công nhân không logo` bị mở đầu gượng.
 - **Kết quả:** Cập nhật `co-mau-e-acfta` (`core/knowledge/oz-tri-thuc-co-so.json:12-13`), gỡ ép mở đầu bác bỏ và tách rõ hết hiệu lực vs tạm ngưng trong `core/receptionist-brain.js:125` và `core/quyen-agent-loop.js:45`; đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.

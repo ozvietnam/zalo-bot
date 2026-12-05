@@ -131,7 +131,8 @@ export const isOffTopicNote = (n, q) => {
     || (/\bvan-phong\b|\b08:00[–-]17:30\b/.test(nn) && !/\b(?:van\s+phong|dia\s+chi|gio\s+lam|lam\s+viec|may\s+gio|mo\s+cua|dong\s+cua|chi\s+nhanh|kho|oz|truc\s+24|lien\s+he|hotline|o\s+dau)\b/.test(qq))
     || (/\b(?:thiet-bi-y-te-loai-b|spo2)\b/.test(nn) && /\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa)\b/.test(qq) && !/\b(?:spo2|loai\s+b|nhiet\s+ke)\b/.test(qq))
     || (/\bmay\s+khoan\b/.test(nn) && !/\b(?:khoan|van\s+vit|dung\s+cu|8467|8507|tach\s+ma|gop\s+ma|pin\s+roi)\b/.test(qq))
-    || (/\b204\/2025\/qh15\b/.test(nn) && /\b(?:invoice|khai\s+thap|gia\s+mua\s+that|cuoc\s+am|local\s+charge|truy\s+thu)\b/.test(qq) && !/\b(?:8%|174\/2025|204\/2025|31\/12\/2026|giam\s+(?:thue\s+)?(?:gtgt|vat)|vat\s*8%|dieu\s+hoa|cntt)\b/.test(qq));
+    || (/\b204\/2025\/qh15\b/.test(nn) && /\b(?:invoice|khai\s+thap|gia\s+mua\s+that|cuoc\s+am|local\s+charge|truy\s+thu)\b/.test(qq) && !/\b(?:8%|174\/2025|204\/2025|31\/12\/2026|giam\s+(?:thue\s+)?(?:gtgt|vat)|vat\s*8%|dieu\s+hoa|cntt)\b/.test(qq))
+    || (/\b(?:shtt-oem-2026|shtt-cbpg|186\/2026\/nd-cp)\b/.test(nn) && /(?:\b(?:khong(?:\s+(?:co|in|theu|gan|dap|ep|dan|khac))?|chua(?:\s+(?:co|in))?|bo)\s+logo\b|\bkhong(?:\s+co)?\s+(?:nhan|thuong)\s+hieu\b)/.test(qq) && !/\b(?:shtt|so\s+huu\s+tri\s+tue|gia\s+mao|noi\s+tieng|chua\s+uy\s+quyen|gacc)\b/.test(qq));
 };
 const clipClean = (s, n = 320) => {
   if (s.length <= n) return s;
