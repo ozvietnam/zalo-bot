@@ -95,7 +95,8 @@ export function createQuyenAgentLoop({
       if (!res.ok) return { ok: false, transient: TRANSIENT_HTTP.has(res.status), reason: `http-${res.status}` };
       const content = j?.candidates?.[0]?.content;
       const parts = Array.isArray(content?.parts) ? content.parts : [];
-      return parts.length ? { ok: true, role: content.role || 'model', parts } : { ok: false, transient: true, reason: 'empty-parts' };
+      const hasUsable = parts.some((p) => p?.functionCall?.name || (!p?.thought && typeof p?.text === 'string' && p.text.trim()));
+      return hasUsable ? { ok: true, role: content.role || 'model', parts } : { ok: false, transient: true, reason: 'empty-parts' };
     } catch (e) {
       return { ok: false, transient: true, reason: e?.name === 'TimeoutError' ? 'timeout' : 'network-error' };
     }

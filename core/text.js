@@ -18,7 +18,7 @@ export function jaccard(a, b) {
 // Số: 25.650 | 25,650 | 1,5 | 800. Chỉ `.` và `,` ngăn nghìn/thập phân; dấu cách KHÔNG ngăn nghìn
 // (giới hạn đã biết: "25 650đ" ra [650], đổi lại "mua 3 250.000đ" ra [250000]).
 const NUM = String.raw`\d+(?:[.,]\d+)*`;
-const UNIT = String.raw`nhân dân tệ|triệu|tr|tệ|vnđ|vnd|đồng|đ|₫|usd|k|\$|¥`;
+const UNIT = String.raw`nhân dân tệ|triệu|nghìn|ngàn|tỷ|tr|tệ|vnđ|vnd|đồng|đ|₫|usd|k|\$|¥`;
 const MONEY_RE = new RegExp(
   String.raw`(?<![\p{N}.,])(?:([¥$₫])\s*(${NUM})|(${NUM})\s*(${UNIT})(?![\p{L}\p{N}]))`,
   'giu',
@@ -34,16 +34,17 @@ function parseNum(raw) {
   return Number(parts.slice(0, -1).join('') + '.' + last);
 }
 
-const MULT = { k: 1_000, tr: 1_000_000, 'triệu': 1_000_000 };
+const MULT = { k: 1_000, nghìn: 1_000, ngàn: 1_000, tr: 1_000_000, 'triệu': 1_000_000, 'tỷ': 1_000_000_000 };
 
 /** Số tiền (số, theo thứ tự xuất hiện) đi kèm đơn vị tiền. "%" không phải tiền. */
 export function extractMoney(s) {
   const out = [];
   for (const m of String(s ?? '').matchAll(MONEY_RE)) {
     const raw = m[2] ?? m[3];
-    // "đồng" còn là từ thường (đồng ý, đồng hồ): chỉ tính khi số có dấu . , hoặc >= 4 chữ số.
-    // Giới hạn đã biết: "12 đồng" không được coi là tiền.
-    if ((m[4] ?? '').toLowerCase() === 'đồng' && !/[.,]/.test(raw) && raw.length < 4) continue;
+    if ((m[4] ?? '').toLowerCase() === 'đồng') {
+      if (!/[.,]/.test(raw) && raw.length < 3) continue;
+      if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng)(?![\p{L}\p{N}])/iu.test(String(s).slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
+    }
     let v = parseNum(raw);
     const mult = MULT[(m[4] ?? '').toLowerCase()] ?? 1;
     if (mult > 1) v = Math.round(v * mult);

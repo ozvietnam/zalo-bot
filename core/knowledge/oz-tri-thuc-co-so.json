@@ -29,9 +29,9 @@
     {
       "id": "co-mau-e-acfta",
       "chuDe": "co-mau-e",
-      "tieuDe": "C/O mẫu E và ưu đãi thuế ACFTA khi nhập từ Trung Quốc",
-      "tuKhoa": ["c/o", "co mẫu e", "form e", "acfta", "ưu đãi thuế", "xuất xứ trung quốc"],
-      "noiDung": "Để hưởng thuế nhập khẩu ưu đãi đặc biệt ACFTA khi nhập từ Trung Quốc, lô hàng cần C/O mẫu E hợp lệ: khớp thông tin người xuất khẩu/nhập khẩu, đáp ứng quy tắc xuất xứ, vận chuyển thẳng hoặc có chứng từ quá cảnh hợp lệ theo quy định hải quan.",
+      "tieuDe": "C/O mẫu E (ACFTA) & hóa đơn bên thứ ba (Hong Kong) khi nhập từ Trung Quốc",
+      "tuKhoa": ["c/o", "co mẫu e", "form e", "acfta", "ưu đãi thuế", "xuất xứ trung quốc", "hóa đơn bên thứ ba", "third party invoicing", "hong kong", "ô số 13", "ô số 7", "ô số 10", "12/2019/TT-BCT", "33/2023/TT-BTC"],
+      "noiDung": "Để hưởng thuế NK ưu đãi đặc biệt ACFTA khi nhập từ Trung Quốc, lô hàng cần C/O mẫu E hợp lệ, đáp ứng quy tắc xuất xứ và vận chuyển thẳng. Nếu phát sinh hóa đơn thương mại bên thứ ba tại Hong Kong/Singapore: vẫn hợp lệ theo Điều 33 Thông tư 12/2019/TT-BCT và Thông tư 33/2023/TT-BTC nếu tick ô 'Third Party Invoicing' tại Ô số 13, ghi tên và nước công ty phát hành hóa đơn bên thứ ba tại Ô số 7, giữ số hóa đơn bên thứ ba tại Ô số 10 và khớp chứng từ vận tải.",
       "nguon": "content-factory/oz-co-so"
     },
     {
@@ -136,6 +136,22 @@
       "tieuDe": "Trị giá tính thuế hải quan hàng LCL: phụ phí THC, CFS, D/O, CIC và cước âm",
       "tuKhoa": ["lcl", "local charge", "thc", "cfs", "d/o", "cic", "cước âm", "trị giá tính thuế", "trị giá hải quan", "39/2015/TT-BTC", "167/2025/NĐ-CP", "169/2026/NĐ-CP", "vat 8%", "tham vấn"],
       "noiDung": "Theo NĐ 167/2025/NĐ-CP Đ.1.8, cửa khẩu nhập đầu tiên là cảng dỡ ghi trên vận đơn. Theo 39/2015/TT-BTC: CFS, D/O và chi phí phát sinh sau khi hàng đến cảng dỡ đầu tiên KHÔNG cộng vào trị giá tính thuế (Đ.5.1, Đ.15.2.b); THC bốc dỡ xuống cảng đầu tiên không cộng/được trừ theo Đ.13.2.g nếu đáp ứng đủ 3 điều kiện Đ.15.1 (số liệu khách quan, định lượng được, phù hợp chuẩn mực kế toán/hóa đơn chứng từ tách riêng). Bẫy CIC và cước biển âm (vd -50 USD/CBM): Hải quan có quyền bác trị giá giao dịch (Đ.13.2.g.2), tham vấn, cộng lại CIC/cước quốc tế ẩn và phạt 20% thiếu thuế (NĐ 169/2026/NĐ-CP Đ.10.3). VAT local charges đầu VN là 8% (174/2025/NĐ-CP).",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "thiet-bi-tham-my-rf-ems-byt",
+      "chuDe": "thiet-bi-tham-my-rf-ems",
+      "tieuDe": "Phân biệt thiết bị y tế 9018/9019 (BYT, VAT 5%) và máy chăm sóc da Chương 85 (8543.70/8509.80)",
+      "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "9019", "9019.10.10", "9018", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt"],
+      "noiDung": "Máy massage/nâng cơ RF, EMS không có hồ sơ phân loại & số lưu hành thiết bị y tế (BYT) theo NĐ 98/2021/NĐ-CP KHÔNG được khai láo sang nhóm y tế 9018/9019 để hưởng VAT 5% (TT 26/2015, Luật Thuế GTGT 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp VAT 5% cho thiết bị y tế có đủ hồ sơ BYT). Thiết bị làm đẹp/chăm sóc da cá nhân thông thường tham khảo Chương 85 (nhóm 8543.70 hoặc 8509.80 tùy nguyên lý cơ điện) và chịu VAT 8% (hết 31/12/2026 theo NĐ 174/2025/NĐ-CP) hoặc 10%.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "thanh-toan-chinh-ngach-khong-doi-rmb",
+      "chuDe": "thanh-toan-chinh-ngach-vnd-usd",
+      "tieuDe": "Từ chối đổi tiền cọc VND sang RMB chợ đen — chỉ hạch toán VND/USD chính ngạch",
+      "tuKhoa": ["đổi tiền cọc", "rmb", "tệ", "tỷ giá tự do", "chợ đen", "thanh toán ngoại tệ", "vnd/usd", "nhân dân tệ"],
+      "noiDung": "OZ Việt Nam hoạt động theo mô hình mua bán/ủy thác nhập khẩu chính ngạch nội địa: công ty CHỈ hạch toán và nhận thanh toán bằng VND/USD qua tài khoản ngân hàng chính ngạch, từ chối mọi yêu cầu quy đổi tiền cọc VND sang RMB hay thanh toán ngoài ngân hàng theo tỷ giá tự do/chợ đen.",
       "nguon": "oz-phap-ly-2026"
     }
   ]

@@ -10,25 +10,26 @@ const LOCAL_MEDIA_RE = /^\/api\/webchat\/media\/([a-f0-9]{24}\.(?:png|jpg|webp|g
 const LOCAL_MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 const TRUSTED_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
-function parseTrustedHost(baseUrl) {
-  if (!baseUrl) return '';
+function parseTrustedOrigin(baseUrl) {
+  if (!baseUrl) return null;
   try {
     const u = new URL(String(baseUrl).trim());
-    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.hostname.toLowerCase().replace(/\.+$/, '') : '';
-  } catch { return ''; }
+    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.username || u.password) return null;
+    return { protocol: u.protocol, host: u.hostname.toLowerCase().replace(/\.+$/, ''), port: u.port || (u.protocol === 'https:' ? '443' : '80') };
+  } catch { return null; }
 }
 
-function matchLocalMedia(raw, trustedPublicHost) {
+function matchLocalMedia(raw, trustedOrigin, localPort) {
   const rel = LOCAL_MEDIA_RE.exec(raw);
   if (rel) return rel;
   try {
     const u = new URL(raw);
     if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.username || u.password) return null;
     const h = u.hostname.toLowerCase().replace(/\.+$/, '');
-    const trusted = TRUSTED_LOCAL_HOSTS.has(h)
-      || (trustedPublicHost && h === trustedPublicHost)
-      || h === 'uythacnhapkhau.com'
-      || h.endsWith('.uythacnhapkhau.com');
+    const p = u.port || (u.protocol === 'https:' ? '443' : '80');
+    const trusted = (trustedOrigin && u.protocol === trustedOrigin.protocol && h === trustedOrigin.host && p === trustedOrigin.port)
+      || (TRUSTED_LOCAL_HOSTS.has(h) && u.protocol === 'http:' && p === String(localPort || 3000))
+      || ((h === 'uythacnhapkhau.com' || h.endsWith('.uythacnhapkhau.com')) && u.protocol === 'https:' && !u.port);
     return trusted ? LOCAL_MEDIA_RE.exec(u.pathname) : null;
   } catch { return null; }
 }
@@ -63,16 +64,17 @@ export function loiAnhChoKhach(e) {
   return 'Bot chưa đọc được ảnh này';
 }
 
-export function createVision({ apiKey, model = 'gemini-flash-latest', models, fetchImpl = fetch, maxBytes = 8_000_000, retryDelaysMs = [2000, 5000], lookupFn, httpsModule, localMediaDir = '', publicBaseUrl = '', resolveDns } = {}) {
+export function createVision({ apiKey, model = 'gemini-flash-latest', models, fetchImpl = fetch, maxBytes = 8_000_000, retryDelaysMs = [2000, 5000], lookupFn, httpsModule, localMediaDir = '', publicBaseUrl = '', localPort = 3000, getLocalPort = null, resolveDns } = {}) {
   if (!apiKey) return null;
-  const trustedPublicHost = parseTrustedHost(publicBaseUrl);
+  const trustedOrigin = parseTrustedOrigin(publicBaseUrl);
   // Danh sách mẫu thử lần lượt: mẫu chính trước, mẫu nhẹ dự phòng sau.
   const dsMau = (models && models.length ? models : [model, 'gemini-flash-lite-latest'])
     .map((m) => String(m).trim()).filter((m, i, a) => m && a.indexOf(m) === i);
 
   async function download(url) {
     const raw = String(url || '').trim();
-    const mLocal = localMediaDir ? matchLocalMedia(raw, trustedPublicHost) : null;
+    const curPort = typeof getLocalPort === 'function' ? getLocalPort() : localPort;
+    const mLocal = localMediaDir ? matchLocalMedia(raw, trustedOrigin, curPort) : null;
     if (mLocal) {
       const fileName = basename(mLocal[1]);
       if (fileName !== mLocal[1]) throw new Error('địa chỉ ảnh không hợp lệ (invalid-local-path)');

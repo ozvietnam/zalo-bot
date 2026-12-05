@@ -47,8 +47,8 @@ test('ZALO-R4-01: createVision đọc localMediaDir cho path tương đối & c�
   const trustedCases = [
     [`/api/webchat/media/${HEX24}.png`, 'image/png'],
     [`http://127.0.0.1:3000/api/webchat/media/${HEX24}.jpg`, 'image/jpeg'],
-    [`http://localhost:8080/api/webchat/media/${HEX24}.webp`, 'image/webp'],
-    [`https://[::1]/api/webchat/media/${HEX24}.gif`, 'image/gif'],
+    [`http://localhost:3000/api/webchat/media/${HEX24}.webp`, 'image/webp'],
+    [`http://[::1]:3000/api/webchat/media/${HEX24}.gif`, 'image/gif'],
     [`https://uythacnhapkhau.com/api/webchat/media/${HEX24}.png`, 'image/png'],
     [`https://letan-web.uythacnhapkhau.com/api/webchat/media/${HEX24}.png`, 'image/png'],
     [`https://custom-bot.example.vn:8443/api/webchat/media/${HEX24}.png`, 'image/png'],

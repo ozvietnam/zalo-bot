@@ -98,8 +98,9 @@
   const isSafeQrUrl = (raw) => { try { const u = new URL(raw), h = u.hostname.toLowerCase(); return u.protocol === 'https:' && !u.username && !u.password && (ALLOWED_QR_HOSTS.has(h) || isOzHost(h)); } catch { return false; } };
   const isSafeMediaCand = (cand) => {
     if (!cand) return false;
-    if (cand.startsWith('/api/webchat/media/')) return true;
-    try { const u = new URL(cand), h = u.hostname.toLowerCase().replace(/\.+$/, ''); let ep = ''; try { ep = new URL(endpoint, window.location?.origin).origin; } catch {} return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password && ((ep && u.origin === ep) || h === '127.0.0.1' || h === 'localhost' || isOzHost(h)); } catch { return false; }
+    const re = /^\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|jpeg|webp|gif)(?:[?#]|$)/i;
+    if (re.test(cand)) return true;
+    try { const u = new URL(cand), h = u.hostname.toLowerCase().replace(/\.+$/, ''); let ep = ''; try { ep = new URL(endpoint, window.location?.origin).origin; } catch {} return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password && re.test(u.pathname) && ((ep && u.origin === ep) || h === '127.0.0.1' || h === 'localhost' || isOzHost(h)); } catch { return false; }
   };
   function renderRichExtras(bbl, text) {
     if (text.includes('THẺ XÁC NHẬN THANH TOÁN VIETQR')) {

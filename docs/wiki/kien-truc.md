@@ -83,7 +83,7 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Widget nhúng Shadow DOM & Livesite thử nghiệm (T1209) | `public/webchat/widget.js`, `public/webchat/demo.html`, `services/webchat-demo/server.js` |
 | Não Lễ Tân Đa Mặt Trận & rút gọn WebChat (T1210) | `core/receptionist-brain.js` |
 | Vòng lặp 28 công cụ Spec 009 & kiểm chứng chống bịa (T1301) | `core/quyen-tool-policy.js`, `core/quyen-agent-loop.js` |
-| Nhân cách Bé Quyên & Kho tri thức `FTS5` 17 thẻ (T1302 + Spec 017) | `core/quyen-persona.js`, `core/knowledge-hub.js`, `core/knowledge/oz-tri-thuc-co-so.json` |
+| Nhân cách Bé Quyên & Kho tri thức `FTS5` 19 thẻ (T1302 + Spec 017 + Spec 021) | `core/quyen-persona.js`, `core/knowledge-hub.js`, `core/knowledge/oz-tri-thuc-co-so.json` |
 | Cầu nối `ai-live-v1` & Adapter cước OZ Rates (T1303) | `core/ai-live-bridge.js`, `core/freight-neural-adapter.js` |
 | Đồng bộ ngữ cảnh thần kinh 3 tầng liên gói (T1304/T1305) | `core/neural-context.js`, `packs/cskh/neural-hook.js`, `services/webchat-demo/neural-wiring.js` |
 | Bộ chia kênh đầu ra 6 mặt trận qua `deliver` (T1401) | `channels/multi-channel.js:27`, `channels/web-chat.js:1`, `channels/zalo-oa.js:171`, `channels/messenger.js:142`, `channels/zalo-bot.js:13` |

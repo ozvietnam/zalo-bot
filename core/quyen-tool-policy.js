@@ -22,9 +22,9 @@ const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
 const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
 const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4})\b|\d{1,4}\/\d{4}/;
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
-const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,-]))(\d{4}(?:(?:[.\s]?\d{2}){1,2}|(?:-\d{2}){1,2}(?!\d))?)(?![\d/]|(?:[.,-]\d))/g;
+const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,-]))(\d{4}(?:\s{0,2}[-./]\s{0,2}\d{4}|(?:(?:\s{0,2}[-./]\s{0,2}|\s{1,2})?\d{2}){1,3})?)(?![\d/]|(?:[.,-]\d))/g;
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
-const FX_MONEY_RE = /(?<![\p{N}.,])(?:€\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:€|eur|euro|cny|ndt|bảng(?!(?:\s+(?:giá|mã|thuế|biểu|tra|số|kê))(?![\p{L}\p{N}]))|gbp|jpy|yên|won|krw|đô|usd|tệ|rmb))(?![\p{L}\p{N}])/giu;
+const FX_MONEY_RE = /(?<![\p{N}.,])(?:(?:€|£|₩|eur|euro|usd|gbp|cny|rmb|ndt|jpy|krw)\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:€|£|₩|eur|euro|cny|ndt|bảng(?!(?:\s+(?:giá|mã|thuế|biểu|tra|số|kê))(?![\p{L}\p{N}]))|gbp|jpy|yên|won|krw|đô|usd|tệ|rmb))(?![\p{L}\p{N}])/giu;
 const parseAmt = (raw) => {
   const p = String(raw).split(/[.,]/);
   return p.length === 1 ? Number(raw) : (p.at(-1).length === 3 ? Number(p.join('')) : Number(`${p.slice(0, -1).join('')}.${p.at(-1)}`));
@@ -96,36 +96,33 @@ export function collectEvidenceFromTraces(traces = [], extra = []) {
 const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner.replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×').replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '');
 
 function buildEvidenceIndex(bundle) {
-  const cleanBundle = stripUnverifiedAiBlocks(bundle);
-  const evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? ''), evMoney = evidenceNumbers(cleanBundle), evNums = new Set(evMoney);
-  for (const m of evText.matchAll(/(\d+)\s*\/\s*(\d+)/g)) { evNums.add(Number(m[1])); evNums.add(Number(m[2])); }
-  for (const m of evText.matchAll(/\b(?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\b/g)) {
+  const cleanBundle = stripUnverifiedAiBlocks(bundle), evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? '');
+  const evMoney = evidenceNumbers(cleanBundle), evNums = new Set(evMoney);
+  const pctSrc = evText.replace(/\b\d{1,5}\/(?:19|20)\d{2}(?:\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+)?|\b\d{1,2}\/\d{1,2}\/(?:19|20)\d{2}\b|(?:Đ\.|Điều\s+|Mục\s+)\d+(?:\.\d+)*/giu, ' ');
+  for (const m of pctSrc.matchAll(/(\d+)\s*\/\s*(\d+)/g)) { evNums.add(Number(m[1])); evNums.add(Number(m[2])); }
+  for (const m of pctSrc.matchAll(/\b(?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\b/g)) {
     const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(m[0]) ? Number(m[0].replace(/[.,]/g, '')) : Number(m[0].replace(',', '.'));
     if (Number.isFinite(n)) evNums.add(n);
   }
   for (const m of evText.normalize('NFC').matchAll(FX_MONEY_RE)) { const n = parseAmt(m[1] ?? m[2]); if (Number.isFinite(n)) { evMoney.add(n); evNums.add(n); } }
   const evHs = new Set(maDaNeu(evText));
-  for (const m of evText.matchAll(/\d{4}(?:(?:[.\s]?\d{2}){1,2}|(?:-\d{2}){1,2}(?!\d))?/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 8) evHs.add(d); }
+  for (const m of evText.matchAll(/\d{4}(?:\s{0,2}[-./]\s{0,2}\d{4}|(?:(?:\s{0,2}[-./]\s{0,2}|\s{1,2})?\d{2}){1,3})?/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 10) evHs.add(d); }
   const normDoc = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '');
   const evDocs = new Set([...soHieuList(evText), ...(evText.match(DOC_FULL_RE) || [])].map(normDoc));
   return { evNums, evMoney, evHs, evDocs, evDocCompact: normDoc(evText), normDoc };
 }
 
 function extractHsCandidates(text) {
-  const out = [];
-  const phoneSpans = findPhoneSpans(text);
+  const out = [], phoneSpans = findPhoneSpans(text);
   for (const m of text.matchAll(HS_TOKEN_RE)) {
-    const raw = m[1];
-    const endIdx = m.index + raw.length;
+    const raw = m[1], endIdx = m.index + raw.length;
     if (phoneSpans.some(([ps, pe]) => m.index < pe && endIdx > ps)) continue;
     const digits = raw.replace(/\D/g, '');
-    if (digits.length < 4 || digits.length > 8) continue;
-    const before = text.slice(Math.max(0, m.index - 8), m.index);
-    const after = text.slice(m.index + raw.length, m.index + raw.length + 12);
-    if (/^20[1-3]\d(?:-|$)/.test(raw) || /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(raw) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
-    if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before))) continue;
-    if (digits.length === 4 && (digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
-    if (!/[.\s]/.test(raw) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
+    if (digits.length < 4 || digits.length > 10) continue;
+    const before = text.slice(Math.max(0, m.index - 8), m.index), after = text.slice(endIdx, endIdx + 12);
+    if (/^20[1-3]\d(?:-|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(raw) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
+    if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before) || digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
+    if (digits.length <= 6 && /^\d+$/.test(raw) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
     out.push({ raw, digits });
   }
   return out;
@@ -143,14 +140,15 @@ const clipClean = (s, n = 320) => {
 };
 const pickTimRow = (rows, q) => {
   if (!q) return rows[0];
-  const qt = qTokens(q), minScore = qt.size >= 2 ? 2 : 1;
+  const qNorm = normVi(q), qt = qTokens(q), minScore = qt.size >= 2 ? 2 : 1;
   return rows.slice(0, 8).map((r) => {
-    const desc = `${r?.nameVi || ''} ${r?.tenHang || ''} ${r?.moTa || ''}`;
+    const desc = `${r?.nameVi || ''} ${r?.tenHang || ''} ${r?.moTa || ''}`, descNorm = normVi(desc).replace(/^[-–\s]+/, '');
     if (RESIDUAL_DESC_RE.test(normVi(desc))) return { r, score: 0 };
-    const rt = qTokens(desc);
+    const rt = qTokens(desc), lead2 = descNorm.split(/[^a-z0-9]+/).filter(Boolean).slice(0, 2).join(' ');
+    const headHit = qt.size >= 2 && lead2.length >= 6 && new RegExp(`(?:^|\\s)${lead2}(?:$|\\s)`).test(qNorm);
     let score = 0;
     for (const w of qt) if (rt.has(w)) score++;
-    return { r, score };
+    return { r, score: headHit ? Math.max(score, minScore) : score };
   }).filter((x) => x.score >= minScore).sort((a, b) => b.score - a.score)[0]?.r || null;
 };
 
@@ -168,13 +166,16 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
     if (nk != null) lines.push(`• Thuế NK ưu đãi: ${String(nk).replace(/%+$/, '')}%`);
     if (vat != null) lines.push(`• VAT: ${String(vat).replace(/%+$/, '')}%`);
     if (Array.isArray(row.giayPhep) && row.giayPhep.length) lines.push(`• Giấy phép/KTCL: ${row.giayPhep.slice(0, 2).map((g) => (typeof g === 'string' ? g : g?.ten || g?.name || '')).filter(Boolean).join('; ')}`);
+    if (!hs && nk == null && vat == null && (row.soHieu || row.tinhTrang || row.hieuLuc || row.trangThai || row.ketLuan || row.tomTat)) {
+      lines.push(`• Thông tin pháp lý (${t.name || 'tra cứu'}): ${clipClean([row.soHieu, row.tinhTrang || row.hieuLuc || row.trangThai, row.ketLuan || row.tomTat, row.thayThe ? `thay bằng ${row.thayThe}` : ''].filter(Boolean).join(' — '), 200)}`);
+    }
   }
   if (!lines.length) {
     for (const t of valid.filter((x) => x.name === 'tim_ma_hs')) {
       const d = stripUnverifiedAiBlocks(t.result?.data ?? t.result), q = String(opts?.userText || t.args?.tuKhoa || t.args?.tenHang || '').trim();
       const row = d && typeof d === 'object' ? (Array.isArray(d.results) ? pickTimRow(d.results, q) : d) : null;
       const hs = row && typeof row === 'object' ? (row.hsCode || row.maHs || row.maDeXuat) : null, desc = String(row?.nameVi || row?.tenHang || row?.moTa || '').trim();
-      if (hs) lines.push(`• Mã gợi ý tìm kiếm sơ bộ (tim_ma_hs): ${hs}${desc ? ` (${desc.slice(0, 70)})` : ''}`);
+      if (hs) lines.push(`• Mã gợi ý tìm kiếm sơ bộ (tim_ma_hs): ${hs}${desc ? ` (${clipClean(desc, 70)})` : ''}`);
     }
   }
   const qt = opts?.userText ? qTokens(opts.userText) : null;
@@ -182,7 +183,7 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   if (qt?.size && notesSrc.length) {
     const minNote = Math.min(2, qt.size);
     const ranked = notesSrc.map((rawN) => {
-      const note = stripAngleAndCtrl(rawN.replace(/^\[[^\]]+\]\s*/, '')), nt = qTokens(note);
+      const nt = qTokens(stripAngleAndCtrl(rawN)), note = stripAngleAndCtrl(rawN.replace(/^\[[^\]]+\]\s*/, ''));
       return { note, hits: [...qt].filter((w) => nt.has(w)).length };
     }).filter((x) => x.note && x.hits >= minNote).sort((a, b) => b.hits - a.hits).slice(0, 2);
     for (const x of ranked) lines.push(`• Lưu ý pháp lý: ${clipClean(x.note, 320)}`);
