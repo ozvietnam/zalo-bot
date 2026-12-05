@@ -52,6 +52,8 @@ export async function createOmnichannelApp(opts = {}) {
   const now = opts.now ?? (() => new Date());
   const log = opts.log ?? console;
   const sharedCfg = loadSharedConfig(env);
+  const voiceReplies = opts.voiceReplies ?? (String(env.VOICE_REPLIES ?? '').trim() ? sharedCfg.voiceReplies : 'off');
+  const capVoiceDay = opts.capVoiceDay ?? (voiceReplies === 'off' ? 0 : sharedCfg.capVoiceDay);
   const config = {
     ...sharedCfg,
     staffChatId: opts.staffChatId ?? sharedCfg.staffChatId,
@@ -61,8 +63,8 @@ export async function createOmnichannelApp(opts = {}) {
     capChatDay: opts.capChatDay ?? 200,
     capGroupDay: 500,
     capAllDay: opts.capAllDay ?? 5000,
-    capVoiceDay: opts.capVoiceDay ?? (String(env.CAP_VOICE_DAY ?? '').trim() ? sharedCfg.capVoiceDay : 0),
-    voiceReplies: opts.voiceReplies ?? (String(env.VOICE_REPLIES ?? '').trim() ? sharedCfg.voiceReplies : 'off'),
+    capVoiceDay,
+    voiceReplies,
     dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
     rateLimitPerMin: 30,
     dangTraSauMs: 1500,
@@ -126,7 +128,7 @@ export async function createOmnichannelApp(opts = {}) {
     now,
     rules: {
       capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns,
-      ...(opts.capVoiceDay !== undefined || String(env.CAP_VOICE_DAY ?? '').trim() !== '' ? { capVoiceDay: config.capVoiceDay } : {}),
+      capVoiceDay: config.capVoiceDay,
       similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false,
     },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
@@ -141,7 +143,7 @@ export async function createOmnichannelApp(opts = {}) {
   const packs = (await loadPacks(join(ROOT, 'packs'))).filter((p) => p.id !== 'cskh').concat([cskhPack]);
   engine = createEngine({
     config, store, channel: adapters.multiChannel, mcp,
-    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir }) : null,
+    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir, publicBaseUrl: opts.publicBaseUrl ?? env.PUBLIC_BASE_URL ?? '' }) : null,
     brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
     editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
     registry: createRegistry(packs), gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
@@ -269,7 +271,7 @@ export async function createOmnichannelApp(opts = {}) {
     store.close();
   }
 
-  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters };
+  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters, gate, voiceConfig: { voiceReplies: config.voiceReplies, capVoiceDay: config.capVoiceDay } };
 }
 
 if (import.meta.filename && process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {

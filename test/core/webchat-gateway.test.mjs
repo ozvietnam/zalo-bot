@@ -539,3 +539,114 @@ test('ZALO-R3-07 #7: server giữ STAFF_USERS/VOICE_REPLIES/CAP_VOICE_DAY từ e
 
   await assert.rejects(createOmnichannelApp({ dataDir: ':memory:', log: silent, env: { VOICE_REPLIES: 'bogus' } }), /VOICE_REPLIES/);
 });
+
+test('ZALO-R4-06 #5: widget.js khóa mediaMatch theo host tin cậy & đồng bộ capVoiceDay với voiceReplies', async (t) => {
+  // 1. widget.js: không render <img> cho host lạ trong mediaMatch, vẫn render cho relative / loopback / uythacnhapkhau.com / endpoint
+  const hex24 = '0123456789abcdef01234567';
+  const mkClassList = () => {
+    const s = new Set();
+    return { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c), toggle: (c, f) => (f ? s.add(c) : s.delete(c)) };
+  };
+  const mkNode = (tag, id = '') => ({
+    tag, id, className: '', textContent: '', value: '', disabled: false, style: {}, children: [],
+    classList: mkClassList(), scrollTop: 0, scrollHeight: 100,
+    append(...args) { for (const a of args) { this.children.push(a); if (a && typeof a === 'object') a.parent = this; } },
+    appendChild(a) { this.append(a); return a; },
+    replaceChildren(...args) { this.children = []; this.append(...args); },
+    remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); },
+  });
+  const byId = new Map();
+  for (const id of ['fab', 'box', 'sub', 'resetBtn', 'closeBtn', 'banner', 'errBox', 'chips', 'msgs', 'welcomeNote', 'form', 'preview', 'previewName', 'clearImg', 'fileInp', 'camBtn', 'txt', 'sendBtn']) {
+    byId.set(id, mkNode('div', id));
+  }
+  const createdElements = [];
+  const root = { innerHTML: '', getElementById: (id) => byId.get(id) || createdElements.find((n) => n.id === id) || null, querySelectorAll: () => [] };
+  const msgsFixture = [
+    { id: '1', speaker: 'bot', text: `[ảnh] /api/webchat/media/${hex24}.png` },
+    { id: '2', speaker: 'bot', text: `[ảnh] http://127.0.0.1:3000/api/webchat/media/${hex24}.png` },
+    { id: '3', speaker: 'bot', text: `[ảnh] https://letan-web.uythacnhapkhau.com/api/webchat/media/${hex24}.png` },
+    { id: '4', speaker: 'bot', text: `[ảnh] https://custom-ep.example/api/webchat/media/${hex24}.png` },
+    { id: '5', speaker: 'bot', text: `https://evil.com/api/webchat/media/${hex24}.png` },
+    { id: '6', speaker: 'bot', text: `[ảnh] https://evil-uythacnhapkhau.com/api/webchat/media/${hex24}.png` },
+    { id: '7', speaker: 'bot', text: `https://evil.com/steal?next=/api/webchat/media/${hex24}.png` },
+  ];
+  const storage = new Map();
+  const sandbox = {
+    window: { location: { origin: 'https://letan-web.uythacnhapkhau.com', href: 'https://letan-web.uythacnhapkhau.com/' }, addEventListener() {}, dispatchEvent() {} },
+    document: {
+      currentScript: { getAttribute: (k) => (k === 'data-endpoint' ? 'https://custom-ep.example' : null) },
+      querySelector: () => null,
+      body: mkNode('body'),
+      createElement(tag) { const n = mkNode(tag); if (tag === 'div') n.attachShadow = () => root; createdElements.push(n); return n; },
+    },
+    localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) },
+    crypto: { getRandomValues: (arr) => { for (let i = 0; i < arr.length; i++) arr[i] = i + 1; return arr; } },
+    CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail; } },
+    URL, setTimeout, clearTimeout,
+    EventSource: class { addEventListener() {} close() {} },
+    fetch: async (url) => {
+      if (url.endsWith('/api/webchat/session')) return { ok: true, status: 200, json: async () => ({ ok: true, visitorToken: 'tok-r406' }) };
+      if (url.includes('/api/webchat/messages?')) return { ok: true, status: 200, json: async () => ({ ok: true, state: 'bot', messages: msgsFixture }) };
+      return { ok: false, status: 404, json: async () => ({ ok: false }) };
+    },
+  };
+  vm.runInNewContext(readFileSync(join(ROOT, 'public/webchat/widget.js'), 'utf8'), sandbox);
+  await sandbox.window.__ozWebchat.open();
+
+  const thumbs = createdElements.filter((n) => n.tag === 'img' && n.className === 'img-thumb');
+  assert.deepEqual(thumbs.map((n) => n.src), [
+    `https://custom-ep.example/api/webchat/media/${hex24}.png`,
+    `http://127.0.0.1:3000/api/webchat/media/${hex24}.png`,
+    `https://letan-web.uythacnhapkhau.com/api/webchat/media/${hex24}.png`,
+    `https://custom-ep.example/api/webchat/media/${hex24}.png`,
+  ]);
+  const bbls = createdElements.filter((n) => n.tag === 'div' && n.className === 'bbl');
+  assert.equal(bbls.some((b) => b.textContent.includes('https://evil.com/api/webchat/media/')), true);
+  assert.equal(bbls.some((b) => b.textContent.includes('https://evil-uythacnhapkhau.com/api/webchat/media/')), true);
+
+  // 2. capVoiceDay đồng bộ với voiceReplies trên cả webchat-demo và omnichannel
+  const { createWebchatDemoApp } = await import('../../services/webchat-demo/server.js');
+  const { createOmnichannelApp } = await import('../../services/omnichannel/server.js');
+  const silent = { info() {}, warn() {}, error() {}, log() {} };
+
+  const mkDemo = (env, extra = {}) => createWebchatDemoApp({ dataDir: ':memory:', debounceMs: 10, geminiKey: '', log: silent, env, ...extra });
+  const mkOmni = (env, extra = {}) => createOmnichannelApp({ dataDir: ':memory:', debounceMs: 10, geminiKey: '', quietHours: false, log: silent, env, ...extra });
+
+  const dSummary = await mkDemo({ VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '' });
+  t.after(() => dSummary.close());
+  assert.deepEqual(dSummary.voiceConfig, { voiceReplies: 'summary', capVoiceDay: 50 });
+  const rSum = await dSummary.gate.send({ idemKey: 'vc-sum-1', chatId: 'web:vs1', convId: 'web:vs1', kind: 'voice', text: 'Xin chào', voiceUrl: 'https://x/a.ogg', inReplyToAt: new Date().toISOString() });
+  assert.notEqual(rSum.reason, 'cap:voice');
+
+  const dAlways = await mkDemo({ VOICE_REPLIES: 'always' });
+  t.after(() => dAlways.close());
+  assert.deepEqual(dAlways.voiceConfig, { voiceReplies: 'always', capVoiceDay: 50 });
+
+  const dZero = await mkDemo({ VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '0' });
+  t.after(() => dZero.close());
+  assert.deepEqual(dZero.voiceConfig, { voiceReplies: 'summary', capVoiceDay: 0 });
+  const rZero = await dZero.gate.send({ idemKey: 'vc-z-1', chatId: 'web:vz1', convId: 'web:vz1', kind: 'voice', text: 'Xin chào', voiceUrl: 'https://x/a.ogg', inReplyToAt: new Date().toISOString() });
+  assert.equal(rZero.decision, 'defer');
+  assert.equal(rZero.reason, 'cap:voice');
+
+  const dOff = await mkDemo({ VOICE_REPLIES: 'off', CAP_VOICE_DAY: '5' });
+  t.after(() => dOff.close());
+  assert.deepEqual(dOff.voiceConfig, { voiceReplies: 'off', capVoiceDay: 0 });
+  const rOff = await dOff.gate.send({ idemKey: 'vc-off-1', chatId: 'web:voff1', convId: 'web:voff1', kind: 'voice', text: 'Xin chào', voiceUrl: 'https://x/a.ogg', inReplyToAt: new Date().toISOString() });
+  assert.equal(rOff.decision, 'defer');
+  assert.equal(rOff.reason, 'cap:voice');
+
+  const oSummary = await mkOmni({ VOICE_REPLIES: 'summary', CAP_VOICE_DAY: '' });
+  t.after(() => oSummary.close());
+  assert.deepEqual(oSummary.voiceConfig, { voiceReplies: 'summary', capVoiceDay: 50 });
+  const oSumRes = await oSummary.gate.send({ idemKey: 'vo-sum-1', chatId: 'web:os1', convId: 'web:os1', kind: 'voice', text: 'Xin chào', voiceUrl: 'https://x/a.ogg', inReplyToAt: new Date().toISOString() });
+  assert.notEqual(oSumRes.reason, 'cap:voice');
+
+  const oDefault = await mkOmni({});
+  t.after(() => oDefault.close());
+  assert.deepEqual(oDefault.voiceConfig, { voiceReplies: 'off', capVoiceDay: 0 });
+
+  const oOpt = await mkOmni({}, { capVoiceDay: 3, voiceReplies: 'summary' });
+  t.after(() => oOpt.close());
+  assert.deepEqual(oOpt.voiceConfig, { voiceReplies: 'summary', capVoiceDay: 3 });
+});
