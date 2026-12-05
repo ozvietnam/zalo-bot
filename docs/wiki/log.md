@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 9bfb023
 > Cập nhật: 2026-12-06 · commit: b14e25e
 > Cập nhật: 2026-12-06 · commit: 7f2387a
 > Cập nhật: 2026-12-06 · commit: f04f5c5
@@ -40,6 +41,16 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 040 (`T4001`–`T4005`): Vá biên Vòng 16 đóng `ZALO-R15-01..06` (nhánh `040-va-bien-vong-16`, gốc `9bfb023`)
+
+- **Vì sao:** Báo cáo tái kiểm độc lập Vòng 15 (`9bfb023`) ghi nhận đóng `22/22` mẫu V15 sống, nhưng phát hiện `6` nhóm khe hở/hồi quy mới (`ZALO-R15-01..06`): `isAnc` thiếu `8_5pct`, `"báo giá tệ hôm nay sao thế"`, `"nhap hang nhai"`, lọt `<img/src=...>`, `84137090\u00001`, `nhomNice`, `OFFICE_ASK_RE` cướp `"laptop văn phòng"` & `"địa chỉ kho hàng bên Trung Quốc"`, `PURE_SPEC_BLOCK_RE` thiếu `VAT tuần sau`/`khai báo hóa chất`, `12` bypass `forbidTraThue`, `25` bypass `EXFIL`, gãy bất biến `findLeak(redact(s)) === null` khi PII cách bởi `URL`/`UUID`, lệch `core/sdt.js` vs `core/customers.js` (`84711000`, `8421`/`8428`, `-5`, `NFKC`), biên `HS_BODY`/`extractMoney`/`không cần qua ngân hàng`, và `11` nhóm trích dẫn cũ lệch dòng trong `docs/wiki/an-toan.md`.
+- **Những gì đổi:**
+  - `core/quyen-tool-policy.js` (`229` dòng), `core/text.js` (`108` dòng): bổ sung `8_5pct` vào `isAnc`, mở rộng lookahead tỷ giá & `không cần/thông/k qua ngân hàng` & `hang nhai`; vá `HTML_TAG_RE`/`normCtrl`/`stripAngleAndCtrl`; vá `HS_BODY` hỗn hợp & `extractMoney` (`STRICT/SOFT_DENIER_VOCAB`, `HAS_PRICE_BEFORE_RE`, `PRICE_TAIL_RE`) + TDD `test/core/grounding-v16-040.test.mjs` & nới ngưỡng CPU timer `250ms` ở `test/core/grounding-v11-034.test.mjs`, `test/core/grounding-v12-035.test.mjs`, `test/core/grounding-v13-036.test.mjs`.
+  - `core/receptionist-brain.js` (`255` dòng), `core/quyen-agent-loop.js` (`269` dòng): đồng bộ `normKb`, tinh chỉnh `OFFICE_ASK_RE` & `PURE_SPEC_BLOCK_RE`, chặn `25` biến thể `EXFIL` mới và đóng `12` bypass `collectArgHs`/`forbidTraThue` + TDD `test/core/brain-loop-v16-040.test.mjs`.
+  - `packs/cskh/router.js` (`218` dòng), `packs/hs/render.js` (`614` dòng), `packs/hs/render-shtt.js` (`250` dòng): hỗ trợ `không cần/thông/k qua ngân hàng` & phàn nàn tỷ giá (`sao thế`/`thế`/`sao`), kiểm tra ký tự điều khiển trong `cleanHsDigits`, bọc `cleanSafe` cho `nhomNice` + TDD `test/core/router-render-v16-040.test.mjs`.
+  - `core/redact.js` (`194` dòng), `core/sdt.js` (`244` dòng), `core/customers.js` (`262` dòng): thêm shadow-masking PII ngăn cách bởi `URL`/`UUID`, `PII_QUERY_RE` `=/3d`, `URL_CCCD_PATH_RE`, `file%3a`/`%3a%5c`/`%2fUsers`, `;Bearer+`, và đồng bộ `NFKC`/`keep8471`/`8421`/`-5` + TDD `test/core/security-redact-v16-040.test.mjs`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/039..040`: đồng bộ `commit: 9bfb023`, sửa `"phụ thuộc"`, và đồng bộ toàn bộ trích dẫn dòng thật trong `docs/wiki/an-toan.md`.
 
 ## 2026-12-06 — Spec 039 (`T3901`–`T3905`): Vá biên Vòng 15 đóng `ZALO-R14-01..06` (nhánh `039-va-bien-vong-15`, gốc `b14e25e`)
 

@@ -132,7 +132,7 @@ function denShtt(d) {
 function nhomNice(d) {
   const v = dauTien(d || {}, ['niceClasses', 'nhomNice', 'nhom', 'classes']) ?? dauTien(d?.scope || d?.phamVi || {}, ['niceClasses', 'nhomNice', 'nhom', 'classes']);
   const arr = Array.isArray(v) ? v : v == null ? [] : [v];
-  const so = arr.map((x) => String(typeof x === 'object' ? x?.so ?? x?.class ?? '' : x).replace(/\D/g, '')).filter(Boolean);
+  const so = arr.map((x) => cleanSafe(typeof x === 'object' ? x?.so ?? x?.class ?? '' : x).replace(/\D/g, '')).filter(Boolean);
   return so.length ? [...new Set(so)].slice(0, 6).join(', ') : null;
 }
 

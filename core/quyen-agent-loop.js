@@ -10,25 +10,25 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_GRP_RE = /(?<![\d/.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,4})(?![/\d])/g;
-const ARG_HS_RE = /(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~-]\d{2}){1,3}(?![/\d])|(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{3,10}(?![\d/])/g;
-const HS_KEY_RE = /(?:chuong|chapter|heading|nhom|group|prefix|hsc|keyword|tenhang|mota|search|term|^(?:ch|ma|hs|code|q|query|tukhoa)$|ma[_-]?(?:hs|nhom|chuong)|hs[_-]?code)/i;
-const DATE_DOC_RE = /\b(?:19|20)\d{2}[/.-](?:0?[1-9]|1[0-2])[/.-](?:0?[1-9]|[12]\d|3[01])\b|\b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d{2}\b|\b\d{1,4}\/(?:19|20)\d{2}\/[\p{L}\p{M}0-9-]+\b/gu;
+const HS_GRP_RE = /(?<![\d.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,4}|\d{2}(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{4})(?!\d)/g;
+const ARG_HS_RE = /(?<!\d)(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~-]\d{2}){1,3}(?!\d)|(?<!\d)(?!19\d\d\/|20\d\d\/)\d{3,10}(?!\d)/g;
+const SKIP_KEY_RE = /^(?:limit|offset|page|size|top_?k)$/i, EXPLICIT_CODE_KEY_RE = /(?:ma|hs|code|chuong|chapter|heading|nhom|group|prefix|subheading|phan[_-]?nhom)/i;
+const DATE_DOC_RE = /\b(?:19|20)\d{2}[/.-](?:0?[1-9]|1[0-2])[/.-](?:0?[1-9]|[12]\d|3[01])\b|\b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d{2}\b|\b\d{1,3}\/(?:19|20)\d{2}\/[\p{L}\p{M}0-9-]+\b/gu;
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
-const leafNums = (v, d = 0) => (d > 8 || v == null ? [] : typeof v !== 'object' ? ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(String(v).trim()) ? [String(v).trim()] : []) : (Array.isArray(v) ? v : Object.values(v)).flatMap((x) => leafNums(x, d + 1)));
+const leafNums = (v, d = 0, ex = false) => (d > 64 || v == null ? [] : typeof v !== 'object' ? ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(String(v).trim()) ? [String(v).trim()] : []) : (Array.isArray(v) ? v.flatMap((x) => leafNums(x, d + 1, ex)) : Object.entries(v).flatMap(([k, x]) => (!ex && SKIP_KEY_RE.test(k) ? [] : leafNums(x, d + 1, ex || EXPLICIT_CODE_KEY_RE.test(k))))));
 const pushHs = (out, d) => { if (!d) return; out.push(d); if (d[0] === '0' && d.length >= 3) out.push(d.replace(/^0+/, '')); };
-const collectArgHs = (val, key = '', depth = 0, out = [], inHsKey = false) => {
-  if (val == null || depth > 8) return out;
-  const hsKey = inHsKey || HS_KEY_RE.test(key);
+const collectArgHs = (val, key = '', depth = 0, out = [], inHsKey = false, inEx = false) => {
+  if (val == null || depth > 64) return out;
+  const ex = inEx || EXPLICIT_CODE_KEY_RE.test(key), hsKey = inHsKey || (Boolean(key) && !SKIP_KEY_RE.test(key));
   if (typeof val === 'object') {
-    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out, hsKey)) : Object.entries(val).forEach(([k, v]) => collectArgHs(v, k, depth + 1, out, hsKey));
-    const ds = leafNums(val), j = ds.length >= 2 && ds.some((p) => p.length <= 2) ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3;
+    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out, hsKey, ex)) : Object.entries(val).forEach(([k, v]) => (ex || !SKIP_KEY_RE.test(k)) && collectArgHs(v, k, depth + 1, out, true, ex));
+    const ds = leafNums(val, 0, ex), j = ds.length >= 2 && ds.some((p) => p.length <= 2) ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3;
     if (j.length >= minL && j.length <= 10) pushHs(out, j); return out; }
-  const str = String(val).replace(DATE_DOC_RE, ' '), rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
-  if (hsKey) for (const m of rest.matchAll(/(?:(?<![\d/a-z])|(?<=\b(?:ch|hs|ma)))\d{2,3}(?![\d/a-z])/gi)) pushHs(out, m[0]);
+  const str = ex ? String(val) : String(val).replace(DATE_DOC_RE, ' '), rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
+  for (const m of str.matchAll(/(?<!\d)\d(?:[\s.,/*_+:;~|–—\u2212-]+\d){1,9}(?!\d)/g)) pushHs(out, m[0].replace(/\D/g, ''));
+  if (hsKey) for (const m of normVi(rest).matchAll(/(?:(?<![\da-z])|(?<=\b(?:ch|chuong|nhom|hs|ma|code|heading|chapter)))\d{2,3}(?![\da-z])/gi)) pushHs(out, m[0]);
   for (const m of rest.matchAll(/(?<!\d)\d{4,10}(?!\d)/g)) pushHs(out, m[0]);
-  for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) pushHs(out, m[0].replace(/\D/g, '')); return out;
-};
+  for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) pushHs(out, m[0].replace(/\D/g, '')); return out; };
 function buildHsForbidder(knowledgeNotes, userText) {
   const rawUser = String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, '');
   const qNorm = normVi(rawUser);

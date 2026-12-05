@@ -39,13 +39,17 @@ function parseNum(raw) {
 }
 
 const MULT = { k: 1_000, nghìn: 1_000, ngàn: 1_000, tr: 1_000_000, 'triệu': 1_000_000, 'tỷ': 1_000_000_000, 'tỉ': 1_000_000_000 };
-const DENIER_VOCAB = String.raw`(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier|chống\s*thấm|chong\s*tham|pu|pvc|balo|ba\s*lô|ba\s*lo|lều|leu|vali|va\s*li|túi\s*(?:vải|dù|trống|đeo)|túi|tui|vỏ(?:\s*(?:ghế|đệm|nệm|gối|chăn|bọc))?|vo(?:\s*(?:ghe|dem|nem|goi|chan|boc))?|ghế\s*xếp|ghe\s*xep|áo\s*khoác|ao\s*khoac|tạp\s*dề|tap\s*de|chống\s*nước|chong\s*nuoc|trượt\s*nước|truot\s*nuoc|phủ\s*(?:pu|pvc|bạc)|cán\s*(?:pu|pvc|màng)|áo|ao|quần|quan|rèm(?:\s*cửa)?|rem(?:\s*cua)?|giày|giay|dép|dep|mũ|nón|găng|gang|đệm|dem|nệm|nem|ghế|ghe|nhựa|nhua|dây(?:\s*đai)?|day(?:\s*dai)?|đai|dai)`;
+const STRICT_DENIER_VOCAB = String.raw`(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier|chống\s*thấm|chong\s*tham|pu|pvc|balo|ba\s*lô|ba\s*lo|lều|leu|vali|va\s*li|túi\s*(?:vải|dù|trống|đeo)|túi|tui|dây(?:\s*đai)?|day(?:\s*dai)?|đai|dai|chống\s*nước|chong\s*nuoc|trượt\s*nước|truot\s*nuoc|phủ\s*(?:pu|pvc|bạc)|cán\s*(?:pu|pvc|màng)|vỏ(?:\s*(?:ghế|đệm|nệm|gối|chăn|bọc))?|vo(?:\s*(?:ghe|dem|nem|goi|chan|boc))?|ghế\s*xếp|ghe\s*xep)`;
+const SOFT_DENIER_VOCAB = String.raw`(?:áo\s*khoác|ao\s*khoac|tạp\s*dề|tap\s*de|áo|ao|quần|quan|rèm(?:\s*cửa)?|rem(?:\s*cua)?|giày|giay|dép|dep|mũ|nón|găng|gang|đệm|dem|nệm|nem|ghế|ghe|nhựa|nhua|vỏ|vo)`;
 const PRICE_KW = String.raw`(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|cọc|coc|mua|bán|ban|trả|tra)(?![\p{L}\p{N}])`;
+const PRICE_LINK = String.raw`(?:bán|ban|mua|nhập|nhap|sỉ|si|lẻ|le|tổng\s*cộng|tong\s*cong|cộng|cong|tạm\s*tính|tam\s*tinh|là|la|chỉ|chi|khoảng|khoang|tầm|tam|bằng|bang)(?![\p{L}\p{N}])`;
 const DENIER_SEP = String.raw`[\s,.;:()\[\]/%–—-]`;
-const DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${DENIER_VOCAB}(?:${DENIER_SEP}+(?!${PRICE_KW})[\p{L}\p{N}]+){0,10}${DENIER_SEP}*$`, 'iu');
-const DENIER_AFTER_RE = new RegExp(String.raw`^${DENIER_SEP}*(?:(?!${PRICE_KW})[\p{L}\p{N}]+${DENIER_SEP}+){0,10}${DENIER_VOCAB}(?![\p{L}\p{N}])`, 'iu');
-const PRICE_TAIL_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${PRICE_KW}${DENIER_SEP}*$`, 'iu');
-const HAS_PRICE_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|tổng(?!\s*(?:hợp|hop)\b)|tong(?!\s*hop\b)|cọc|coc)(?![\p{L}\p{N}])(?:${DENIER_SEP}+[\p{L}]+){0,6}${DENIER_SEP}*$`, 'iu');
+const STRICT_DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${STRICT_DENIER_VOCAB}(?:${DENIER_SEP}+(?!${PRICE_KW})[\p{L}\p{N}]+){0,10}${DENIER_SEP}*$`, 'iu');
+const SOFT_DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${SOFT_DENIER_VOCAB}(?:${DENIER_SEP}+(?!${PRICE_KW})[\p{L}\p{N}]+){0,10}${DENIER_SEP}*$`, 'iu');
+const DENIER_AFTER_RE = new RegExp(String.raw`^${DENIER_SEP}*(?:(?!${PRICE_KW})[\p{L}\p{N}]+${DENIER_SEP}+){0,10}(?:${STRICT_DENIER_VOCAB}|${SOFT_DENIER_VOCAB})(?![\p{L}\p{N}])`, 'iu');
+const AFTER_CURRENCY_RE = /^\s*(?:là|la|=|:|-|–|—|giá|gia|chỉ|chi|khoảng|khoang|tầm|tam)?\s*\d[\d.,]*\s*(?:k|tr|triệu|trieu|nghìn|nghin|ngàn|ngan|tỷ|tỉ|đồng|vnđ|vnd|đ|₫)(?![\p{L}\p{N}])/iu;
+const PRICE_TAIL_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${PRICE_KW}(?:${DENIER_SEP}+${PRICE_LINK}){0,3}${DENIER_SEP}*$`, 'iu');
+const HAS_PRICE_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|tổng(?!\s*(?:hợp|hop)\b)|tong(?!\s*hop\b)|cọc|coc)(?![\p{L}\p{N}])(?:${DENIER_SEP}+[\p{L}\p{N}]+){0,6}${DENIER_SEP}*$`, 'iu');
 
 /** Số tiền (số, theo thứ tự xuất hiện) đi kèm đơn vị tiền. "%" không phải tiền. */
 export function extractMoney(s) {
@@ -56,7 +60,8 @@ export function extractMoney(s) {
     if (m[5] !== undefined) {
       const before = str.slice(Math.max(0, m.index - 72), m.index);
       const after = str.slice(m.index + m[0].length, m.index + m[0].length + 36);
-      if (!m[0].endsWith('d') || (!HAS_PRICE_BEFORE_RE.test(before) && DENIER_BEFORE_RE.test(before)) || (!PRICE_TAIL_RE.test(before) && DENIER_AFTER_RE.test(after))) continue;
+      const isStrict = STRICT_DENIER_BEFORE_RE.test(before) && !(HAS_PRICE_BEFORE_RE.test(before) && /(?:là|la|bằng|bang|=|:)\s*$/iu.test(before));
+      if (!m[0].endsWith('d') || AFTER_CURRENCY_RE.test(after) || isStrict || (!HAS_PRICE_BEFORE_RE.test(before) && SOFT_DENIER_BEFORE_RE.test(before)) || (!PRICE_TAIL_RE.test(before) && DENIER_AFTER_RE.test(after))) continue;
     }
     if ((m[4] ?? '').toLowerCase() === 'đồng') {
       if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng|nhất|cấu|hành|kiểm|tháp|nai|bằng|loại|cấp|trục|điệu|phẳng|sở|bào)(?![\p{L}\p{N}])/iu.test(str.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;

@@ -104,7 +104,7 @@ export function batDauBangMaHs(nhom, i, j) {
   for (let k = i; k <= j; k += 1) {
     const seg = nhom.slice(i, k + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('.');
     if (looksLikeHsCode(seg)) return true;
-    if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0') && (full.length === 11 || !/^84(?:2|0[35789])/.test(full))) return true;
+    if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0') && (full.length === 11 || !/^84(?:2|0[235789])/.test(full) || /\.\d{2}00$/.test(seg))) return true;
   }
   return false;
 }
@@ -129,7 +129,7 @@ const laSoDienThoai = (d, coMaHs, keep8471 = false) => {
     if (coMaHs && (!'35789'.includes(d[2]) || (!VN_84_RE.test(d) && !keep8471))) return false;
     return true;
   }
-  if (d.length === 12 && /^84(?:2|0[35789])/.test(d)) return !coMaHs;
+  if (d.length === 12 && /^84(?:2|0[235789])/.test(d)) return !coMaHs;
   if (d.length === 13 && /^840[12]/.test(d)) return !coMaHs;
   if ((d.length === 13 && d.startsWith('0084')) || (d.length === 14 && /^0084[012]/.test(d))) return true;
   return false;
@@ -170,13 +170,13 @@ function spansTrong(src, allow = null) {
       vi += phan.length;
     }
     for (let i = 0; i < nhom.length; i += 1) {
-      let matchedPrev = false;
-      let dPrev = '';
+      let matchedPrev = false, dPrev = '';
       for (let j = i; j < nhom.length; j += 1) {
-        if (matchedPrev && j > i) {
+        if (j > i) {
           const sep = scanSrc.slice(nhom[j - 1].e, nhom[j].s);
-          const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(scanSrc.slice(nhom[j].e));
-          if (isTrailingParen || (dPrev.length >= 10 && /^\s*[-–—\u2212]\s+$/.test(sep)) || (allow && allow.has(normPhoneDigits(dPrev)))) break;
+          const minDone = dPrev.startsWith('0084') ? 13 : (dPrev.startsWith('84') ? 11 : 10);
+          const isTrailingParen = matchedPrev && (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(scanSrc.slice(nhom[j].e));
+          if (isTrailingParen || (dPrev.length >= minDone && /[-–—\u2212]/.test(sep) && (/\s/.test(sep) || nhom[j].d.length === 1)) || (matchedPrev && allow && allow.has(normPhoneDigits(dPrev)))) break;
         }
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
@@ -186,7 +186,7 @@ function spansTrong(src, allow = null) {
         const coMaHs = !hasPlus
           && (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
           && batDauBangMaHs(nhom, i, j);
-        if (laSoDienThoai(d, coMaHs, nhom[i].d.length === 8 && d.startsWith('8471'))) {
+        if (laSoDienThoai(d, coMaHs, nhom[i].d === '84712345')) {
           spans.push([nhom[i].s, nhom[j].e]);
           matchedPrev = true;
           dPrev = d;

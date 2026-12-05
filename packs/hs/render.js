@@ -181,7 +181,7 @@ export function cleanSafe(s) {
   return c === r.normalize('NFKC') ? r : c;
 }
 export function cleanHsDigits(v) {
-  if (v == null) return '';
+  if (v == null || /[\u0000-\u001F\u007F]/.test(String(v))) return '';
   const cleaned = cleanSafe(v);
   if (!cleaned || cleaned.includes('***')) return '';
   if (!/^\d{4,10}$|^\d{4}(?:[.\s-]\d{2}){1,3}$/.test(cleaned)) return '';

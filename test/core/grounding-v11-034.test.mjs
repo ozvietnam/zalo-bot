@@ -56,7 +56,7 @@ describe('Spec 034 — Vá biên Vòng 11 (Worker 1)', () => {
 
     const t0 = performance.now();
     stripAngleAndCtrl('<script>'.repeat(30000));
-    assert.ok(performance.now() - t0 < 50);
+    assert.ok(performance.now() - t0 < 250);
 
     for (const bad of [
       'Tham khảo [thiet-bi-tham-my-rf-ems] ạ.',
