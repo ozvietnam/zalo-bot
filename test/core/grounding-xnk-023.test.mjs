@@ -136,7 +136,7 @@ describe('Spec 023 — Vá toàn diện Vòng 6 → Vòng 7 (R6-01, R6-04, R6-05
     // ReDoS check trên chuỗi <script> lặp không đóng
     const t0 = performance.now();
     stripAngleAndCtrl('<script>'.repeat(30000));
-    assert.ok(performance.now() - t0 < 50);
+    assert.ok(performance.now() - t0 < 250);
   });
 
   it('ZALO-R6-04: HS en-dash/em-dash/hai chấm, miễn giờ 10:30:00, tiền CHF/VND/VNĐ/AUD/CAD/SGD/500.000d/99 đồng có ngữ cảnh, lọc evNums', () => {

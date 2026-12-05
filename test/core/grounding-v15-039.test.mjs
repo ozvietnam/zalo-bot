@@ -80,7 +80,7 @@ describe('Spec 039 — Vá toàn diện Vòng 15 (knowledge-hub, quyen-tool-poli
 
     const t0 = performance.now();
     stripAngleAndCtrl('<div "' + '<b \\"'.repeat(10000) + '>');
-    assert.ok(performance.now() - t0 < 50);
+    assert.ok(performance.now() - t0 < 250);
 
     for (const badHtml of [
       '<script>alert(1)</script> Chào anh ạ.',

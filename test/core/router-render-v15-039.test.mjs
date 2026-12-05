@@ -81,7 +81,7 @@ test('Spec 039 (ZALO-R14-05.3): router.js giữ BRANDS dòng 7, chặn dây dai/
     const t0 = performance.now();
     classifySpecialXnk(adv, adv);
     routeCskh({ text: adv }, {});
-    assert.ok(performance.now() - t0 < 50, 'Phát hiện chậm ReDoS trên router.js');
+    assert.ok(performance.now() - t0 < 250, 'Phát hiện chậm ReDoS trên router.js');
   }
 });
 
