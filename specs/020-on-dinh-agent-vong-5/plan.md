@@ -2,7 +2,7 @@
 
 ## Phạm vi tệp thay đổi (đúng cấu trúc hiện có, `< 230` và `< 270` dòng)
 - `core/quyen-tool-policy.js` (`< 230` dòng): mở rộng `GENERIC_Q_TOK`, siết `pickTimRow` (`score >= 2` cho truy vấn `>= 2` từ thực chất, bỏ dòng `- Loại khác`), nâng cấp `buildSafeFallbackFromTraces` (`overlap >= Math.min(2, qt.size)`, tối đa 2 ghi chú, hàm cắt câu sạch không đứt giữa chữ/ngày).
-- `core/quyen-agent-loop.js` (`< 270` dòng): đổi thứ tự mô hình dự phòng mặc định `['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest']`; thêm helper `callWithFallback`; cảnh báo `tim_ma_hs` nhiều từ không dấu; bỏ `tim_ma_hs` khỏi `declarations` sau `2` lần gọi; vòng cuối tổng hợp không `tools` khi đã có `traces` (giữ `roundCount <= maxRounds`); siết gợi ý `[Tự sửa]`.
+- `core/quyen-agent-loop.js` (`< 270` dòng): đổi thứ tự mô hình dự phòng mặc định `['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest']`; thêm helper `callModel`; cảnh báo `tim_ma_hs` nhiều từ không dấu; bỏ `tim_ma_hs` khỏi `declarations` sau `2` lần gọi; vòng cuối tổng hợp không `tools` khi đã có `traces` (giữ `roundCount <= maxRounds`); siết gợi ý `[Tự sửa]`.
 - `services/webchat-demo/neural-wiring.js`: đồng bộ thứ tự `models` và đặt `maxRounds: 6` cho WebChat agent.
 - Kiểm thử: `test/core/quyen-agent-loop.test.mjs`, `test/core/bao-mat-kiem-dinh-020.test.mjs`.
 - Tài liệu & Wiki: `docs/ROADMAP.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
