@@ -64,7 +64,7 @@ describe('Spec 036 — Vá biên Vòng 13 (Worker 1)', () => {
     assert.equal(stripAngleAndCtrl('<script title="<">SECRET_PAYLOAD</script>'), '');
     assert.equal(stripAngleAndCtrl('<script title=">">SECRET</script>'), '');
     assert.equal(stripAngleAndCtrl('<script>SECRET</script foo="bar">'), '');
-    assert.equal(stripAngleAndCtrl('< script>x</ script>'), 'x');
+    assert.equal(stripAngleAndCtrl('< script>x</ script>'), '');
     assert.equal(stripAngleAndCtrl('<script>OUTER_LEAK'.repeat(9) + 'INNER' + '</script>'.repeat(9)), '');
     assert.equal(stripAngleAndCtrl('tư vấn <user_inject>'), 'tư vấn');
     assert.equal(stripAngleAndCtrl('a <b'), 'a b');

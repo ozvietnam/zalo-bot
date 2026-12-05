@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: b14e25e
 > Cập nhật: 2026-12-06 · commit: 7f2387a
 > Cập nhật: 2026-12-06 · commit: f04f5c5
 > Cập nhật: 2026-12-06 · commit: d3e4155
@@ -39,6 +40,16 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 039 (`T3901`–`T3905`): Vá biên Vòng 15 đóng `ZALO-R14-01..06` (nhánh `039-va-bien-vong-15`, gốc `b14e25e`)
+
+- **Vì sao:** Báo cáo tái kiểm độc lập Vòng 14 (`b14e25e`) ghi nhận web sống đạt `88/88` câu ngoài `typo`/`Holdout`, nhưng phát hiện `6` nhóm khe hở mức mã nguồn (`ZALO-R14-01..06`): tách nhầm `%` thập phân (`8.5%` → `5pct`), thiếu luật loại trừ `[che-tai-nd169]`, câu phàn nàn `báo giá tệ hôm nay sao vậy`, lệch `hang giả rẻ` vs `BRANDS` ở `core/quyen-tool-policy.js`, ghép `84137090<b>1</b>` và lọt khóa `renderGeneric`/`packs/hs/render-shtt.js`/`< script>`/`<style>`/`>2048`/`verifyGroundedReply`, `OFFICE_ASK_RE`/`PURE_SPEC_BLOCK_RE`/`9` đường `forbidTraThue`/`9` đường `EXFIL`, gãy bất biến `findLeak(redact(s)) === null` trên URL mã hóa & `;` & `/user-079...`, lệch `extractPhone`/`cheSdt` (`–`, `- 5`, `8450`), `HS_BODY` `:;`/`01.07.26`/`0912****8543`/`extractMoney`/`packs/cskh/router.js`, và lệch số dòng/trích dẫn ở `docs/wiki/an-toan.md`.
+- **Những gì đổi:**
+  - `core/knowledge-hub.js` (`185` dòng), `core/quyen-tool-policy.js` (`229` dòng), `core/text.js` (`103` dòng): chuẩn hóa `%` thập phân (`8_5pct`), thêm rule `[che-tai-nd169]`, `sao vay`/`qua vay`, `hang_gia_shtt`, đồng bộ `BRANDS` từ `packs/cskh/router.js`; vá `stripTags`/`stripAngleAndCtrl`/`verifyGroundedReply html:tag`; thêm `:;`, miễn `dd[./-]mm[./-]yy`, `\*{2,6}`, vá `extractMoney` + TDD `test/core/grounding-v15-039.test.mjs` & cập nhật `test/core/grounding-v12-035.test.mjs:30`, `test/core/grounding-v13-036.test.mjs:67`.
+  - `core/receptionist-brain.js` (`254` dòng), `core/quyen-agent-loop.js` (`269` dòng): đồng bộ `normKb`, thu hẹp `OFFICE_ASK_RE` (`invoice`, `cặp tài liệu văn phòng`, `bàn ghế chi nhánh ngân hàng`), mở `PURE_SPEC_BLOCK_RE`, đóng `9` bypass `forbidTraThue`/`collectArgHs`, chặn `9` `EXFIL` mới + TDD `test/core/brain-loop-v15-039.test.mjs`.
+  - `packs/cskh/router.js` (`218` dòng), `packs/hs/render.js` (`614` dòng), `packs/hs/giong-quyen.js` (`144` dòng), `packs/hs/render-shtt.js` (`250` dòng): xuất `BRANDS`, vá `dây/day + đai/dai`, `ko qua ngan hang`, `chuyen khoan ngan hang`, `phong cách tối giản`; xuất `cleanHsDigits` chặn `84137090<b>1</b>`; bọc `cleanSafe(label(k))` ở `renderGeneric` & `cleanSafe` toàn diện ở `packs/hs/render-shtt.js` + TDD `test/core/router-render-v15-039.test.mjs`.
+  - `core/redact.js` (`199` dòng), `core/sdt.js` (`244` dòng), `core/customers.js` (`260` dòng): khôi phục bất biến `findLeak(redact(s)) === null` trên URL mã hóa / `;` / `x-api-key%3d` / `/user-079...` và đồng bộ `–—\u2212`/`- 5`/bảo vệ `8450` & `8401` + TDD `test/core/security-redact-v15-039.test.mjs`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/038-khoa-song-kb-v14/tasks.md`, `specs/039-va-bien-vong-15/*`: đồng bộ `commit: b14e25e`, `core/sdt.js` (`244`), `packs/hs/render.js` (`614`) và mọi số dòng hàm trích dẫn trong `docs/wiki/an-toan.md`.
 
 ## 2026-12-06 — Spec 038 (`T3801`): Khóa sống `0-LLM` KB (`khong qua ngan hang` & lọc thẻ SHTT/CBPG) (nhánh `038-khoa-song-kb-v14`, gốc `7f2387a`)
 

@@ -63,8 +63,8 @@ function loadCards(filePath, cardsArg, log) {
 }
 
 const DOC_RE = /(?<![\d/])(\d{1,5})\/(\d{4})(?:\/([A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+))?/gu;
-const normHub = (s) => normVi(s)
-  .replace(/(\d+)\s*%/g, '$1pct')
+export const normHub = (s) => normVi(s)
+  .replace(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*%/g, (_, n) => `${n.replace(/[.,]/g, '_')}pct`)
   .replace(/\bc\s*\/\s*o\b/g, 'co_xuat_xu')
   .replace(/\b(?:mau|form)\s+e\b/g, 'form_e')
   .replace(/(?<![\d/])(\d{1,4})\/(20\d{2})(?![\d/])/g, '$1_$2 $1 $2');

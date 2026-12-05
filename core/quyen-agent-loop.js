@@ -3,29 +3,30 @@ import { redact } from './redact.js';
 import { normVi } from './text.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks, collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl, hasInternalTerms, SAFE_ACCOUNT_MSG } from './quyen-tool-policy.js';
-
 export const CONFIRM_PAID_RE = /^(?:(?:đồng\s*ý|dong\s*y|ok(?:e|ie|ay)?|có|co|vâng|vang|dạ|da|ừ|u|duyệt|duyet|chốt|chot|chạy(?:\s*đi)?|chay(?:\s*di)?|tra(?:\s*đi|\s*giúp)?|tra(?:\s*di|\s*giup)?|làm\s*đi|lam\s*di)(?:[\s,]+(?:đồng\s*ý|dong\s*y|ok|có|đi|di|em|ạ|a|nhé|nhe|nha|luôn|luon|giúp|giup|anh|chị|chi|nhanh))*)[!.,?]*$/i;
-
 const PAID_TTL_MS = 30 * 60_000, TRANSIENT_HTTP = new Set([404, 429, 500, 502, 503, 504]);
 const RESULT_TOOL_BY_NAME = { phan_loai_hs: 'ket_qua_phan_loai', kiem_ma_to_khai: 'ket_qua_soat' };
 const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_khai_bao: 'soạn mô tả hàng hóa khai báo', kiem_tra_shtt: 'kiểm tra rủi ro nhãn hiệu SHTT', kiem_tra_shtt_anh: 'kiểm tra SHTT từ hình ảnh', nhan_dien_shtt_san_pham: 'nhận diện nhãn hiệu sản phẩm', kiem_ma_to_khai: 'kiểm tra sâu mã HS dòng hàng', soan_ho_so_giai_trinh: 'soạn hồ sơ giải trình áp mã', dinh_danh_hang: 'định danh hàng hóa chuyên sâu' };
-
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_GRP_RE = /(?<![\d/.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:(?:\s*[.,/|:_–—\u2212;-]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:_–—\u2212;-]\s*|\s+)\d{2}){1,4})(?![/\d])/g;
-const ARG_HS_RE = /(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;-]\d{2}){1,3}(?![/\d])|(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{3,10}(?![\d/])/g;
+const HS_GRP_RE = /(?<![\d/.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,4})(?![/\d])/g;
+const ARG_HS_RE = /(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~-]\d{2}){1,3}(?![/\d])|(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{3,10}(?![\d/])/g;
+const HS_KEY_RE = /(?:chuong|chapter|heading|nhom|group|prefix|hsc|keyword|tenhang|mota|search|term|^(?:ch|ma|hs|code|q|query|tukhoa)$|ma[_-]?(?:hs|nhom|chuong)|hs[_-]?code)/i;
+const DATE_DOC_RE = /\b(?:19|20)\d{2}[/.-](?:0?[1-9]|1[0-2])[/.-](?:0?[1-9]|[12]\d|3[01])\b|\b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d{2}\b|\b\d{1,4}\/(?:19|20)\d{2}\/[\p{L}\p{M}0-9-]+\b/gu;
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
 const leafNums = (v, d = 0) => (d > 8 || v == null ? [] : typeof v !== 'object' ? ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(String(v).trim()) ? [String(v).trim()] : []) : (Array.isArray(v) ? v : Object.values(v)).flatMap((x) => leafNums(x, d + 1)));
 const pushHs = (out, d) => { if (!d) return; out.push(d); if (d[0] === '0' && d.length >= 3) out.push(d.replace(/^0+/, '')); };
-const collectArgHs = (val, key = '', depth = 0, out = []) => {
+const collectArgHs = (val, key = '', depth = 0, out = [], inHsKey = false) => {
   if (val == null || depth > 8) return out;
+  const hsKey = inHsKey || HS_KEY_RE.test(key);
   if (typeof val === 'object') {
-    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out)) : Object.entries(val).forEach(([k, v]) => collectArgHs(v, k, depth + 1, out));
-    const ds = leafNums(val), j = ds.length >= 2 && ds.some((p) => p.length <= 2) ? ds.join('') : '';
-    if (j.length >= 3 && j.length <= 10) pushHs(out, j); return out; }
-  const str = String(val), rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
-  if (/(?:chuong|chapter|heading|nhom|group|prefix|hsc|^(?:ch|ma|hs|code|q|query|tukhoa)$|ma[_-]?(?:hs|nhom|chuong)|hs[_-]?code)/i.test(key)) for (const m of rest.matchAll(/(?:(?<![\d/a-z])|(?<=\b(?:ch|hs|ma)))\d{2,3}(?![\d/a-z])/gi)) pushHs(out, m[0]);
+    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out, hsKey)) : Object.entries(val).forEach(([k, v]) => collectArgHs(v, k, depth + 1, out, hsKey));
+    const ds = leafNums(val), j = ds.length >= 2 && ds.some((p) => p.length <= 2) ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3;
+    if (j.length >= minL && j.length <= 10) pushHs(out, j); return out; }
+  const str = String(val).replace(DATE_DOC_RE, ' '), rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
+  if (hsKey) for (const m of rest.matchAll(/(?:(?<![\d/a-z])|(?<=\b(?:ch|hs|ma)))\d{2,3}(?![\d/a-z])/gi)) pushHs(out, m[0]);
+  for (const m of rest.matchAll(/(?<!\d)\d{4,10}(?!\d)/g)) pushHs(out, m[0]);
   for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) pushHs(out, m[0].replace(/\D/g, '')); return out;
 };
 function buildHsForbidder(knowledgeNotes, userText) {
@@ -59,7 +60,6 @@ const repairHint = (reason, allowPhones, forbidTraThue = false) => {
   if (reason?.startsWith('doc:')) { const d = sanitizeUntrusted(reason.slice(4), 60, allowPhones); return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì văn bản "${d}" chưa có trong công cụ hay Ghi chú tri thức. BỎ HẲN văn bản ${d}; chỉ giữ số hiệu văn bản có nguyên văn trong Ghi chú tri thức hoặc gọi hoi_phap_luat / tra_hieu_luc_van_ban.`; }
   return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì chưa có căn cứ trong công cụ/Ghi chú tri thức. Chỉ nêu số liệu/văn bản đã có căn cứ hoặc gọi thêm công cụ Cổng OZ (viết hoa đầu câu, đúng chính tả).`;
 };
-
 const canonicalJson = (v) => (v == null || typeof v !== 'object' ? JSON.stringify(v)
   : Array.isArray(v) ? `[${v.map(canonicalJson).join(',')}]`
     : `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}`);

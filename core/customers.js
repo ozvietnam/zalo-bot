@@ -35,14 +35,18 @@ export function extractPhone(text, companyPhones = new Set()) {
     .replace(INTL_ZERO_PAREN_RE, '$1 ')
     .replace(EXT_KEYWORD_RE, ' ');
   // Mỗi "chạy" là một dãy số, các số trong chạy có thể nối bằng `.` `-` hoặc khoảng trắng.
-  const runs = src.match(/\d+(?:[.\-\s]+\d+)*/g) ?? [];
-  for (const run of runs) {
-    const groups = run.split(/[.\-\s]+/);
+  for (const m of src.matchAll(/\d+(?:[.\-–—\u2212\s]+\d+)*/g)) {
+    const parts = m[0].split(/([.\-–—\u2212\s]+)/);
+    const groups = parts.filter((_, idx) => idx % 2 === 0);
     for (let i = 0; i < groups.length; i++) {
+      let dPrev = '';
       for (let j = i; j < groups.length; j++) {
-        const d = groups.slice(i, j + 1).join('');
+        if (j > i && dPrev.length >= 10 && /^\s*[-–—\u2212]\s+$/.test(parts[2 * j - 1])) break;
+        const d = dPrev + groups[j];
+        dPrev = d;
         if (d.length > 14) break; // số dài hơn 14 không phải SĐT, thử cách chia khác
-        const coMaHs = (d.length === 11 || d.length === 12 || d.length === 13)
+        const hasPlus = i === 0 && m.index > 0 && src[m.index - 1] === '+';
+        const coMaHs = !hasPlus && (d.length === 11 || d.length === 12 || d.length === 13)
           && d.startsWith('84') && batDauBangMaHs(groups, i, j);
         const phone = matchPhoneDigits(d, coMaHs);
         if (!phone) continue;

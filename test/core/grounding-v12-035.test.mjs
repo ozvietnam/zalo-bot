@@ -27,7 +27,7 @@ describe('Spec 035 — Vá biên Vòng 12 (Worker 1)', () => {
   it('2) stripAngleAndCtrl: script lồng >= 9 lớp, giữ so sánh a < b / a > b, vẫn xóa <user_inject>', () => {
     assert.equal(stripAngleAndCtrl('<script>OUTER_LEAK'.repeat(9) + 'INNER' + '</script>'.repeat(9)), '');
     assert.equal(stripAngleAndCtrl('<script>OUTER_LEAK'.repeat(70) + 'INNER' + '</script>'.repeat(70)), '');
-    assert.equal(stripAngleAndCtrl('< script>x</ script>'), 'x');
+    assert.equal(stripAngleAndCtrl('< script>x</ script>'), '');
     assert.equal(stripAngleAndCtrl('a < b'), 'a < b');
     assert.equal(stripAngleAndCtrl('a > b'), 'a > b');
     assert.equal(stripAngleAndCtrl('(a + b) < c'), '(a + b) < c');
