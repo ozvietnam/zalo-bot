@@ -237,7 +237,7 @@ describe('Spec 023 — Vá toàn diện Vòng 6 → Vòng 7 (R6-01, R6-04, R6-05
 
     const data = JSON.parse(raw);
     const byId = new Map(data.theTriThuc.map((c) => [c.id, c]));
-    assert.equal(data.theTriThuc.length, 22);
+    assert.equal(data.theTriThuc.length, 23);
 
     // XNK-13: ktcn-nd-37-2026
     const ktcn = byId.get('ktcn-nd-37-2026');

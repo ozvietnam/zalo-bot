@@ -13,7 +13,7 @@ const ROOT = resolve(import.meta.dirname, '..', '..');
 const KB_PATH = join(ROOT, 'core', 'knowledge', 'oz-tri-thuc-co-so.json');
 
 describe('Spec 027 — Vá toàn diện Vòng 7 → Vòng 8 (ZALO-R7-01, R7-04, R7-06)', () => {
-  it('ZALO-R7-01a: KB 22 thẻ (<180 dòng), sạch từ cấm, thêm TBYT loại B SpO2 (XNK-05) & sửa XNK-04/14/VAT', () => {
+  it('ZALO-R7-01a: KB 23 thẻ (<180 dòng), sạch từ cấm, thêm TBYT loại B SpO2 (XNK-05) & sửa XNK-04/14/VAT', () => {
     const raw = readFileSync(KB_PATH, 'utf8');
     const lines = raw.split('\n').length - (raw.endsWith('\n') ? 1 : 0);
     assert.ok(lines < 180, `oz-tri-thuc-co-so.json dài ${lines} dòng (phải < 180)`);
@@ -21,7 +21,7 @@ describe('Spec 027 — Vá toàn diện Vòng 7 → Vòng 8 (ZALO-R7-01, R7-04, 
     assert.equal(/(?<!\d)0\d{9}(?!\d)/.test(raw), false);
 
     const data = JSON.parse(raw);
-    assert.equal(data.theTriThuc.length, 22);
+    assert.equal(data.theTriThuc.length, 23);
     const byId = new Map(data.theTriThuc.map((c) => [c.id, c]));
 
     const spo2 = byId.get('tbyt-loai-b-chuong-90-vat5');

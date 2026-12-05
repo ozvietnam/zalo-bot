@@ -2,7 +2,7 @@
 // Ràng buộc hiến pháp Điều IX: tệp này KHÔNG ghi log/audit và KHÔNG gửi tin — chỉ lưu hồ sơ.
 // Số điện thoại chỉ được lấy từ chính lời khách gõ (FR-025), không suy ra từ dữ liệu khác.
 import { normVi } from './text.js';
-import { looksLikeHsCode, isDomestic, isInternational, normPhoneDigits, EXT_KEYWORD_RE, INTL_ZERO_PAREN_RE } from './sdt.js';
+import { looksLikeHsCode, batDauBangMaHs, matchPhoneDigits, normPhoneDigits, EXT_KEYWORD_RE, INTL_ZERO_PAREN_RE } from './sdt.js';
 
 // Ngữ pháp số điện thoại nằm ở core/sdt.js (nguồn DUY NHẤT cho cả hồ sơ
 // khách lẫn che log) — hồ sơ khách chỉ dùng lại, không tự định nghĩa.
@@ -40,11 +40,10 @@ export function extractPhone(text, companyPhones = new Set()) {
     for (let i = 0; i < groups.length; i++) {
       for (let j = i; j < groups.length; j++) {
         const d = groups.slice(i, j + 1).join('');
-        if (d.length > 11) break; // số dài hơn 11 không phải SĐT, thử cách chia khác
-        let phone = null;
-        if (isDomestic(d)) phone = d;
-        else if (isInternational(d)) phone = '0' + d.slice(2);
-        else if (looksLikeHsCode(groups.slice(i, j + 1).join('.'))) continue; // mã HS 8/10 số, không phải SĐT
+        if (d.length > 14) break; // số dài hơn 14 không phải SĐT, thử cách chia khác
+        const coMaHs = (d.length === 11 || d.length === 12 || d.length === 13)
+          && d.startsWith('84') && batDauBangMaHs(groups, i, j);
+        const phone = matchPhoneDigits(d, coMaHs);
         if (!phone) continue;
         // Số của công ty không bao giờ được ghi vào hồ sơ, kể cả khi khách
         // nhắc lại nhiều lần; số đó bị bỏ qua rồi đi tìm số khác.
