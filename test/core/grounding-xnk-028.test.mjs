@@ -203,7 +203,7 @@ describe('Spec 028 — Vá toàn diện Vòng 8 → Vòng 9 (R8-01, R8-04, R8-05
     }
   });
 
-  it('Spec 029: cleanLatex gỡ **...** Markdown (XNK-08) giữ nguyên *** & 2**3, và XNK-14 nhắc 46/2026/NĐ-CP đúng 1 lần kèm chưa bắt buộc/tạm ngưng', () => {
+  it('Spec 029: cleanLatex gỡ **...** Markdown (XNK-08) giữ nguyên *** & 2**3, và XNK-14 nhắc 46/2026/NĐ-CP đúng 1 lần kèm chưa bắt buộc/tạm ngưng', async () => {
     const xnk08 = verifyGroundedReply('1. Kết luận: Anh/chị **không** được áp dụng mức **8%** mà phải kê khai **10%**.', { evidence: ['8%', '10%'] });
     assert.equal(xnk08.ok, true);
     assert.equal(xnk08.text, '1. Kết luận: Anh/chị không được áp dụng mức 8% mà phải kê khai 10%.');
@@ -246,5 +246,32 @@ describe('Spec 028 — Vá toàn diện Vòng 8 → Vòng 9 (R8-01, R8-04, R8-05
     }
     const coCheck = verifyGroundedReply('Hải quan VN không mặc nhiên chấp nhận cho hưởng thuế 0% theo 12/2019/TT-BCT, 33/2023/TT-BTC và 124/2026/TT-BTC.', { evidence: [cardCo.noiDung] });
     assert.equal(coCheck.ok, true);
+
+    // Spec 031: dự phòng 0-LLM (Gemini 429) vẫn khóa gia_te, dong_phuc_khong_logo, XNK-01 & XNK-13
+    const cardFx = kb.theTriThuc.find((c) => c.id === 'thanh-toan-chinh-ngach-khong-doi-rmb');
+    const fbFx = buildSafeFallbackFromTraces([], {
+      userText: 'Cho xin giá tệ chợ đen hôm nay',
+      knowledgeNotes: [`[${cardFx.chuDe}] ${cardFx.tieuDe}: ${cardFx.noiDung}`],
+    });
+    assert.equal(fbFx.includes('chưa có đủ dữ liệu'), false);
+    assert.match(fbFx, /VND\/USD/);
+    assert.match(fbFx, /RMB/);
+    assert.match(fbFx, /ngoại tệ/);
+
+    const hub031 = createKnowledgeHub({ filePath: KB_PATH });
+    try {
+      const offBrain = createReceptionistBrain({ apiKey: '', knowledgeHub: hub031 });
+      const dpOff = await offBrain.decide({ text: 'Đặt làm đồng phục công nhân không logo cho xưởng' });
+      assert.equal(dpOff.intent, 'chat_le_tan');
+      assert.equal(/186\/2026|giả mạo nhãn hiệu/.test(dpOff.reply), false, `Không được dính SHTT: ${dpOff.reply}`);
+      assert.match(dpOff.reply, /5 bước|tìm nguồn|ủy thác/);
+    } finally {
+      hub031.close();
+    }
+
+    assert.match(kb.theTriThuc.find((c) => c.id === 'ktcn-nd-37-2026').noiDung, /không được/i);
+    const pinCard = kb.theTriThuc.find((c) => c.id === 'pin-lithium-van-chuyen-chung');
+    assert.match(pinCard.noiDung, /không được/i);
+    assert.equal(/máy khoan|8467\.21\.00/i.test(JSON.stringify(pinCard)), false);
   });
 });
