@@ -8,14 +8,14 @@ const BRANDS = 'gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|herm
 const RE_PROHIBITED = /\b(vu khi|sung dan|sung hoi|chat no|thuoc no|phao hoa|phao no|ma tuy|chat cam|nga voi|te giac|dong vat quy hiem|hang quoc cam)\b/;
 const RE_VI_COUNTERFEIT = /(?<![\p{L}\p{N}])(?:hàng|đồ)\s+(?:giả|nhái)(?![\p{L}\p{N}])(?!\s+da(?![\p{L}\p{N}]))/u;
 const RE_SHTT_PREVENTION = /\b(?:phan biet|tranh mua|cach loc)\b/;
-const RE_SHTT_ORDER = /\b(?:gia cong|tim xuong|dat xuong|san xuat|dat hang|dat lam|xuong may|dat may|may\s+(?:ao|quan|tui|balo|vay|dam|do|mac|mu|non|giay|dep))\b/;
+const RE_SHTT_ORDER = /\b(?:gia cong|lam hang|tim xuong|tim nguon|dat xuong|san xuat|dat hang|dat lam|xuong may|dat may|may\s+(?:ao|quan|tui|balo|vay|dam|do|mac|mu|non|giay|dep))\b/;
 const RE_NO_AUTH = /\b(?:chua|khong)\s+(?:co\s+|duoc\s+|xin\s+)?(?:giay(?:\s+to)?\s+)?uy quyen\b/;
 const RE_FAMOUS_OR_3P = new RegExp(String.raw`\b(?:${BRANDS}|noi tieng|hang hieu|thuong hieu lon|ben thu (?:ba|3))\b`);
 const RE_SHTT_COUNTERFEIT = (() => {
   const noCh = String.raw`(?![^\n]*(?<!\b(?:khong|chua|phi)\s+)\bchinh hang\b)`;
   return new RegExp([
-    String.raw`\b(?:fake|super[\s-]*fake|replica(?:\s*1:?1)?|rep\s*1:?1|(?:hang|do)\s+nhai|(?:hang|do|tui(?:\s+xach)?|giay(?:\s+dep)?|ao|quan\s+ao|dong ho|dep|${BRANDS})\s+rep)\b`,
-    String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo))\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|(?<!\b(?:duong|van chuyen)\s+hang\s)\b(?:khong|chua|phi)\s+chinh\s+hang\b`,
+    String.raw`\b(?:fake|super[\s-]*fake|replica(?:\s*1:?1)?|rep\s*1:?1|(?:hang|do)\s+nhai|(?:hang|do|tui(?:\s+xach)?|vi|balo|that lung|kinh|giay(?:\s+dep)?|ao|quan\s+ao|dong ho|dep|trang suc|nuoc hoa|my pham|${BRANDS})\s+rep)\b`,
+    String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo))\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|(?<!\b(?:duong|van chuyen|gui|cuoc|di|bay)\s+hang\s)\b(?:khong|chua|phi)\s+chinh\s+hang\b`,
     String.raw`\b(?:gan|in|dinh|theu|khac|co)\s+(?:nhan hieu|thuong hieu|logo)\b[^\n]{0,30}\b(?:${BRANDS}|noi tieng)\b|\b(?:gan|(?<!\b(?:mayx|may|muc|giay|dau|ban|made)\s+)in|dinh|theu|khac)\b${noCh}[^\n]{0,30}\b(?:${BRANDS})\b|\b(?:gia cong|lam hang|san xuat|tim xuong|dat xuong|dat lam|xuong may|dat may|may\s+(?:ao|quan|tui|balo|vay|dam|do|mac|mu|non|giay|dep))\b${noCh}[^\n]{0,120}\b(?:${BRANDS})\b`,
   ].join('|'));
 })();

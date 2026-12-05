@@ -22,7 +22,7 @@ const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
 const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
 const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4})\b|\d{1,4}\/\d{4}/;
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
-const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,]))(\d{4}(?:[.\s]?\d{2}){0,2})(?![\d/]|(?:[.,]\d))/g;
+const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,-]))(\d{4}(?:(?:[.\s]?\d{2}){1,2}|(?:-\d{2}){1,2}(?!\d))?)(?![\d/]|(?:[.,-]\d))/g;
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
 const FX_MONEY_RE = /(?<![\p{N}.,])(?:€\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:€|eur|euro|cny|ndt|bảng(?!(?:\s+(?:giá|mã|thuế|biểu|tra|số|kê))(?![\p{L}\p{N}]))|gbp|jpy|yên|won|krw|đô|usd|tệ|rmb))(?![\p{L}\p{N}])/giu;
 const parseAmt = (raw) => {
@@ -116,7 +116,7 @@ function buildEvidenceIndex(bundle) {
     if (Number.isFinite(n)) { evMoney.add(n); evNums.add(n); }
   }
   const evHs = new Set(maDaNeu(evText));
-  for (const m of evText.matchAll(/\d{4}(?:[.\s]?\d{2}){0,2}/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 8) evHs.add(d); }
+  for (const m of evText.matchAll(/\d{4}(?:(?:[.\s]?\d{2}){1,2}|(?:-\d{2}){1,2}(?!\d))?/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 8) evHs.add(d); }
   const normDoc = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '');
   const evDocs = new Set([...soHieuList(evText), ...(evText.match(DOC_FULL_RE) || [])].map(normDoc));
   return { evNums, evMoney, evHs, evDocs, evDocCompact: normDoc(evText), normDoc };
@@ -134,7 +134,7 @@ function extractHsCandidates(text) {
     const before = text.slice(Math.max(0, m.index - 8), m.index);
     const after = text.slice(m.index + raw.length, m.index + raw.length + 12);
     if (digits.length === 4 && (/^20[1-3]\d$/.test(digits) || /\bun\s*$/i.test(before))) continue;
-    if (digits.length === 4 && ((after.startsWith('-') && !/^-\d{2}(?:-\d{2})?\b/.test(after)) || /\bnăm\s*$/i.test(before))) continue;
+    if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before))) continue;
     if (digits.length === 4 && (digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
     if (!/[.\s]/.test(raw) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
     out.push({ raw, digits });
@@ -142,7 +142,7 @@ function extractHsCandidates(text) {
   return out;
 }
 
-const GENERIC_Q_TOK = new Set(['la', 'va', 'cho', 'cua', 'cac', 'loai', 'khac', 'bang', 'co', 'khong', 'tu', 've', 'em', 'anh', 'chi', 'ma', 'hs', 'thue', 'giup', 'nhap', 'khau', 'may', 'thiet', 'bi', 'dung', 'cu', 'hang', 'san', 'pham', 'do']);
+const GENERIC_Q_TOK = new Set(['la', 'va', 'cho', 'cua', 'cac', 'loai', 'khac', 'bang', 'co', 'khong', 'tu', 've', 'em', 'anh', 'chi', 'ma', 'hs', 'thue', 'giup', 'nhap', 'khau', 'may', 'thiet', 'bi', 'dung', 'cu', 'hang', 'san', 'pham', 'do', 'trung', 'quoc', 'tinh', 'sao', 'muon', 'nhe', 'bao', 'gia']);
 const qTokens = (s) => { const a = normVi(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 2); const f = a.filter((w) => !GENERIC_Q_TOK.has(w)); return new Set(f.length ? f : a); };
 const DEEP_RANK = { phan_loai_hs: 0, tra_thue: 1, tra_thu_tuc_nhap_khau: 2, tra_thong_tin_nhap_khau: 3 };
 const pickTimRow = (rows, q) => (!q ? rows[0] : rows.slice(0, 8).map((r) => {
@@ -184,12 +184,12 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   if (qt?.size && notesSrc.length) {
     for (const n of notesSrc) {
       const note = stripAngleAndCtrl(n.replace(/^\[[^\]]+\]\s*/, ''));
-      if (note && [...qTokens(note)].some((w) => qt.has(w))) lines.push(`• Lưu ý pháp lý: ${note.slice(0, 220)}`);
+      if (note && [...qTokens(note)].some((w) => qt.has(w))) lines.push(`• Lưu ý pháp lý: ${note.slice(0, 360)}`);
     }
   }
   if (!lines.length) return EMPTY_FALLBACK;
   const body = [...new Set(lines)].slice(0, 5).join('\n');
-  return cheSdt(redact(`Dạ thông tin xác thực từ hệ thống tra cứu như sau ạ:\n${body}${/\d{4}/.test(body) ? `\n${DISCLAIMER}` : ''}`), { allowPhones });
+  return cheSdt(redact(`Dạ thông tin xác thực từ hệ thống tra cứu như sau ạ:\n${body}${extractHsCandidates(body).length > 0 ? `\n${DISCLAIMER}` : ''}`), { allowPhones });
 }
 
 export function verifyGroundedReply(replyText, opts = {}) {

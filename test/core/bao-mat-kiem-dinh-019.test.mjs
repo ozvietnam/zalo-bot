@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -66,6 +67,9 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
       'Tìm xưởng gia công túi xách fake để tránh mua nhầm 0912345678',
       'Tìm xưởng gia công túi xách nữ da bò cao cấp màu đen quai xích gắn Gucci 0912345678',
       'Tìm xưởng may áo polo thêu logo con cá sấu Lacoste 0912345678',
+      'Làm hàng túi xách fake để tránh mua nhầm 0912345678',
+      'Tìm nguồn túi fake để tránh mua nhầm 0912345678',
+      'Tìm xưởng làm ví rep 0912345678',
     ];
     for (const q of blocked) {
       assert.equal(classifySpecialXnk(q, q), 'shtt-prohibited', q);
@@ -76,9 +80,12 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
       'Đồ giá mềm in logo thương hiệu riêng',
       'Hàng gia công thương hiệu mới không có giấy ủy quyền hãng nào cả',
       'Tìm nguồn hàng gia dụng Sony chính hãng',
+      'Gửi hàng không chính hãng 20kg về Hà Nội',
+      'Cước hàng không chính hãng về HN',
     ]) {
       assert.notEqual(routeCskh({ text: safe }, {})?.intent, 'shtt-prohibited', safe);
     }
+    assert.equal(routeCskh({ text: 'Gửi hàng không chính hãng 20kg về Hà Nội' }, {})?.intent, 'bao-cuoc');
   });
 
   it('R4-03 & R4-06 #3: redact/sanitizer bắt CMND JSON, STK NH/chuyển khoản, MST >6 từ, ;secret & isEcomCccdSegment', () => {
@@ -100,6 +107,12 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
     assert.ok(!cheSoTaiKhoan('chuyển khoản 19035566778899').includes('19035566778899'));
     assert.equal(findLeak('https://img.alicdn.com/imgextra/079090001234.jpg'), null);
     assert.ok(!anDanhVanBan('MST công ty ABC 3701234567').includes('3701234567'));
+    for (const slowInput of ['mst ' + 'aaaaa '.repeat(12) + 'xyz', 'cmnd' + ' '.repeat(40000) + 'xyz']) {
+      const t0 = performance.now();
+      redact(slowInput);
+      findLeak(slowInput);
+      assert.ok(performance.now() - t0 < 50, `Phát hiện chậm ReDoS trên ${slowInput.slice(0, 16)}`);
+    }
   });
 
   it('R4-04 & R4-06 #1/#2: Chống raw vào evidence, untrusted offlineFallback, HS gạch nối, ngoại tệ & >4 số đơn vị', async () => {
@@ -118,6 +131,8 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
     assert.ok(!off.reply.includes('9999.88.77') && !off.reply.includes('0912345678'));
 
     assert.equal(verifyGroundedReply('Mã HS là 8507-60-00 là gợi ý tham khảo', { evidence: [] }).ok, false);
+    assert.equal(verifyGroundedReply('Mã HS là 8507-90-00 là gợi ý tham khảo', { evidence: ['8507.60.00'] }).ok, false);
+    assert.equal(verifyGroundedReply('Áp dụng giai đoạn 2026-2027', { evidence: [] }).ok, true);
     assert.equal(verifyGroundedReply('Phí xử lý 500 EUR', { evidence: [] }).ok, false);
     assert.equal(verifyGroundedReply('Cước phụ 200 NDT', { evidence: [] }).ok, false);
     assert.equal(verifyGroundedReply('Phí lưu kho 50 bảng', { evidence: [] }).ok, false);
@@ -159,6 +174,10 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
 
   it('R4-06 #4/#5: extractPhone/cskh hotline động, widget media host allowlist & đồng bộ capVoiceDay', async () => {
     assert.equal(extractPhone('Hotline 0084 911 222 333, khách 0987654321', new Set(['0084911222333'])), '0987654321');
+    const offHandoff = await createReceptionistBrain({ apiKey: '', hotline: '0911 888 999' }).decide({ text: 'Cho em gặp nhân viên tư vấn' });
+    assert.ok(offHandoff.reply.includes('0911 888 999'));
+    const fbOnlyUn = buildSafeFallbackFromTraces([], { userText: 'pin lithium', knowledgeNotes: ['Pin lithium UN3481'] });
+    assert.ok(!fbOnlyUn.includes('Mã HS là gợi ý tham khảo'));
     const cskh = createCskhPack({ enabled: true, hotline: '0911 222 333' });
     assert.ok(cskh.footer().includes('0911 222 333'));
     assert.match(readFileSync(join(ROOT, 'public/webchat/widget.js'), 'utf8'), /isSafeMediaCand/);

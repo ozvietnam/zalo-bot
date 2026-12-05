@@ -168,7 +168,7 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
       const turnPhones = phonesOf(ctx, bd);
       const turnHotline = hotlineOf(ctx, bd);
       const sessBefore = ctx.session?.get?.() || {};
-      const snap = neuralContext?.capture?.(turn?.convId, { session: sessBefore }) ?? null;
+      const snap = neuralContext?.capture?.(turn?.convId, { session: sessBefore, companyPhones: turnPhones }) ?? null;
       if (bd?.intent === 'hs_agent' && typeof agentLoop?.run === 'function') return runHsAgentTurn(turn, ctx, { ...bd, companyPhones: turnPhones }, agentLoop, snap);
       if (sessBefore.pendingPaidCall || sessBefore.choKhachTraLoi) {
         ctx.session?.set?.({ pendingPaidCall: null, choKhachTraLoi: false });

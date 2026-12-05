@@ -582,7 +582,8 @@ test('Spec 019 (ZALO-R4-04 & R4-06 #1/#2): chặn HS gạch nối 8507-60-00, m�
   // R4-04: chặn HS gạch nối 8507-60-00 / 8507-60, giữ 2026-2027
   const hy8 = verifyGroundedReply('Mã HS là 8507-60-00 là gợi ý tham khảo', { evidence: [] });
   assert.equal(hy8.ok, false);
-  assert.equal(hy8.reason, 'hs:8507');
+  assert.equal(hy8.reason, 'hs:8507-60-00');
+  assert.equal(verifyGroundedReply('Mã HS là 8507-90-00 là gợi ý tham khảo', { evidence: ['8507.60.00'] }).ok, false);
   assert.equal(verifyGroundedReply('Mã 8507-60 gợi ý tham khảo', { evidence: [] }).ok, false);
   assert.equal(verifyGroundedReply('Áp dụng năm 2026-2027 theo 174/2025/NĐ-CP.', { evidence: ['174/2025/NĐ-CP'] }).ok, true);
 

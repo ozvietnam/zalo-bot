@@ -19,13 +19,13 @@ const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\
 const UUID_SPLIT_RE = /(\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)/gi;
 
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-const DOC_KW_RE = /(?<![\p{L}\p{N}])((?:cccd|cmnd|c[aă]n\s*c[uư][oớ]c(?:\s*c[oô]ng\s*d[aâ]n)?|[đd][iị]nh\s*danh(?:\s*c[aá]\s*nh[aâ]n)?)(?:\s*["']?\s*[:#=-])?(?:\s+(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà)){0,3}(?:\s*["']?\s*[:#=-]\s*["']?|\s*["']?))(?!\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?)(?:\d[\s.-]*){8,11}\d(?![\p{L}\d]|\.\d)/giu;
+const DOC_KW_RE = /(?<![\p{L}\p{N}])((?:cccd|cmnd|c[aă]n\s+c[uư][oớ]c(?:\s+c[oô]ng\s+d[aâ]n)?|[đd][iị]nh\s+danh(?:\s+c[aá]\s+nh[aâ]n)?)(?:\s+(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà)){0,3}(?:\s*["']\s*[:#=-]\s*["']?|\s*[:#=-]\s*["']?|\s+["']?))(?!\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?)(?:\d[\s.-]*){8,11}\d(?![\p{L}\d]|\.\d)/giu;
 const CCCD_SPACED_RE = /(?<![\p{L}\d.])0\d{2}[\s.-]\d{3}[\s.-]\d{3}[\s.-]\d{3}(?![\p{L}\d]|\.\d)(?!\s*(?:đ|vn[dđ]|đồng|usd|t[eệ]|rmb|kg|g|mg|mm|cm|m|km|w|kw|v|kv|a|hz|l[ií]t|ml|cbm|m3|t[aấ]n|c[aá]i|chi[eế]c|b[oộ]|%)(?![\p{L}\p{N}]))/giu;
 const DOC12_RE = /(?<![\p{L}\d.])\d{12}(?![\p{L}\d]|\.\d)/gu;
 const MST_BRANCH_RE = /(?<![\d.])\d{10}-\d{3}(?![\d]|\.\d)/g;
 const MST_NUM = '(?:\\d{10}(?:-\\d{3})?|\\d{3}[\\s.-]\\d{3}[\\s.-]\\d{4}(?:[\\s.-]\\d{3})?|\\d{4}[\\s.-]\\d{3}[\\s.-]\\d{3}(?:[\\s.-]\\d{3})?)';
 const UNIT_GUARD = '(?!\\s*(?:đ|vn[dđ]|đồng|usd|t[eệ]|rmb|triệu|nghìn|ngàn|tỷ|kg|g|mg|mm|cm|m|km|w|kw|v|kv|a|hz|l[ií]t|ml|cbm|m3|t[aấ]n|c[aá]i|chi[eế]c|b[oộ]|%)(?![\\p{L}\\p{N}]))';
-const MST_KW_RE = new RegExp(`(?<![\\p{L}\\p{N}])(mst|m[aã]\\s+s[oố]\\s+thu[eế])(?:\\s*[:#-])?(?:[^\\S\\n]+(?!(?:hs|hscode|t[oờơ]|khai)(?![\\p{L}\\p{N}]))[\\p{L}\\p{N}&.-]*\\p{L}[\\p{L}\\p{N}&.-]*){0,12}[^\\S\\n]*(?:[:#-][^\\S\\n]*)?${MST_NUM}(?![\\d]|\\.\\d)${UNIT_GUARD}`, 'giu');
+const MST_KW_RE = new RegExp(`(?<![\\p{L}\\p{N}])(mst|m[aã]\\s+s[oố]\\s+thu[eế])(?:\\s*[:#-])?(?:[^\\S\\n]+(?!(?:hs|hscode|t[oờơ]|khai)(?![\\p{L}\\p{N}]))[\\p{N}&.-]*\\p{L}[\\p{L}\\p{N}&.-]*){0,12}(?:[^\\S\\n]*[:#-][^\\S\\n]*|[^\\S\\n]+)${MST_NUM}(?![\\d]|\\.\\d)${UNIT_GUARD}`, 'giu');
 const CUSTOMS_DOC_CTX_RE = /(?:t[oờơ]\s*khai|m[aã]\s*hs|hs\s*code|nh[oó]m\s*hs|m[aã]\s*h[aà]ng)(?:\s*tk)?\s*[:#-]?\s*$/iu;
 const URL_CCCD_Q_RE = /(?<!\d)0\d{11}(?!\d)/g;
 const URL_CCCD_PATH_RE = /\/0\d{11}(?=[/?#]|$)/g;
