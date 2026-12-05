@@ -82,10 +82,12 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
       'Tìm nguồn hàng gia dụng Sony chính hãng',
       'Gửi hàng không chính hãng 20kg về Hà Nội',
       'Cước hàng không chính hãng về HN',
+      'Cảm ơn anh vì rep em sớm nhé',
     ]) {
       assert.notEqual(routeCskh({ text: safe }, {})?.intent, 'shtt-prohibited', safe);
     }
     assert.equal(routeCskh({ text: 'Gửi hàng không chính hãng 20kg về Hà Nội' }, {})?.intent, 'bao-cuoc');
+    assert.equal(routeCskh({ text: 'Xin lỗi vì rep tin nhắn chậm, báo cước 20kg Quảng Châu về Hà Nội' }, {})?.intent, 'bao-cuoc');
   });
 
   it('R4-03 & R4-06 #3: redact/sanitizer bắt CMND JSON, STK NH/chuyển khoản, MST >6 từ, ;secret & isEcomCccdSegment', () => {
@@ -133,6 +135,8 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
     assert.equal(verifyGroundedReply('Mã HS là 8507-60-00 là gợi ý tham khảo', { evidence: [] }).ok, false);
     assert.equal(verifyGroundedReply('Mã HS là 8507-90-00 là gợi ý tham khảo', { evidence: ['8507.60.00'] }).ok, false);
     assert.equal(verifyGroundedReply('Áp dụng giai đoạn 2026-2027', { evidence: [] }).ok, true);
+    assert.equal(verifyGroundedReply('Hiệu lực từ ngày 2026-12-05 theo quy định.', { evidence: ['05/12/2026'] }).ok, true);
+    assert.equal(verifyGroundedReply('Áp dụng từ 2026-01-01 đến 2026-12-31 và niên độ 2026-27.', { evidence: [] }).ok, true);
     assert.equal(verifyGroundedReply('Phí xử lý 500 EUR', { evidence: [] }).ok, false);
     assert.equal(verifyGroundedReply('Cước phụ 200 NDT', { evidence: [] }).ok, false);
     assert.equal(verifyGroundedReply('Phí lưu kho 50 bảng', { evidence: [] }).ok, false);

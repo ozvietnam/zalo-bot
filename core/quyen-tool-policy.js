@@ -133,7 +133,7 @@ function extractHsCandidates(text) {
     if (digits.length < 4 || digits.length > 8) continue;
     const before = text.slice(Math.max(0, m.index - 8), m.index);
     const after = text.slice(m.index + raw.length, m.index + raw.length + 12);
-    if (digits.length === 4 && (/^20[1-3]\d$/.test(digits) || /\bun\s*$/i.test(before))) continue;
+    if (/^20[1-3]\d(?:-|$)/.test(raw) || /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(raw) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
     if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before))) continue;
     if (digits.length === 4 && (digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
     if (!/[.\s]/.test(raw) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;

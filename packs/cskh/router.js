@@ -44,7 +44,7 @@ export function classifySpecialXnk(t, rawText = '') {
     && !/\b(?:thue|uu dai|c\/o|co mau|quy tac|giay phep|ktcl|phat|nghi dinh|khai sai|hai quan|tri gia|vnaccs)\b/.test(baseLegal);
   const legalNorm = isPureFreight ? baseLegal.replace(/\bxuat xu\b/g, ' ') : baseLegal;
   const isLegal = RE_LEGAL_CUSTOMS_QUERY.test(legalNorm);
-  const normVerb = normVi(rawLower.replace(/(?<![\p{L}\p{N}])(?:gần|định|khác)(?![\p{L}\p{N}])/gu, '_').replace(/(?<![\p{L}\p{N}])máy(?![\p{L}\p{N}])/gu, 'mayx'));
+  const normVerb = normVi(rawLower.replace(/(?<![\p{L}\p{N}])(?:gần|định|khác)(?![\p{L}\p{N}])/gu, '_').replace(/(?<![\p{L}\p{N}])máy(?![\p{L}\p{N}])/gu, 'mayx').replace(/(?<![\p{L}\p{N}])vì(?![\p{L}\p{N}])/gu, 'vix'));
   const isShtt = !(RE_SHTT_PREVENTION.test(norm) && !RE_SHTT_ORDER.test(normVerb)) && (
     RE_VI_COUNTERFEIT.test(rawLower)
     || RE_SHTT_COUNTERFEIT.test(normVerb)
