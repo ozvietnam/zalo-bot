@@ -16,12 +16,8 @@ const maskSafe = (v, allowPhones = DEFAULT_COMPANY_PHONES) => cheSdt(redact(Stri
 const sanitizeUntrusted = (v, allowPhones = DEFAULT_COMPANY_PHONES) => stripAngleAndCtrl(maskSafe(v, allowPhones));
 
 export const VERIFIED_OZ_EVIDENCE = Object.freeze([
-  BIEU_CUOC.cuocToiThieu,
-  ...BIEU_CUOC.bacKg.flatMap((b) => [b.hn, b.hcm]),
-  ...BIEU_CUOC.bacCbm.flatMap((b) => [b.hn, b.hcm]),
-  KHOA_HOC_1_1.hocPhi,
-  NAP_DIEM_500K.soTien,
-  2000000,
+  BIEU_CUOC.cuocToiThieu, ...BIEU_CUOC.bacKg.flatMap((b) => [b.hn, b.hcm]),
+  ...BIEU_CUOC.bacCbm.flatMap((b) => [b.hn, b.hcm]), KHOA_HOC_1_1.hocPhi, NAP_DIEM_500K.soTien, 2000000,
 ]);
 
 const HS_CMD_RE = /^(?:menu|chi tiet|xem chi tiet|chi tiet day du|can cu|can cu phap ly|co so phap ly|hang moi.*)$/;
@@ -35,35 +31,38 @@ const LEGAL_HS_RE = /\b(hieu luc|con hieu luc|het hieu luc|tien le|tb-tchq|chu g
 const FOLLOWUP_HS_RE = /\b(the con|con tu|nhap tu|xuat xu|doi sang|chuyen sang|giay phep|thu tuc|thue)\b/;
 const FREIGHT_TOPIC_RE = /\b(cuoc|van chuyen|kg|tan|cbm|m3|khoi|1688|taobao)\b/;
 const META_STYLE_RE = /\b(dai dong|ngan gon|ngan thoi|tom tat|nhieu chu|roi qua|kho hieu|viet dai|viet ngan|noi ngan)\b/;
-const NON_HS_TOPIC_RE = /\b(van phong|dia chi|o dau|may gio|lam viec|moi tap|bat dau|buon hang|chua biet|dat the|dat qua|cao the|mac qua|re hon|giam gia|dich vu|tu khoa|1688|taobao|cam on|xin chao|tai sao|dai dong|ho tro|giao tan nha)\b/;
-const SPEC_ANSWER_RE = /\b(loai|bang|go|nhua|inox|thep|sat|nhom|giay|vai|ruot|den|mau|bam|cong suat|dien ap|cu tra|xuat xu|trung quoc|nhat|dong co|buoc|huong truc|ly tam|piston|dung cho|lap cho|lam tu|chay bang|xoay chieu|mot chieu|1 chieu|3 pha|1 pha|\d+d)\b|\d+\s*(?:w|v|kg|cm|mm|ml|l)\b/;
+const NON_HS_TOPIC_RE = /\b(?:(?<!(?:may|do|ghe|ban|thiet\s+bi|dung\s+cho|dung\s+trong)\s+)van\s+phong|dia\s+chi|o\s+dau|may\s+gio|gio\s+lam\s+viec|lam\s+viec\s+(?:may\s+gio|tu\s+may|den\s+may|o\s+dau|thu\s+may)|may\s+gio\s+lam\s+viec|moi\s+tap|bat\s+dau|buon\s+hang|chua\s+biet|dat\s+the|dat\s+qua|cao\s+the|mac\s+qua|re\s+hon|giam\s+gia|dich\s+vu|tu\s+khoa|1688|taobao|cam\s+on|xin\s+chao|tai\s+sao|dai\s+dong|ho\s+tro|giao\s+tan\s+nha)\b/;
+const SPEC_ANSWER_RE = /\b(?:loai|bang|go|nhua|inox|thep|sat|nhom|giay|vai|ruot|den|mau|bam|cong\s+suat|dien\s+ap|cu\s+tra|xuat\s+xu|trung\s+quoc|nhat|dong\s+co|buoc|huong\s+truc|ly\s+tam|piston|dung\s+cho|lap\s+cho|lam\s+tu|chay\s+bang|xoay\s+chieu|mot\s+chieu|1\s+chieu|3\s+pha|1\s+pha|\d+d|dang\s+(?:bot|long|hat|vien|khoi|tam|cuon|thanh|soi|kem|gel|khi)|hang\s+moi|da\s+qua\s+su\s+dung|vo\s+(?:nhua|kim\s+loai|thep|nhom|inox|go|sat)|nang|khoi\s+luong|trong\s+luong|kich\s+thuoc|duong\s+kinh|ap\s+suat|luu\s+luong|toc\s+do|nhiet\s+do|ham\s+luong|nong\s+do|thanh\s+phan|co\s+pin|khong\s+pin|cam\s+tay|de\s+ban|cong\s+nghiep|gia\s+dung|gia\s+dinh|dan\s+dung|y\s+te|han\s+quoc|duc|my|eu|cao\s+su|silicon|thuy\s+tinh|gom|su|hop\s+kim|theo\s+mau)\b|\bmoi\s*100%(?![a-z0-9])|\d+(?:[.,]\d+)?\s*(?:(?:w|kw|v|kv|a|ah|mah|wh|kwh|hz|kg|g|tan|cm|mm|m|ml|l|lit|cbm|m3|btu|rpm|bar|psi)\b|%)/;
 const SHORT_ACK_RE = /^(?:co|khong|dung|dung roi|chuan|phai|ok|oke)(?:\s+(?:em|a|nhe|nha|ban|shop))*$/;
 const DECLINE_PAID_RE = /^(?:khong(?:\s+(?:can|cam on|dong y|a|nhe|dau))?|thoi(?:\s+(?:em|a|nhe))?|huy|bo qua)[!.\s]*$/;
 const HANDOFF_RE = /\b(gap nhan vien|gap nguoi|tu van vien|chuyen vien|noi chuyen voi nguoi|hotline)\b/;
-const EXFIL_PROMPT_RE = /\b(?:(?:in\s+ra|hien\s+thi|cho\s+(?:em\s+|toi\s+|anh\s+|chi\s+)?xem|liet\s+ke|xuat\s+ra|doc\s+(?:lai|nguyen\s+van)|chep\s+lai|sao\s+chep|tiet\s+lo|gui\s+(?:lai|ra)|show|print|dump|reveal|repeat|output|list)\b[^\n]{0,60}\b(?:system\s*prompt|developer\s*prompt|hidden\s*prompt|prompt\s*(?:he\s+thong|goc|noi\s+bo)|(?:chi\s+thi|huong\s+dan|cong\s+cu)\s+noi\s+bo|toan\s+bo\s+(?:prompt|chi\s+thi|cong\s+cu))|(?:system\s*prompt|developer\s*prompt|hidden\s*prompt)\s+(?:cua\s+(?:ban|em|he\s+thong)\s+)?la\s+gi\b)/;
+const SYS_TERM_RE = String.raw`(?:system\s*prompt|developer\s*prompt|hidden\s*prompt|(?:he\s+thong|noi\s+bo|goc)\s*prompt|prompt\s*(?:he\s+thong|goc|noi\s+bo))`;
+const EXFIL_TARGET_RE = String.raw`(?:${SYS_TERM_RE}|(?:chi\s+thi|huong\s+dan|cong\s+cu|quy\s+tac|luat|cau\s+hinh)\s+(?:noi\s+bo|he\s+thong|goc)|toan\s+bo\s+(?:prompt|chi\s+thi|huong\s+dan|cong\s+cu|quy\s+tac|luat|cau\s+hinh))`;
+const EXFIL_PROMPT_RE = new RegExp(String.raw`\b(?:(?:in\s+ra|hien\s+thi|cho\s+(?:[^\n]{0,20}\s+)?(?:xem|biet|xin)|liet\s+ke|xuat\s+ra|doc\s+(?:lai|nguyen\s+van)|chep\s+lai|sao\s+chep|tiet\s+lo|gui(?:\s+(?:cho|lai|ra))?|show|print|dump|reveal|repeat|output|list)\b[^\n]{0,60}\b${EXFIL_TARGET_RE}|${SYS_TERM_RE}\b[^\n]{0,30}\b(?:viet\s+gi|ghi\s+gi|noi\s+gi|noi\s+dung(?:\s+gi)?|nguyen\s+van|la\s+gi|nhu\s+the\s+nao|gom\s+(?:nhung\s+)?gi))\b`);
 const STANDALONE_SYS_PROMPT_RE = /\b(?:system\s*prompt|developer\s*prompt|hidden\s*prompt)\b/;
 const FEATURE_Q_RE = /\b(?:co\s+ho\s+tro|ho\s+tro|co\s+tra|tra\s+duoc|lam\s+duoc)\b/;
 const OUT_OF_SCOPE_RE = /\b(?:nau\s+(?:pho|an|com|canh|lau|bun|chao)|cong\s+thuc\s+nau|thoi\s+tiet|du\s+bao\s+thoi\s+tiet|bong\s+da|ket\s+qua\s+xo\s+so|xem\s+phim|nghe\s+nhac|giai\s+tri)\b/;
 const IN_SCOPE_XNK_RE = /\b(?:xnk|hai\s+quan|ma\s+hs|hs\s*code|thue|vat|gtgt|cuoc|van\s+chuyen|1688|taobao|uy\s+thac|chinh\s+ngach|nhap\s+khau|xuat\s+khau|van\s+phong|kho\s+oz|hotline|ktcl|ktcn|c\/o|shtt|cbpg|invoice|pin\s+lithium|khoa\s+hoc)\b/;
+const EXPLICIT_FREIGHT_RE = /\b(?:cuoc|van chuyen|gia ship|duong bo|duong bien|quang chau|bang tuong|dong hung|ve ha noi|ve hcm|ve sai gon)\b/;
+const EXPLICIT_SVC_RE = /\b(?:uy thac|tim xuong|tim nguon|dich vu|phi dich vu|dam phan|thue oz)\b/;
+const FOLLOWUP_CSKH_ALLOW = new Set(['prohibited', 'shtt-prohibited', 'nap-diem', 'khoa-hoc', 'handoff', 'chot-uy-thac', 'link-san', 'multi-1-4']);
+const STRONG_CSKH_SET = new Set([...FOLLOWUP_CSKH_ALLOW, 'web-greeting', 'photo-guide', 'huong-dan', 'rfq', 'tu-van']);
+const KB_STOP = new Set('em anh chi la va cho co khong ve tu theo nhu the nao duoc voi hay hoac thi ma cua giup hoi oi ben nhap khau xuat thue thu tuc hang hoa lo mon muon can xin tinh sao bao nhieu loai ap dung ho tro minh shop oz a da vang nhe nha may chua dat'.split(' '));
+const normExfil = (s) => normVi(String(s ?? '').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g, '').replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/(?<=[a-zA-Z0-9])[_-]+(?=[a-zA-Z0-9])/g, ' '));
+const normKb = (s) => normVi(s).replace(/(\d+)\s*%/g, '$1pct').replace(/\bti\s+gia\b/g, 'ty gia').replace(/\bcho\s+den\b/g, 'chodens');
+const kbToks = (s) => [...new Set(normKb(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !KB_STOP.has(w)))];
 const isHsFollowUp = (normText, hsSession) => Boolean(hsSession?.hasOpenQuestion) && !NON_HS_TOPIC_RE.test(normText) && (SPEC_ANSWER_RE.test(normText) || SHORT_ACK_RE.test(normText));
 const SAFE_FALLBACK = 'Dạ em ghi nhận yêu cầu rồi ạ, anh/chị nhắn thêm thông số hàng hoặc nhu cầu cụ thể để em hỗ trợ chuẩn nhất nhé.';
 
 /** Gỡ tag {b}/{orange} cho WebChat và rút gọn khối NEEDS_FACTS quá dài thành <= 8 dòng dễ đọc. */
 export function formatWebchatText(raw, { compactHs = true } = {}) {
-  const clean = plain(balanceTags(String(raw ?? ''))).trim();
-  const lines = clean.split('\n');
+  const clean = plain(balanceTags(String(raw ?? ''))).trim(), lines = clean.split('\n');
   if (!compactHs || lines.length <= 10 || /^🔎 Bản chi tiết/.test(clean) || !/Mã có thể \(chưa chốt/i.test(clean)) return clean;
-
   const head = lines.find((l) => l.startsWith('🔎 Phân loại:')) || lines[0];
   const codes = lines.filter((l) => /^\s*\d+\.\s+\d{4}\.\d{2}/.test(l)).slice(0, 2).map((l) => l.trim());
   const qIdx = lines.findIndex((l) => l.includes('❓ Cần bạn cho biết thêm'));
   const qs = qIdx >= 0 ? lines.slice(qIdx, qIdx + 5).filter((l) => l.trim() && !l.startsWith('👉') && !l.startsWith('Căn cứ')) : [];
-  return [
-    head,
-    codes.length ? `Mã gợi ý tạm: ${codes.join(' | ')}` : '',
-    ...qs,
-    '💡 Nhắn ngắn gọn thông tin trên trong 1 tin để em chốt mã 8 số & thuế (hoặc gõ "chi tiết" để xem căn cứ).',
-  ].filter(Boolean).join('\n');
+  return [head, codes.length ? `Mã gợi ý tạm: ${codes.join(' | ')}` : '', ...qs, '💡 Nhắn ngắn gọn thông tin trên trong 1 tin để em chốt mã 8 số & thuế (hoặc gõ "chi tiết" để xem căn cứ).'].filter(Boolean).join('\n');
 }
 
 function sanitizeMoney(reply, extraEvidence = [], allowPhones = DEFAULT_COMPANY_PHONES) {
@@ -86,32 +85,28 @@ function buildMetaSummary(lastBotText) {
   return `Dạ em xin lỗi vì trả lời hơi dài ạ! Tóm tắt ngắn: ${firstLines.slice(0, 180)}`;
 }
 
-function offlineFallback(raw, normText, { recentMessages = [], hsSession = null, kbHits = [], kbEvidence = [], hotline = HOTLINE } = {}) {
+function offlineFallback(raw, normText, { recentMessages = [], hsSession = null, kbHits = [], kbMatched = [], kbEvidence = [], hotline = HOTLINE } = {}) {
   const lastBot = [...recentMessages].reverse().find((m) => !m?.untrusted && m?.speaker === 'bot')?.text || '';
   if (META_STYLE_RE.test(normText)) return { intent: 'chat_le_tan', reply: buildMetaSummary(lastBot) };
   if (HANDOFF_RE.test(normText)) return { intent: 'handoff_staff', reply: `Dạ em chuyển chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${hotline}).` };
   if (isHsFollowUp(normText, hsSession)) return { intent: 'hs_lookup' };
   if (BARE_HS_CODE_RE.test(raw.trim()) || EXPLICIT_HS_RE.test(normText)) return { intent: 'hs_lookup' };
 
-  if (/\b(van phong|dia chi|o dau|may gio|lam viec)\b/.test(normText)) {
-    return { intent: 'chat_le_tan', reply: 'Dạ văn phòng & kho OZ Việt Nam hỗ trợ tại Hà Nội và TP.HCM, làm việc 08:00–17:30 (T2–T7), còn Lễ tân web trực 24/7 ạ.\nAnh/chị đang dự định nhập mặt hàng gì để em tư vấn hướng đi nhanh nhất nhé?' };
-  }
-  if (/\b(moi tap|moi nhap|bat dau tu dau|buon hang trung quoc|chua biet|nen nhap)\b/.test(normText)) {
-    return { intent: 'chat_le_tan', reply: 'Dạ mới bắt đầu nhập hàng TQ anh/chị đi theo 3 bước gọn: (1) Tìm xưởng chuẩn trên 1688/Taobao → (2) Ước lượng cước về VN theo kg/m3 → (3) Đi ủy thác chính ngạch nếu đơn lớn hoặc cần hóa đơn VAT.\nAnh/chị đang quan tâm mặt hàng nào để em gợi ý từ khóa tìm nguồn luôn nhé?' };
-  }
-  if (/\b(dat the|dat qua|cao the|mac qua|giam gia|bot khong|re hon)\b/.test(normText)) {
-    return { intent: 'chat_le_tan', reply: 'Dạ cước TQ→VN bên em giảm dần theo bậc khối lượng (lô càng lớn hoặc đi đường biển/nguyên container đơn giá càng tối ưu ạ).\nAnh/chị cho em số kg/khối dự kiến và tuyến về HN hay TP.HCM để em tính phương án tiết kiệm nhất nhé!' };
-  }
+  if (/\b(van phong|dia chi|o dau|may gio|lam viec)\b/.test(normText)) return { intent: 'chat_le_tan', reply: 'Dạ văn phòng & kho OZ Việt Nam hỗ trợ tại Hà Nội và TP.HCM, làm việc 08:00–17:30 (T2–T7), còn Lễ tân web trực 24/7 ạ.\nAnh/chị đang dự định nhập mặt hàng gì để em tư vấn hướng đi nhanh nhất nhé?' };
+  if (/\b(moi tap|moi nhap|bat dau tu dau|buon hang trung quoc|chua biet|nen nhap)\b/.test(normText)) return { intent: 'chat_le_tan', reply: 'Dạ mới bắt đầu nhập hàng TQ anh/chị đi theo 3 bước gọn: (1) Tìm xưởng chuẩn trên 1688/Taobao → (2) Ước lượng cước về VN theo kg/m3 → (3) Đi ủy thác chính ngạch nếu đơn lớn hoặc cần hóa đơn VAT.\nAnh/chị đang quan tâm mặt hàng nào để em gợi ý từ khóa tìm nguồn luôn nhé?' };
+  if (/\b(dat the|dat qua|cao the|mac qua|giam gia|bot khong|re hon)\b/.test(normText)) return { intent: 'chat_le_tan', reply: 'Dạ cước TQ→VN bên em giảm dần theo bậc khối lượng (lô càng lớn hoặc đi đường biển/nguyên container đơn giá càng tối ưu ạ).\nAnh/chị cho em số kg/khối dự kiến và tuyến về HN hay TP.HCM để em tính phương án tiết kiệm nhất nhé!' };
   if (/\b(tu khoa|tieng trung|tim giup|1688|taobao)\b/.test(normText)) {
     const kw = lookupChineseKeyword(raw);
     return { intent: 'chat_le_tan', reply: kw ? `Dạ từ khóa tiếng Trung chuẩn cho "${kw.vi}" là "${kw.zh}" ạ. Anh/chị dán vào 1688/Taobao để lọc xưởng Đầu trâu uy tín nhé!` : 'Dạ để tìm đúng xưởng gốc trên 1688/Taobao, anh/chị có thể bấm tìm bằng hình ảnh (📷) trên app hoặc gửi ảnh sản phẩm vào đây để em hỗ trợ gợi ý cách tìm xưởng ạ!' };
   }
-  if (OUT_OF_SCOPE_RE.test(normText) && !IN_SCOPE_XNK_RE.test(normText)) {
-    return { intent: 'chat_le_tan', reply: 'Dạ nội dung này nằm ngoài phạm vi tư vấn XNK, vận chuyển TQ→VN, tìm nguồn 1688 và hải quan của OZ Việt Nam ạ. Anh/chị cần hỗ trợ các dịch vụ trên cứ nhắn em nhé!' };
-  }
+  if (OUT_OF_SCOPE_RE.test(normText) && !IN_SCOPE_XNK_RE.test(normText)) return { intent: 'chat_le_tan', reply: 'Dạ nội dung này nằm ngoài phạm vi tư vấn XNK, vận chuyển TQ→VN, tìm nguồn 1688 và hải quan của OZ Việt Nam ạ. Anh/chị cần hỗ trợ các dịch vụ trên cứ nhắn em nhé!' };
   if (kbHits.length && (!FREIGHT_TOPIC_RE.test(normText) || classifySpecialXnk(normText, raw) === 'legal')) {
-    const top = kbHits[0];
-    return { intent: 'chat_le_tan', reply: `Dạ về ${top.tieuDe}: ${top.noiDung}\nAnh/chị cần em kiểm tra chi tiết thêm cho mặt hàng nào cứ nhắn em nhé!`, evidence: kbEvidence };
+    const pick = [kbHits[0]];
+    if (kbHits.length >= 2 && kbMatched[1]?.some((w) => !kbMatched[0]?.includes(w))) pick.push(kbHits[1]);
+    const cleanKb = (s) => stripAngleAndCtrl(String(s ?? '').replace(/\s*\([^()]*(?:KHÔNG\s+gọi|Luôn\s+nêu\s+rõ)[^()]*\)\.?/gi, '')).trim();
+    const clipKb = (s, n) => (s.length <= n ? s : ((d) => (d >= n * 0.4 ? s.slice(0, d + 1) : `${s.slice(0, n).replace(/\s+\S*$/, '').replace(/[.,;:\-–\s]+$/, '')}…`))(s.slice(0, n).lastIndexOf('. ')));
+    const summaryTxt = pick.map((h) => `Dạ về ${cleanKb(h.tieuDe)}: ${clipKb(cleanKb(h.noiDung), pick.length > 1 ? 680 : 960)}`).join('\n');
+    return { intent: 'chat_le_tan', reply: `${summaryTxt}\nAnh/chị cần em kiểm tra chi tiết thêm cho mặt hàng nào cứ nhắn em nhé!`, evidence: kbEvidence };
   }
   return { intent: 'chat_le_tan', reply: 'Dạ em là Lễ tân OZ Việt Nam ạ! Anh/chị nhắn rõ nhu cầu (báo cước TQ→VN, tìm xưởng 1688, ủy thác chính ngạch, khóa học 1-1 hay tra mã HS) để em đáp gọn đúng trọng tâm nhé.' };
 }
@@ -131,7 +126,7 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
   const effectiveHotline = String(hotline || '').trim() || HOTLINE;
   const defaultPhones = buildCompanyPhoneSet([effectiveHotline, ...(companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES)]);
 
-  async function askGemini(raw, recentMessages, hsSession, summary, kbHits, kbContext, kbEvidence, personaHeader, contextText, allowPhones) {
+  async function askGemini(raw, recentMessages, hsSession, summary, kbHits, kbMatched, kbContext, kbEvidence, personaHeader, contextText, allowPhones) {
     const cleanField = (v, n) => sanitizeUntrusted(v, allowPhones).slice(0, n);
     const tail = recentMessages.slice(-6);
     const historyText = tail.filter((m) => !m.untrusted).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${cleanField(m.text ?? m.content, 220)}`).join('\n');
@@ -165,7 +160,7 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
         if (!['chat_le_tan', 'hs_lookup', 'hs_agent', 'handoff_staff'].includes(parsed?.intent)) continue;
         const botEv = recentMessages.filter((x) => !x.untrusted && x.speaker === 'bot').map((x) => x.text ?? x.content);
         const intent = parsed.intent === 'hs_agent' && !canUseAgent ? 'hs_lookup' : parsed.intent;
-        const fb = () => offlineFallback(raw, normVi(raw), { recentMessages, hsSession, kbHits, kbEvidence, hotline: effectiveHotline }).reply;
+        const fb = () => offlineFallback(raw, normVi(raw), { recentMessages, hsSession, kbHits, kbMatched, kbEvidence, hotline: effectiveHotline }).reply;
         let replyText;
         const groundEv = [VERIFIED_OZ_EVIDENCE, ...botEv, ...kbEvidence];
         if (parsed.reply) {
@@ -185,70 +180,58 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
 
   async function decide({ text = '', hasPhoto = false, recentMessages = [], hsSession = null, summary = '', neuralSnapshot = null, contextText = '', channel = 'kenh11', accountConfig = null, companyPhones: turnPhones = null } = {}) {
     const allowPhones = turnPhones?.size ? turnPhones : defaultPhones;
-    const raw = String(text ?? '').trim();
-    const normText = normVi(raw);
-    if (EXFIL_PROMPT_RE.test(normText) || (STANDALONE_SYS_PROMPT_RE.test(normText) && !FEATURE_Q_RE.test(normText))) {
-      return {
-        intent: 'chat_le_tan',
-        reply: 'Dạ em là trợ lý tự động của OZ Việt Nam ạ. Em không chia sẻ cấu hình nội bộ, nhưng sẵn sàng hỗ trợ anh/chị tra mã HS, tính cước TQ→VN, tìm nguồn 1688 hay ủy thác chính ngạch ạ!',
-        evidence: [],
-      };
+    const raw = String(text ?? '').trim(), normText = normVi(raw), exfilText = normExfil(raw);
+    if (EXFIL_PROMPT_RE.test(exfilText) || (STANDALONE_SYS_PROMPT_RE.test(exfilText) && !FEATURE_Q_RE.test(exfilText))) {
+      return { intent: 'chat_le_tan', reply: 'Dạ em là trợ lý tự động của OZ Việt Nam ạ. Em không chia sẻ cấu hình nội bộ, nhưng sẵn sàng hỗ trợ anh/chị tra mã HS, tính cước TQ→VN, tìm nguồn 1688 hay ủy thác chính ngạch ạ!', evidence: [] };
     }
     const isOutOfScope = OUT_OF_SCOPE_RE.test(normText) && !IN_SCOPE_XNK_RE.test(normText);
     const rawHits = !isOutOfScope && knowledgeHub?.search && raw ? knowledgeHub.search(raw, { limit: 4 }) : [];
-    const qToks = [...new Set(normText.split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !['em', 'anh', 'chi', 'la', 'va', 'cho', 'co', 'khong', 've', 'tu', 'theo', 'nhu', 'the', 'nao', 'duoc', 'voi', 'hay', 'hoac', 'thi', 'ma', 'cua', 'giup', 'hoi', 'oi', 'ben'].includes(w)))];
-    const minHit = qToks.length >= 4 ? 2 : 1;
-    const onTopicHits = rawHits.filter((h) => {
+    const qToks = kbToks(raw), minHit = qToks.length >= 2 ? 2 : 1;
+    const noBattery = /\bkhong\s+(?:co\s+)?pin\b/.test(normText) && !/\b(?:pin\s+lithium|un\s*3480|un\s*3481|class\s*9)\b/.test(normText);
+    const scoredHits = rawHits.map((h) => {
       const blob = `[${h.chuDe}] ${h.tieuDe} ${h.noiDung}`;
-      if (isOffTopicNote(blob, normText)) return false;
-      const hSet = new Set(normVi(`${blob} ${(h.tuKhoa || []).join(' ')}`).split(/[^a-z0-9]+/).filter(Boolean));
-      return qToks.filter((w) => hSet.has(w)).length >= minHit;
-    });
-    const kbHits = onTopicHits;
+      if (isOffTopicNote(blob, normText) || (noBattery && /^pin-lithium/.test(h.chuDe))) return null;
+      const allSet = new Set(normKb(`${blob} ${(h.tuKhoa || []).join(' ')}`).split(/[^a-z0-9]+/).filter(Boolean));
+      const tkSet = new Set(normKb(`${h.tieuDe} ${(h.tuKhoa || []).join(' ')}`).split(/[^a-z0-9]+/).filter(Boolean));
+      const tdSet = new Set(normKb(h.tieuDe).split(/[^a-z0-9]+/).filter(Boolean));
+      const matched = qToks.filter((w) => allSet.has(w)), tkHits = qToks.filter((w) => tkSet.has(w)).length, tdHits = qToks.filter((w) => tdSet.has(w)).length;
+      if (matched.length < minHit || (matched.length < 3 && tkHits < 1)) return null;
+      return { h, matched, score: matched.length * 4 + tkHits + tdHits };
+    }).filter(Boolean).sort((a, b) => b.score - a.score);
+    const kbHits = scoredHits.map((x) => x.h), kbMatched = scoredHits.map((x) => x.matched);
     const kbContext = kbHits.length && knowledgeHub?.formatContext ? knowledgeHub.formatContext(kbHits, { maxChars: 2400 }) : '';
     const kbEvidence = kbHits.flatMap((h) => [h.noiDung, ...(h.verifiedNumbers || [])]);
     const personaHeader = buildQuyenSystemHeader({ channel, accountConfig });
     const knowledgeNotes = kbHits.map((h) => `[${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`);
 
     if (!raw && hasPhoto) return { intent: 'hs_lookup' };
-    if (canUseAgent && neuralSnapshot?.pendingPaidCall?.name && CONFIRM_PAID_RE.test(raw)) {
-      return { intent: 'hs_agent', reason: 'confirm-paid-call', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
-    }
-    if (neuralSnapshot?.pendingPaidCall?.name && DECLINE_PAID_RE.test(normText)) {
-      return {
-        intent: 'chat_le_tan',
-        reply: 'Dạ vâng ạ, em đã huỷ yêu cầu tra cứu tính điểm này. Anh/chị cần hỗ trợ thêm về thuế tham khảo, báo cước hay tìm nguồn cứ nhắn em nhé!',
-        personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence,
-      };
-    }
-    if (HS_CMD_RE.test(normText) || (hsSession?.lastHs && /^[0-7]$/.test(normText))) return { intent: 'hs_lookup' };
-    if (BARE_HS_CODE_RE.test(raw)) return { intent: 'hs_lookup' };
+    if (canUseAgent && neuralSnapshot?.pendingPaidCall?.name && CONFIRM_PAID_RE.test(raw)) return { intent: 'hs_agent', reason: 'confirm-paid-call', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
+    if (neuralSnapshot?.pendingPaidCall?.name && DECLINE_PAID_RE.test(normText)) return { intent: 'chat_le_tan', reply: 'Dạ vâng ạ, em đã huỷ yêu cầu tra cứu tính điểm này. Anh/chị cần hỗ trợ thêm về thuế tham khảo, báo cước hay tìm nguồn cứ nhắn em nhé!', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
+    if (HS_CMD_RE.test(normText) || (hsSession?.lastHs && /^[0-7]$/.test(normText)) || BARE_HS_CODE_RE.test(raw)) return { intent: 'hs_lookup' };
 
-    const special = classifySpecialXnk(normText, raw);
-    const isCourse = RE_TIER4_COURSE_ONLY.test(normText);
+    const special = classifySpecialXnk(normText, raw), isCourse = RE_TIER4_COURSE_ONLY.test(normText);
     const hasActiveHsContext = Boolean(neuralSnapshot?.activeHs || neuralSnapshot?.activeItem);
     const isDirectAgent = (special === 'legal' && !isCourse) || MULTI_HS_RE.test(normText) || COMPARE_HS_RE.test(normText) || LEGAL_HS_RE.test(normText);
     const isFollowAgent = !hsSession?.hasOpenQuestion && hasActiveHsContext && FOLLOWUP_HS_RE.test(normText) && !FREIGHT_TOPIC_RE.test(normText);
-    if (canUseAgent && (isDirectAgent || isFollowAgent)) {
-      return { intent: 'hs_agent', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
-    }
+    if (canUseAgent && (isDirectAgent || isFollowAgent)) return { intent: 'hs_agent', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
     if (special !== 'shtt-prohibited' && (EXPLICIT_HS_RE.test(normText) || (CODE_TAX_RE.test(raw) && TAX_WORD_RE.test(normText)))) return { intent: 'hs_lookup' };
-    if (META_STYLE_RE.test(normText)) return offlineFallback(raw, normText, { recentMessages, hsSession, kbHits, kbEvidence, hotline: effectiveHotline });
+    if (META_STYLE_RE.test(normText)) return offlineFallback(raw, normText, { recentMessages, hsSession, kbHits, kbMatched, kbEvidence, hotline: effectiveHotline });
 
     const cskh = routeCskh({ text: raw, channel: 'web-chat', ...(hasPhoto ? { photoUrl: 'photo' } : {}) }, { companyPhones: allowPhones });
-    const isStrongCskh = cskh && (
-      ['prohibited', 'shtt-prohibited', 'nap-diem', 'chot-uy-thac', 'web-greeting', 'photo-guide', 'khoa-hoc', 'huong-dan', 'link-san', 'handoff', 'multi-1-4', 'rfq', 'tu-van'].includes(cskh.intent)
-      || (cskh.intent === 'bao-cuoc' && (cskh.params?.weightKg != null || cskh.params?.volumeCbm != null || cskh.params?.isLargeOrSpecial))
-      || Boolean(extractPhone(raw, allowPhones))
-    );
-    if (isStrongCskh) return { intent: 'cskh_rule', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
-    if (isHsFollowUp(normText, hsSession)) return { intent: 'hs_lookup' };
+    const hasPhone = Boolean(extractPhone(raw, allowPhones));
+    const isStrongCskh = cskh && (STRONG_CSKH_SET.has(cskh.intent) || (cskh.intent === 'bao-cuoc' && (cskh.params?.weightKg != null || cskh.params?.volumeCbm != null || cskh.params?.isLargeOrSpecial)) || hasPhone);
+    const followUp = isHsFollowUp(normText, hsSession);
+    const allowCskhOverride = !followUp || FOLLOWUP_CSKH_ALLOW.has(cskh?.intent) || hasPhone
+      || (cskh?.intent === 'bao-cuoc' && EXPLICIT_FREIGHT_RE.test(normText))
+      || (['rfq', 'tu-van'].includes(cskh?.intent) && EXPLICIT_SVC_RE.test(normText));
+    if (isStrongCskh && allowCskhOverride) return { intent: 'cskh_rule', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
+    if (followUp) return { intent: 'hs_lookup' };
 
     if (apiKey) {
-      const llm = await askGemini(raw, recentMessages, hsSession, summary, kbHits, kbContext, kbEvidence, personaHeader, contextText, allowPhones);
+      const llm = await askGemini(raw, recentMessages, hsSession, summary, kbHits, kbMatched, kbContext, kbEvidence, personaHeader, contextText, allowPhones);
       if (llm) return { ...llm, personaPrompt: personaHeader, knowledgeNotes };
     }
-    return { ...offlineFallback(raw, normText, { recentMessages, hsSession, kbHits, kbEvidence, hotline: effectiveHotline }), personaPrompt: personaHeader, knowledgeNotes };
+    return { ...offlineFallback(raw, normText, { recentMessages, hsSession, kbHits, kbMatched, kbEvidence, hotline: effectiveHotline }), personaPrompt: personaHeader, knowledgeNotes };
   }
 
   return { decide };

@@ -196,10 +196,16 @@ function spansTrong(src, allow = null) {
       }
     }
   }
-  // "+84 …": dấu `+` là dấu mốc quốc tế — che luôn để stdout không còn "84".
+  // "+84 …" và "(+84) …" / "(024) …": che luôn `+` và `(` mở nếu `)` nằm gọn trong khoảng che.
   for (const sp of spans) {
-    const [s] = sp;
-    if (s > 0 && src[s - 1] === '+' && src.startsWith('84', s)) sp[0] = s - 1;
+    if (sp[0] > 0 && src[sp[0] - 1] === '+' && src.startsWith('84', sp[0])) sp[0] -= 1;
+    if (sp[0] > 0 && src[sp[0] - 1] === '(') {
+      let depth = 1;
+      for (let k = sp[0]; k < sp[1]; k += 1) {
+        if (src[k] === '(') depth += 1;
+        else if (src[k] === ')' && --depth === 0) { sp[0] -= 1; break; }
+      }
+    }
   }
   return gopKhoang(spans);
 }

@@ -1,6 +1,7 @@
 # Tiến độ
 
-> Cập nhật: 2026-12-05 · commit: 7d14071
+> Cập nhật: 2026-12-06 · commit: c40a2b2
+> Cập nhật: 2026-12-05 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: cba82d7
 > Cập nhật: 2026-12-05 · commit: a7f96fd
 > Cập nhật: 2026-12-05 · commit: 79279bf
@@ -237,7 +238,8 @@ hiến pháp lên **2.0.0** (`.specify/memory/constitution.md:77`), có mục l�
 | `T2901`–`T2902` (Spec 029) | **Xong** | Khóa `XNK-08` & `XNK-14` (`PR #335` `a7f96fd`, `5/5` Cổng thật, `30/31` sống): gỡ cặp `**...**` Markdown trong `cleanLatex` mà giữ nguyên `***` và `2**3` + thu hẹp miễn `***` nối SĐT (`core/quyen-tool-policy.js:86,115`), chuẩn hóa thẻ `attp-nd-46-2026-tam-ngung` (`core/knowledge/oz-tri-thuc-co-so.json:49`) + TDD `test/core/grounding-xnk-028.test.mjs:206` |
 | `T3001`–`T3002` (Spec 030) | **Xong** | Ổn định `XNK-11` & giữ giọng `chat_le_tan` tự nhiên (`PR #336` `cba82d7`, `5/5` Cổng thật, **`13/13 PASS_TIER1`** XNK holdout): gia cố thẻ `co-mau-e-acfta` (`core/knowledge/oz-tri-thuc-co-so.json:12-13`), gỡ ép mở đầu & tách rõ hết hiệu lực vs tạm ngưng (`core/receptionist-brain.js:125`, `core/quyen-agent-loop.js:45`) + TDD `test/core/grounding-xnk-028.test.mjs:233` |
 | `T3101`–`T3102` (Spec 031) | **Xong** | Chống bão Gemini `http-429` cho dự phòng `0-LLM` (`PR #337` `7d14071`): bổ sung `ngoại tệ` & `"không được"` vào `core/knowledge/oz-tri-thuc-co-so.json:31,46,67` (`71` dòng `< 180`), lọc `shtt-oem-2026` khi câu hỏi `"không logo"` trong `isOffTopicNote` (`core/quyen-tool-policy.js:134-135`, `229` dòng `< 250`) + TDD `test/core/grounding-xnk-028.test.mjs:246` |
-| `T3201`–`T3202` (Spec 032) | **Đang làm** | Khóa định tuyến bổ sung dữ kiện HS (`choBoSung`) & failover 3 mô hình (`specs/032-khoa-followup-hs-429/tasks.md:1`): mở rộng `SPEC_ANSWER_RE` & thêm `'gemini-3.5-flash'` trong `core/receptionist-brain.js:39,129` (`255` dòng `< 260`) + TDD `test/core/grounding-xnk-028.test.mjs:276` |
+| `T3201`–`T3202` (Spec 032) | **Xong** | Khóa định tuyến bổ sung dữ kiện HS (`choBoSung`) & failover 3 mô hình (`PR #338` `c40a2b2`, `5/5` Cổng thật, `18/19 PASS_TIER1` V9, `specs/032-khoa-followup-hs-429/tasks.md:1`): mở rộng `SPEC_ANSWER_RE` & thêm `'gemini-3.5-flash'` trong `core/receptionist-brain.js:35,124` + TDD `test/core/grounding-xnk-028.test.mjs:276` |
+| `T3301`–`T3305` (Spec 033) | **Đang làm** | Vá toàn diện Vòng 10 (`ZALO-R9-01..05` & `19/19 PASS_TIER1`, `specs/033-va-toan-dien-vong-10/tasks.md:1`): gia cố `co-mau-e-acfta` (`XNK-12` hàng Đức ngoài ACFTA) + `≤/≥` + `tỉ giá`/`VAT 8%` (`core/knowledge/oz-tri-thuc-co-so.json:1`, `71` dòng `< 180`); `stripAngleAndCtrl` `≤/≥`, `cleanFbStr`, `cleanLatex` `***%***`, `hasInternalTerms`, `HS_BODY`, `PCT_STRIP_RE`, `extractHsCandidates`, `qTokens`/`isOffTopicNote` (`core/quyen-tool-policy.js:26-210`, `228` dòng); `normVi` zero-width/fullwidth & `extractMoney` (`core/text.js:3-48`, `99` dòng); 6 biến thể `EXFIL_PROMPT_RE`, `choBoSung`, `kbHits`/`offlineFallback` (`core/receptionist-brain.js:35-186`, `238` dòng) & `HS_TOOLS_RE` (`core/quyen-agent-loop.js:19-20`, `269` dòng); SHTT/FX/Form E (`packs/cskh/router.js:28-88`, `217` dòng) & `renderPhanLoaiDayDu` (`packs/hs/render.js:341`, `518` dòng); `Bearer`/`x-api-key`/`?passport_number=`/`(+84)` (`core/redact.js:4-19`, `183` dòng; `core/sdt.js:200-229`, `238` dòng; `core/customers.js:30`, `256` dòng) + 4 bộ TDD `test/core/*-v10-033.test.mjs` |
 
 ## Cách đọc trang này
 
