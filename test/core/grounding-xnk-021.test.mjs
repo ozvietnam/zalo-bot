@@ -30,7 +30,7 @@ test('ZALO-R5-03: chặn 12/12 mẫu lọt verifyGroundedReply & giữ nguyên n
     assert.equal(r.ok, false, `Phải chặn: ${reply}`);
   }
 
-  assert.deepEqual(extractMoney('12 đồng'), []);
+  assert.deepEqual(extractMoney('12 đồng'), [12]);
   assert.deepEqual(extractMoney('3 đồng hồ và 500 đồng'), [500]);
   assert.deepEqual(extractMoney('500 nghìn và 2 tỷ'), [500_000, 2_000_000_000]);
 

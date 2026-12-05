@@ -31,7 +31,7 @@ test('extractMoney: nhiều dạng', () => {
   assert.deepEqual(extractMoney('3 đồng phục'), []);
   assert.deepEqual(extractMoney('50.000 đồng và'), [50000]);
   assert.deepEqual(extractMoney('15000 đồng'), [15000]);
-  assert.deepEqual(extractMoney('12 đồng'), []); // giới hạn đã biết
+  assert.deepEqual(extractMoney('12 đồng'), [12]); // ZALO-R7-04: bắt mọi số tiền đồng (trừ đồng hồ/đồng phục/đồng ý)
 });
 
 test('isCloser', () => {

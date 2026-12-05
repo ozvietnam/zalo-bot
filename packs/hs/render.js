@@ -7,6 +7,7 @@ import { tenNuoc } from './input.js';
 // Ngoại lệ có chủ ý với luật "gói chỉ import core/types.js": dùng đúng một bộ dò lộ của cửa gửi (Hiến pháp IX), không chép bản thứ hai.
 import { findLeak, redact } from '../../core/redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
+import { normVi } from '../../core/text.js';
 import { b, balanceTags } from './style.js';
 import { locCauHoiCong } from './cong-duyet-cau-hoi.js';
 
@@ -120,15 +121,34 @@ const DA_HOAN_DIEM = /ho[aà]n\s*[đd]i[eể]m|[đd]i[eể]m\s*[đd][aã]\s*(?:[
 const CAU_TAI_KHOAN = 'Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình.';
 /** Mã lỗi Cổng OZ: tài khoản chưa đồng ý điều khoản thử nghiệm (OZV-2567). */
 const CHUA_DONG_Y = /CHUA_DONG_Y/i;
-const CHUA_DONG_Y_TB = /điều khoản thử nghiệm[^\n]{0,200}(?:Cổng OZ|đầu mối OZ)|phiên bản m\d+-\d{4}-\d+/i;
-/** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — thông báo gốc chứa nội dung nội bộ. */
-export const laChuaDongY = (r) =>
-  [r?.loi, r?.error, r?.code, r?.data?.loi, r?.data?.error, r?.data?.code].some((v) => CHUA_DONG_Y.test(String(v || '')))
-  || [r?.thongBao, r?.data?.thongBao, r?.text].some((v) => CHUA_DONG_Y_TB.test(String(v || '')));
+const CHUA_DONG_Y_TB = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
+const hasInternalChuaDongY = (s) => CHUA_DONG_Y_TB.test(normVi(s));
+const CHUA_DONG_Y_CODE_KEYS = new Set(['loi', 'error', 'code']);
+const CHUA_DONG_Y_TEXT_KEYS = new Set(['thongBao', 'message', 'text', 'moTa', 'moTaBanNhap', 'banNhapText', 'customsDescription', 'moTaEcus', 'banNhap']);
+/** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — quét đệ quy tối đa độ sâu 4 qua data/ketQua/moTa/mảng. */
+export function laChuaDongY(r, depth = 0) {
+  if (r == null || depth > 4) return false;
+  if (typeof r === 'string') return depth === 0 && (CHUA_DONG_Y.test(r) || hasInternalChuaDongY(r));
+  if (typeof r !== 'object') return false;
+  if (Array.isArray(r)) {
+    return r.some((x) => (typeof x === 'string' ? CHUA_DONG_Y.test(x) || hasInternalChuaDongY(x) : depth < 4 && laChuaDongY(x, depth + 1)));
+  }
+  for (const [k, v] of Object.entries(r)) {
+    if (v == null) continue;
+    if (typeof v !== 'object') {
+      const s = String(v);
+      if (CHUA_DONG_Y_CODE_KEYS.has(k) && CHUA_DONG_Y.test(s)) return true;
+      if (CHUA_DONG_Y_TEXT_KEYS.has(k) && hasInternalChuaDongY(s)) return true;
+    } else if (depth < 4 && laChuaDongY(v, depth + 1)) {
+      return true;
+    }
+  }
+  return false;
+}
 /** Câu nghiệp vụ Cổng trả (gọi công cụ thành công, kể cả ok:false) được hiện cho khách nếu sạch; ngược lại null. */
 export function businessText(s) {
   const t = String(s ?? '').split(' | EN:')[0].trim();
-  if (!t || findLeak(t) || SYS_TEXT.test(t) || CHUA_DONG_Y_TB.test(t)) return null;
+  if (!t || findLeak(t) || SYS_TEXT.test(t) || hasInternalChuaDongY(t)) return null;
   return t;
 }
 
@@ -315,7 +335,7 @@ export function renderPolicy(d) {
 // ——— Rủi ro nhãn hiệu (kiem_tra_shtt, kiem_tra_shtt_anh): xem ./render-shtt.js (tách ra để giữ Điều VI) ———
 
 /** Dữ liệu một kết quả công cụ thành công ({ok, data}) — lỗi/không có → null. */
-const duLieu = (r) => (r && r.ok !== false && !r.isError ? (r.data ?? r) : null);
+const duLieu = (r) => (r && r.ok !== false && !r.isError && !laChuaDongY(r) ? (r.data ?? r) : null);
 
 /**
  * Form kết quả phân loại đầy đủ (mẫu chủ repo chọn 06/11) — code dựng, không qua AI biên tập:
@@ -343,8 +363,9 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const ly = lyDo(chinh) || lyDo(top) || lyDo(kq);
   if (ly) l.push(`Lý do: ${clip(ly, 300)}`);
 
-  const mt = duLieu(moTa);
-  const cau = mt && String(mt.customsDescription || mt.moTaEcus || mt.moTa || mt.moTaBanNhap || mt.banNhapText || mt.banNhap || '').trim();
+  const mt = laChuaDongY(moTa) ? null : duLieu(moTa);
+  const cauRaw = mt && String(mt.customsDescription || mt.moTaEcus || mt.moTa || mt.moTaBanNhap || mt.banNhapText || mt.banNhap || '').trim();
+  const cau = cauRaw && !findLeak(cauRaw) && !SYS_TEXT.test(cauRaw) && !hasInternalChuaDongY(cauRaw) ? cauRaw : '';
   if (cau && cau !== 'true') {
     l.push('', '{b}📝 Mô tả khai báo gợi ý{/b}', clip(cau, 400));
     if (mt.banNhap === true) l.push('{orange}(Bản nháp — hồ sơ chưa đủ căn cứ, chưa dùng để khai){/orange}');
@@ -429,7 +450,11 @@ export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   const kq = top.ketQua && typeof top.ketQua === 'object' ? top.ketQua : top;
   const st = top.trangThai || r.trangThai;
   if (st === 'DANG_XU_LY') return `${title ? `${title}\n` : ''}⏳ Đang xử lý, bot sẽ gửi kết quả khi xong.`;
-  if (st === 'LOI') { const tb = clip(businessText(top.thongBao) || 'Phân loại thất bại.', 200); return `${title ? `${title}\n` : ''}⚠️ ${tb}${top.daHoanDiem && !DA_HOAN_DIEM.test(tb) ? ' Điểm đã được hoàn.' : ''}`; }
+  if (st === 'LOI') {
+    if (laChuaDongY(r) || laChuaDongY(top) || laChuaDongY(kq)) return (title ? `${title}\n` : '') + renderError(laChuaDongY(r) ? r : (laChuaDongY(top) ? top : kq));
+    const tb = clip(businessText(top.thongBao) || 'Phân loại thất bại.', 200);
+    return `${title ? `${title}\n` : ''}⚠️ ${tb}${top.daHoanDiem && !DA_HOAN_DIEM.test(tb) ? ' Điểm đã được hoàn.' : ''}`;
+  }
 
   const status = String(kq.status || ''), kl = kq.hoSo?.ketLuan || top.hoSo?.ketLuan;
   const canHoi = st === 'CAN_DU_KIEN' || status === 'NEED_FACTS' || kl?.trangThai === 'THIEU_DU_KIEN';

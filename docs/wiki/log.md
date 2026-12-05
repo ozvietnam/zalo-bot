@@ -30,6 +30,12 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-05 — Spec 027 (`T2701`–`T2704`): Vá toàn diện Vòng 7 → Vòng 8 `ZALO-R7-01..06` & lỗi sống `XNK-05` (nhánh `027-va-toan-dien-vong-8`, gốc `06c772b`)
+
+- **Vì sao:** báo cáo Tái Kiểm Định Vòng 7 (`oz/oz-kiem-dinh`) đóng `6/6` mẫu V6 nhưng phát hiện lỗi sống `XNK-05` (`SpO2` loại B rơi fallback sang NĐ `37/2026` + pin lithium do thiếu thẻ TBYT loại B và `thiet-bi-tham-my-rf-ems-byt` đè top 1), kèm `5 P1` + `1 P2`: `isOffTopicNote`/`clipClean 420`/rò `(Luôn nêu rõ...)`/Markdown `javascript:`; né SHTT (`ty le 1:1`, `f1`, `auth tuon`, `Chrome Hearts`, `Miu Miu`), `ti gia`/`doi te cho den` & chặn oan `6` câu logo/phụ kiện; rò `authorization: bearer` `/i`, `%253d`, `?x-api-key=`/`session`/`cookie`, JSON `\n`, `TPBank A...`, số cố định/`ext`/`nhánh`; lọt HS `_−`, `HKD`/`THB`/`JPY`/`KRW`/`GBP`/`500d`/`50 đồng`, `evNums`, chặn oan `2026.07.01`/`ISO 9001:2015`; rò `CHUA_DONG_Y` lồng/ASCII/`renderPhanLoaiDayDu`/`runPaidConfirmation`, race mất `rearm` + thiếu `askKey`, `forbidTraThue` lệch tiền tố/`9019 10 10`/`tra_chu_giai`; và thiếu cụm `"không được"` ở `XNK-04` + `sec2` kéo thẻ VAT.
+- **Kết quả:** cập nhật `core/knowledge/oz-tri-thuc-co-so.json` (`22` thẻ, `177` dòng), `core/quyen-tool-policy.js` (`227` dòng `< 230`), `core/text.js` (`91` dòng), `core/receptionist-brain.js` (`241` dòng), `packs/cskh/router.js` (`209` dòng `< 220`), `core/redact.js` (`173` dòng), `core/sanitizer.js` (`252` dòng), `core/sdt.js` (`219` dòng), `core/customers.js` (`256` dòng), `packs/hs/render.js` (`520` dòng), `core/store/queue.js` (`177` dòng), `core/jobs.js` (`275` dòng), `core/quyen-agent-loop.js` (`263` dòng `< 270`), đồng bộ `docs/wiki/an-toan.md`, `docs/ROADMAP.md`, `docs/wiki/tien-do.md`.
+- **Kiểm thử:** bổ sung `test/core/grounding-xnk-027.test.mjs`, `packs/cskh/test/router-shtt-027.test.mjs`, `test/core/redact-sdt-027.test.mjs`, `test/core/render-jobs-forbid-027.test.mjs`.
+
 ## 2026-12-05 — Spec 026 (`T2601`–`T2602`): Ổn định tự sửa `doc:` & giữ trọn trích dẫn fallback (`XNK-04`) (nhánh `026-on-dinh-tu-sua-doc-xnk04`, gốc `ee89649`)
 
 - **Vì sao:** khi đo sống `livesite-letan-web:ee89649`, `26/27` ca đạt và không còn gọi `tra_thue("90191010")`, nhưng `XNK-04` chuyển vào `hs_agent` bị chặn `verify:doc:14/2018/TT-BYT` vì `repairHint` chưa nêu rõ tên văn bản cần `BỎ HẲN`, và dự phòng `buildSafeFallbackFromTraces` cắt `clipClean(..., 320)` ngay trước `VAT 8% (NĐ 174/2025/NĐ-CP) hoặc 10%.`.

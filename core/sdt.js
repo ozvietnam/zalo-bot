@@ -14,12 +14,18 @@ const digitsOf = (s) => String(s ?? '').replace(/\D/g, '');
 export const DEFAULT_HOTLINE = '0972 433 318';
 export const DEFAULT_COMPANY_PHONES = Object.freeze(new Set(['0972433318']));
 
-/** Chuẩn hoá SĐT về chỉ chữ số; chuẩn hoá đầu 0084 (13 số), 840 (12 số), 84 (11 số) -> 0 + 9 số. */
+const EXT_KW_PATTERN = '(?:(?:ext|m[aá]y\\s+(?:nh[aá]nh|l[eẻ])|nh[aá]nh|l[eẻ]|line)[:.\\-]?|#)';
+export const EXT_KEYWORD_RE = new RegExp(`(?:\\(\\s*${EXT_KW_PATTERN}\\s*\\d{1,4}\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))`, 'giu');
+const EXT_TAIL_RE = new RegExp(`(?:\\(\\s*(?:${EXT_KW_PATTERN}\\s*\\d{1,4}|\\d{1,3})\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))[\\s.,;]*$`, 'giu');
+export const INTL_ZERO_PAREN_RE = /(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)\s*/gi;
+
+/** Chuẩn hoá SĐT về chỉ chữ số; chuẩn hoá đầu 0084 (13/14 số), 840 (12/13 số), 84 (11/12 số) -> 0 + 9/10 số. */
 export function normPhoneDigits(raw) {
-  const d = digitsOf(String(raw ?? '').normalize('NFKC').trim().replace(/(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)/gi, '$1 ').replace(/(?:\(\s*\d{1,3}\s*\)|(?:(?<!\p{L})(?:ext|m[aá]y\s+(?:nh[aá]nh|l[eẻ])|nh[aá]nh|l[eẻ]|line)[:.\-]?|#)\s*\d{1,4})\s*$/giu, ''));
-  if (d.length === 13 && d.startsWith('0084')) return '0' + d.slice(4);
-  if (d.length === 12 && d.startsWith('840')) return '0' + d.slice(3);
-  if (d.length === 11 && d.startsWith('84')) return '0' + d.slice(2);
+  const s = String(raw ?? '').normalize('NFKC').trim().replace(INTL_ZERO_PAREN_RE, '$1 ');
+  const d = digitsOf(s.replace(EXT_TAIL_RE, ''));
+  if ((d.length === 13 || d.length === 14) && d.startsWith('0084')) return '0' + d.slice(4);
+  if ((d.length === 12 || d.length === 13) && d.startsWith('840')) return '0' + d.slice(3);
+  if ((d.length === 11 || d.length === 12) && d.startsWith('84') && !d.startsWith('840')) return '0' + d.slice(2);
   return d;
 }
 
@@ -108,7 +114,8 @@ const laSoDienThoai = (d, coMaHs) => {
     return true;
   }
   if (d.length === 12 && d.startsWith('84')) return !coMaHs;
-  if (d.length === 13 && d.startsWith('0084')) return true;
+  if (d.length === 13 && d.startsWith('840')) return !coMaHs;
+  if ((d.length === 13 || d.length === 14) && d.startsWith('0084')) return true;
   return false;
 };
 
@@ -151,14 +158,14 @@ function spansTrong(src, allow = null) {
       for (let j = i; j < nhom.length; j += 1) {
         if (matchedPrev && j > i) {
           const sep = src.slice(nhom[j - 1].e, nhom[j].s);
-          const isTrailingParen = !dPrev.startsWith('0084') && sep.includes('(') && src[nhom[j].e] === ')';
+          const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(src.slice(nhom[j].e));
           if (isTrailingParen || (allow && allow.has(normPhoneDigits(dPrev)) && sep.includes('('))) break;
         }
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
-        if (d.length > 13) break; // số dài hơn 13 chữ số không phải số điện thoại
+        if (d.length > 14) break; // số dài hơn 14 chữ số không phải số điện thoại
         // Chỉ lát bắt đầu bằng `84` mới cần biết nó có bắt đầu bằng mã HS không.
-        const coMaHs = (d.length === 11 || d.length === 12) && d.startsWith('84')
+        const coMaHs = (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
           && batDauBangMaHs(nhom, i, j);
         if (laSoDienThoai(d, coMaHs)) {
           spans.push([nhom[i].s, nhom[j].e]);

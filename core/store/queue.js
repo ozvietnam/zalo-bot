@@ -126,7 +126,8 @@ export function jobsTable(db) {
   const ins = db.prepare(`INSERT INTO jobs (conv_id, chat_id, session_key, pack, ma_luot, result_tool, context, status, attempts, next_poll_at, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const byMaLuot = db.prepare('SELECT id, status, context FROM jobs WHERE pack = ? AND ma_luot = ? LIMIT 1');
-  const rearmStmt = db.prepare("UPDATE jobs SET conv_id = ?, chat_id = ?, session_key = ?, result_tool = ?, context = ?, status = 'waiting', attempts = 0, next_poll_at = ?, expires_at = ?, created_at = ?, done_at = NULL WHERE id = ? AND status NOT IN ('waiting', 'polling')");
+  const byId = db.prepare('SELECT context FROM jobs WHERE id = ?');
+  const rearmStmt = db.prepare("UPDATE jobs SET conv_id = ?, chat_id = ?, session_key = ?, result_tool = ?, context = ?, status = 'waiting', attempts = 0, next_poll_at = ?, expires_at = ?, created_at = ?, done_at = NULL WHERE id = ? AND status != 'waiting'");
   const open = db.prepare("SELECT 1 FROM jobs WHERE conv_id = ? AND (status IN ('waiting','polling') OR (status = 'done' AND done_at >= ?)) LIMIT 1");
   const claimJob = db.prepare("UPDATE jobs SET status = 'polling' WHERE id = ? AND status = 'waiting'");
   const due = db.prepare("SELECT * FROM jobs WHERE status = 'waiting' AND next_poll_at <= ? ORDER BY next_poll_at, id");
@@ -141,9 +142,9 @@ export function jobsTable(db) {
       } catch (e) {
         if (!isUniqueViolation(e)) throw e;
         if (!j.rearm) return null;
-        // Cổng trả lại cùng maLuot cho bo_sung_du_kien: chỉ tái vũ trang dòng đã kết thúc, giữ gen mới cho idemKey.
+        // Cổng trả lại cùng maLuot cho bo_sung_du_kien: tái vũ trang mọi dòng không phải 'waiting' (kể cả 'polling'), giữ gen mới cho idemKey.
         const cur = byMaLuot.get(j.pack, j.ma_luot);
-        if (!cur || cur.status === 'waiting' || cur.status === 'polling') return null;
+        if (!cur || cur.status === 'waiting') return null;
         const prev = fromJson(cur.context);
         const gen = Number(prev?.gen || 0) + 1;
         const nextCtx = j.context && typeof j.context === 'object' ? { ...j.context, gen } : { data: j.context ?? null, gen };
@@ -164,5 +165,13 @@ export function jobsTable(db) {
     /** Số việc nền đang chờ — số liệu cho /metrics. */
     countWaiting: () => cntWaiting.get().n,
     update: (id, patch) => patchRow(db, 'jobs', 'id', id, patch, JOB_COLS, ['context']),
+    updateIfGen(id, expectedGen, patch) {
+      const row = byId.get(id);
+      if (!row) return false;
+      const curGen = Number(fromJson(row.context)?.gen || 0);
+      if (curGen !== expectedGen) return false;
+      patchRow(db, 'jobs', 'id', id, patch, JOB_COLS, ['context']);
+      return true;
+    },
   };
 }

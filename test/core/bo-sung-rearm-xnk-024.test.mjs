@@ -121,7 +121,7 @@ test('createJobs + hsPack: bo_sung_du_kien trả lại chính maLuot cũ vẫn p
   store.close();
 });
 
-test('oz-tri-thuc-co-so: giữ 21 thẻ <180 dòng, ưu tiên XNK-22 #1 và giữ đủ từ khóa XNK-04/14/22 ở fallback', () => {
+test('oz-tri-thuc-co-so: giữ 22 thẻ <180 dòng, ưu tiên XNK-22 #1 và giữ đủ từ khóa XNK-04/14/22 ở fallback', () => {
   const jsonText = readFileSync('core/knowledge/oz-tri-thuc-co-so.json', 'utf8');
   assert.ok(jsonText.split('\n').length <= 180, 'oz-tri-thuc-co-so.json phải <= 180 dòng');
   const hub = createKnowledgeHub({ filePath: 'core/knowledge/oz-tri-thuc-co-so.json' });
@@ -143,10 +143,16 @@ test('oz-tri-thuc-co-so: giữ 21 thẻ <180 dòng, ưu tiên XNK-22 #1 và gi�
 
   const q04 = 'Bên mình nhập máy massage nâng cơ mặt sóng RF/EMS cầm tay không có hồ sơ phân loại trang thiết bị y tế Bộ Y tế, khai 9019.10.10 VAT 5% được không?';
   const hits04 = hub.search(q04, { limit: 4 });
-  const ctx04 = hub.formatContext(hits04, { maxChars: 2400 });
-  assert.doesNotMatch(ctx04, /9018|9019/);
-  assert.match(ctx04, /8543\.70/);
-  assert.match(ctx04, /8509\.80/);
+  assert.equal(hits04[0]?.id, 'thiet-bi-tham-my-rf-ems-byt');
+  assert.doesNotMatch(hits04[0].noiDung, /9018|9019/);
+  assert.match(hits04[0].noiDung, /8543\.70/);
+  assert.match(hits04[0].noiDung, /8509\.80/);
+  const fb04 = buildSafeFallbackFromTraces([], {
+    userText: q04,
+    knowledgeNotes: hits04.map((h) => `[${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`),
+  });
+  assert.doesNotMatch(fb04, /9018|9019/);
+  assert.match(fb04, /không được/i);
 
   const q14 = 'Thực phẩm bảo vệ sức khỏe nhập tháng 12/2026 theo 46/2026/NĐ-CP hay 15/2018/NĐ-CP?';
   const ctx14 = hub.formatContext(hub.search(q14, { limit: 4 }), { maxChars: 2400 });

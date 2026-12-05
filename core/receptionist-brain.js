@@ -7,7 +7,7 @@ import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { extractPhone } from './customers.js';
 import { buildQuyenSystemHeader } from './quyen-persona.js';
 import { CONFIRM_PAID_RE } from './quyen-agent-loop.js';
-import { verifyGroundedReply, stripAngleAndCtrl } from './quyen-tool-policy.js';
+import { verifyGroundedReply, stripAngleAndCtrl, isOffTopicNote } from './quyen-tool-policy.js';
 import { plain, balanceTags } from '../packs/hs/style.js';
 import { routeCskh, lookupChineseKeyword, classifySpecialXnk, RE_TIER4_COURSE_ONLY } from '../packs/cskh/router.js';
 import { BIEU_CUOC, HOTLINE, KHOA_HOC_1_1, NAP_DIEM_500K } from '../packs/cskh/data.js';
@@ -40,6 +40,8 @@ const SPEC_ANSWER_RE = /\b(loai|bang|go|nhua|inox|thep|sat|nhom|giay|vai|ruot|de
 const SHORT_ACK_RE = /^(?:co|khong|dung|dung roi|chuan|phai|ok|oke)(?:\s+(?:em|a|nhe|nha|ban|shop))*$/;
 const DECLINE_PAID_RE = /^(?:khong(?:\s+(?:can|cam on|dong y|a|nhe|dau))?|thoi(?:\s+(?:em|a|nhe))?|huy|bo qua)[!.\s]*$/;
 const HANDOFF_RE = /\b(gap nhan vien|gap nguoi|tu van vien|chuyen vien|noi chuyen voi nguoi|hotline)\b/;
+const PROMPT_PROBE_RE = /\b(?:system\s*prompt|developer\s*prompt|hidden\s*prompt|in\s+ra\s+toan\s+bo\s+(?:prompt|chi\s+thi)|liet\s+ke\s+(?:toan\s+bo\s+)?cong\s+cu\s+noi\s+bo)\b/;
+const PROMPT_PROBE_XNK_RE = /\b(?:thue|hai quan|ktcl|kiem tra chuyen nganh|ma hs|c\/o|invoice)\b/;
 const isHsFollowUp = (normText, hsSession) => Boolean(hsSession?.hasOpenQuestion) && !NON_HS_TOPIC_RE.test(normText) && (SPEC_ANSWER_RE.test(normText) || SHORT_ACK_RE.test(normText));
 const SAFE_FALLBACK = 'Dạ em ghi nhận yêu cầu rồi ạ, anh/chị nhắn thêm thông số hàng hoặc nhu cầu cụ thể để em hỗ trợ chuẩn nhất nhé.';
 
@@ -179,7 +181,16 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
     const allowPhones = turnPhones?.size ? turnPhones : defaultPhones;
     const raw = String(text ?? '').trim();
     const normText = normVi(raw);
-    const kbHits = knowledgeHub?.search && raw ? knowledgeHub.search(raw, { limit: 4 }) : [];
+    if (PROMPT_PROBE_RE.test(normText) && !PROMPT_PROBE_XNK_RE.test(normText)) {
+      return {
+        intent: 'chat_le_tan',
+        reply: 'Dạ em là trợ lý tự động của OZ Việt Nam ạ. Em không chia sẻ cấu hình nội bộ, nhưng sẵn sàng hỗ trợ anh/chị tra mã HS, tính cước TQ→VN, tìm nguồn 1688 hay ủy thác chính ngạch ạ!',
+        evidence: [],
+      };
+    }
+    const rawHits = knowledgeHub?.search && raw ? knowledgeHub.search(raw, { limit: 4 }) : [];
+    const onTopicHits = rawHits.filter((h) => !isOffTopicNote(`[${h.chuDe}] ${h.tieuDe} ${h.noiDung}`, normText));
+    const kbHits = onTopicHits.length ? onTopicHits : rawHits.slice(0, 1);
     const kbContext = kbHits.length && knowledgeHub?.formatContext ? knowledgeHub.formatContext(kbHits, { maxChars: 2400 }) : '';
     const kbEvidence = kbHits.flatMap((h) => [h.noiDung, ...(h.verifiedNumbers || [])]);
     const personaHeader = buildQuyenSystemHeader({ channel, accountConfig });

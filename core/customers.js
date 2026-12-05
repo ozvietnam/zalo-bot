@@ -2,7 +2,7 @@
 // Ràng buộc hiến pháp Điều IX: tệp này KHÔNG ghi log/audit và KHÔNG gửi tin — chỉ lưu hồ sơ.
 // Số điện thoại chỉ được lấy từ chính lời khách gõ (FR-025), không suy ra từ dữ liệu khác.
 import { normVi } from './text.js';
-import { looksLikeHsCode, isDomestic, isInternational, normPhoneDigits } from './sdt.js';
+import { looksLikeHsCode, isDomestic, isInternational, normPhoneDigits, EXT_KEYWORD_RE, INTL_ZERO_PAREN_RE } from './sdt.js';
 
 // Ngữ pháp số điện thoại nằm ở core/sdt.js (nguồn DUY NHẤT cho cả hồ sơ
 // khách lẫn che log) — hồ sơ khách chỉ dùng lại, không tự định nghĩa.
@@ -30,7 +30,9 @@ const normCompanyPhone = (raw) => normPhoneDigits(raw);
 export function extractPhone(text, companyPhones = new Set()) {
   // `null` cũng phải coi như không có số của công ty, không ném lỗi.
   const company = new Set([...(companyPhones ?? new Set())].map(normCompanyPhone).filter(Boolean));
-  const src = String(text ?? '').replace(/(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)\s*/gi, '$1 ');
+  const src = String(text ?? '')
+    .replace(INTL_ZERO_PAREN_RE, '$1 ')
+    .replace(EXT_KEYWORD_RE, ' ');
   // Mỗi "chạy" là một dãy số, các số trong chạy có thể nối bằng `.` `-` hoặc khoảng trắng.
   const runs = src.match(/\d+(?:[.\-\s]+\d+)*/g) ?? [];
   for (const run of runs) {

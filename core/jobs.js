@@ -47,6 +47,7 @@ const genTagOf = (c) => (c?.gen ? `:r${c.gen}` : '');
 export function createJobs({ store, mcp, registry, gate, now, log = console, tools, vision = null, brain = null, editor = null, ttlMs, ghiTruot = null, onAlert = () => {}, handoff = null, ghiHoSo = null, guiThoai = null }) {
   const audit = (turnId, chatId, convId, type, data) => store.audit.add({ at: now().toISOString(), turn_id: turnId, conv_id: convId ?? null, chat_id: chatId, type, data });
   const canhBao = (chatId, reason) => { try { onAlert(chatId, reason); } catch (e) { log.error?.(`[jobs] onAlert lỗi: ${redact(e?.message)}`); } };
+  const patchJob = (id, rowGen, patch) => store.jobs.updateIfGen(id, rowGen, patch);
 
   /** Trạng thái phòng của việc: chặn cả nhóm → theo người (`stateOf` có tự về sau khoảng lặng). */
   const phong = (row) => {
@@ -72,10 +73,11 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
    * gọi mô hình biên tập). 'human' → phiếu báo nhân viên mã lượt để họ tra và trả lời khách; cửa chưa nhận
    * phiếu thì hẹn lại, chỉ dừng (failed + báo người) khi đã quá hạn 30 phút. 'blocked' → dừng, không báo ai.
    */
-  async function nhuongNguoi(row, st, turnId, nowMs) {
+  async function nhuongNguoi(row, st, turnId, nowMs, rowGen = Number(row.context?.gen || 0)) {
     const xongViec = (status, data) => {
-      store.jobs.update(row.id, { status, done_at: now().toISOString() });
+      if (!patchJob(row.id, rowGen, { status, done_at: now().toISOString() })) return false;
       audit(turnId, row.chat_id, row.conv_id, 'job-handoff', { job: row.id, maLuot: row.ma_luot, state: st, ...data });
+      return true;
     };
     if (st === 'blocked') return xongViec('failed', { action: 'dropped' });
     const genTag = genTagOf(row.context);
@@ -84,9 +86,8 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
       `Nhân viên tra lại theo mã lượt ${row.ma_luot} rồi trả lời khách bằng /tl P${t.id} <nội dung>.`,
     ], `j:${row.conv_id}:${row.ma_luot}${genTag}:nv`);
     if (r.xong) return xongViec('done', { action: 'staff', ticketId: r.ticket?.id ?? null });
-    if (nowMs < Date.parse(row.expires_at)) return hoanLai(row, nowMs);
-    xongViec('failed', { action: 'staff-failed' });
-    canhBao(row.chat_id, 'job-failed');
+    if (nowMs < Date.parse(row.expires_at)) return hoanLai(row, nowMs, rowGen);
+    if (xongViec('failed', { action: 'staff-failed' })) canhBao(row.chat_id, 'job-failed');
   }
 
   /**
@@ -100,7 +101,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
       rearm: Boolean(job.rearm || job.context?.boSung),
       // receivedAt: mốc tin khách của lượt đã sinh ra việc nền — cửa dùng để biết kết quả này
       // vẫn là câu trả lời trực tiếp cho câu khách vừa hỏi (issue #55).
-      context: { data: job.context ?? null, turnId: turn.turnId, isGroup: turn.isGroup, userName: turn.userName ?? null, userId: turn.userId ?? null, receivedAt: turn.receivedAt ?? null },
+      context: { data: job.context ?? null, turnId: turn.turnId, isGroup: turn.isGroup, userName: turn.userName ?? null, userId: turn.userId ?? null, receivedAt: turn.receivedAt ?? null, askKey: turn.askKey ?? turn.text ?? null },
       status: 'waiting', attempts: 0, next_poll_at: iso(t + FIRST_POLL_MS), expires_at: iso(t + JOB_TTL_MS), created_at: iso(t),
     });
   }
@@ -126,9 +127,9 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
   }
 
   /** Hẹn lượt hỏi kế tiếp cho một việc còn chạy. */
-  const hoanLai = (row, nowMs) => {
+  const hoanLai = (row, nowMs, rowGen = Number(row.context?.gen || 0)) => {
     const attempts = (row.attempts ?? 0) + 1;
-    store.jobs.update(row.id, { status: 'waiting', attempts, next_poll_at: iso(nowMs + backoff(attempts)) });
+    return patchJob(row.id, rowGen, { status: 'waiting', attempts, next_poll_at: iso(nowMs + backoff(attempts)) });
   };
 
   /**
@@ -140,14 +141,14 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
    * khai mà thiếu cột mới ("xoá db cũ"), và `attempts` phải để yên cho nhịp DANG_XU_LY.
    * @returns {boolean} true = đã hẹn gọi lại (đừng trả kết quả cho khách lượt này).
    */
-  const goiLai = (row, pack, result, nowMs) => {
+  const goiLai = (row, pack, result, nowMs, rowGen = Number(row.context?.gen || 0)) => {
     if (!pack?.laRetry?.(result)) return false;
     const c = row.context ?? {};
     const lan = c.retryLan ?? 0;
     if (lan >= RETRY_TOI_DA) return false;            // hết lượt gọi lại → trả đúng verdict của Cổng cho gói
     const cho = (pack.RETRY_CHO_MS ?? RETRY_CHO_MAC_DINH)[lan] ?? RETRY_CHO_MAC_DINH.at(-1);
     if (nowMs + cho >= Date.parse(row.expires_at)) return false;   // gọi lại sẽ vượt TTL → trả verdict luôn
-    store.jobs.update(row.id, { status: 'waiting', context: { ...c, retryLan: lan + 1 }, next_poll_at: iso(nowMs + cho) });
+    patchJob(row.id, rowGen, { status: 'waiting', context: { ...c, retryLan: lan + 1 }, next_poll_at: iso(nowMs + cho) });
     return true;
   };
 
@@ -162,14 +163,15 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
       if (!store.jobs.claim(row.id)) continue;   // tiến trình/lượt khác đã nhận dòng này (waiting → polling)
       n++;
       const c = row.context ?? {};
+      const rowGen = Number(c.gen || 0);
       const genTag = genTagOf(c);
       const turnId = `job:${row.id}${genTag}`;
       // Kiểm phòng TRƯỚC mọi lời gọi ra ngoài (danh sách công cụ, Cổng, gói): người cầm phòng thì máy im.
       const st = phong(row);
       if (st !== 'bot') {
-        try { await nhuongNguoi(row, st, turnId, nowDate.getTime()); } catch (e) {
+        try { await nhuongNguoi(row, st, turnId, nowDate.getTime(), rowGen); } catch (e) {
           audit(turnId, row.chat_id, row.conv_id, 'error', { stage: 'job-handoff', job: row.id, message: redact(e?.message) });
-          hoanLai(row, nowDate.getTime());
+          hoanLai(row, nowDate.getTime(), rowGen);
         }
         continue;
       }
@@ -184,11 +186,11 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
           result = await ctx.mcp.callTool(row.result_tool, { maLuot: row.ma_luot });
           if (stateOf(result) === 'DANG_XU_LY') {
             await baoTienDo(row, pack, c, nowDate.getTime(), turnId);
-            hoanLai(row, nowDate.getTime());
+            hoanLai(row, nowDate.getTime(), rowGen);
             continue;
           }
           // Verdict "máy bận, gọi lại đi" (OZV-779): hẹn gọi lại, chưa trả gì cho khách.
-          if (goiLai(row, pack, result, nowDate.getTime())) {
+          if (goiLai(row, pack, result, nowDate.getTime(), rowGen)) {
             audit(turnId, row.chat_id, row.conv_id, 'job-retry', { job: row.id, maLuot: row.ma_luot, lan: (c.retryLan ?? 0) + 1 });
             continue;
           }
@@ -208,6 +210,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
           const idemKey = i === 0 ? `j:${row.conv_id}:${row.ma_luot}${genTag}` : `j:${row.conv_id}:${row.ma_luot}${genTag}:${i}`;
           const g = await gate.send({
             idemKey, chatId: row.chat_id, convId: row.conv_id, isGroup: c.isGroup === true, turnId, kind: 'job_result', text: prefix + r.text,
+            askKey: c.askKey ?? `${row.ma_luot}${genTag}`,
             inReplyToAt: c.receivedAt ?? null,   // dòng jobs cũ không có trường → null, cửa coi là tin chủ động (issue #55)
             pack: { id: pack.id, moneyCheck: pack.moneyCheck === true }, evidence: res.evidence ?? [],
           });
@@ -236,8 +239,9 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
           if (!r.xong) canhBao(row.chat_id, 'job-human-undelivered');
         }
         for (const x of sent) delete x.text;   // audit chỉ giữ quyết định của cửa, không chép lại nội dung
-        store.jobs.update(row.id, { status: expired ? 'expired' : 'done', done_at: now().toISOString() });
-        audit(turnId, row.chat_id, row.conv_id, 'outbound', { job: row.id, maLuot: row.ma_luot, status: expired ? 'expired' : 'done', results: sent });
+        if (patchJob(row.id, rowGen, { status: expired ? 'expired' : 'done', done_at: now().toISOString() })) {
+          audit(turnId, row.chat_id, row.conv_id, 'outbound', { job: row.id, maLuot: row.ma_luot, status: expired ? 'expired' : 'done', results: sent });
+        }
       } catch (e) {
         // Lỗi tạm (Cổng rớt mạng) → hỏi lại theo nhịp; gói hỏng hoặc đã hết hạn → dừng việc (failed) và BÁO NGƯỜI:
         // khách đã được hứa một kết quả mà lõi không giao được (Điều VII "không chắc thì dừng, và báo nhân viên").
@@ -245,10 +249,9 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
         audit(turnId, row.chat_id, row.conv_id, 'error', { stage: 'job', job: row.id, message: msg });
         log.error?.(`[jobs] việc ${row.id}: ${msg}`);
         if (!pack?.onJobResult || expired) {
-          store.jobs.update(row.id, { status: 'failed', done_at: nowIso });
-          canhBao(row.chat_id, 'job-failed');
+          if (patchJob(row.id, rowGen, { status: 'failed', done_at: nowIso })) canhBao(row.chat_id, 'job-failed');
         } else {
-          hoanLai(row, nowDate.getTime());
+          hoanLai(row, nowDate.getTime(), rowGen);
         }
       }
     }

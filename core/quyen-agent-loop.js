@@ -1,5 +1,6 @@
 // core/quyen-agent-loop.js — Vòng lặp gọi công cụ động cho Bé Quyên (Spec 009: đa lượt Gemini, giữ thoughtSignature, xin phép tính điểm).
 import { redact } from './redact.js';
+import { normVi } from './text.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import {
   classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks,
@@ -14,6 +15,27 @@ const RESULT_TOOL_BY_NAME = { phan_loai_hs: 'ket_qua_phan_loai', kiem_ma_to_khai
 const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_khai_bao: 'soạn mô tả hàng hóa khai báo', kiem_tra_shtt: 'kiểm tra rủi ro nhãn hiệu SHTT', kiem_tra_shtt_anh: 'kiểm tra SHTT từ hình ảnh', nhan_dien_shtt_san_pham: 'nhận diện nhãn hiệu sản phẩm', kiem_ma_to_khai: 'kiểm tra sâu mã HS dòng hàng', soan_ho_so_giai_trinh: 'soạn hồ sơ giải trình áp mã', dinh_danh_hang: 'định danh hàng hóa chuyên sâu' };
 
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
+const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
+const isInternalLeak = (s) => hasInternalTerms(s) || CHUA_DONG_Y_RE.test(normVi(s));
+const HS_TOOLS_RE = /^(?:tra_thue|tra_thu_tuc_nhap_khau|tra_cay_hs|tra_chu_giai|tra_tien_le|tra_cap_ma_de_nham|tra_y_kien_wco|so_tay_questions)$/;
+const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
+function buildHsForbidder(knowledgeNotes, userText) {
+  const qNorm = normVi(String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, ''));
+  const kbList = (Array.isArray(knowledgeNotes) ? knowledgeNotes : [knowledgeNotes]).map((x) => String(x || ''));
+  const forbidCard = kbList.find((c) => {
+    if (!/kh[oô]ng\s+g[oọ]i\s+tra_thue/i.test(c)) return false;
+    const cn = normVi(c);
+    return /\b(?:rf|ems)\b/.test(cn)
+      ? (/(?:\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa)\b|\b9019)/.test(qNorm) && !/\b(?:spo2|loai\s*b)\b/.test(qNorm))
+      : true;
+  });
+  if (!forbidCard) return null;
+  const cn = normVi(forbidCard);
+  const pfx = (cn.match(/ma\s+dau\s+(\d{2,4})/)?.[1]) || (/nhom\s+chin\s+muoi/.test(cn) ? '90' : '');
+  const userDigits = pfx ? [] : pickDigits(String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, ''));
+  const kbDigits = pickDigits(forbidCard);
+  return (d) => d.length >= 4 && !kbDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (pfx ? d.startsWith(pfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u)));
+}
 const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
 const BASE_SYSTEM = [
   'Bạn là Bé Quyên — trợ lý tra cứu hải quan OZ Việt Nam. Xưng "em", gọi "anh/chị", trả lời tiếng Việt súc tích (tối đa ~12–14 dòng khi câu hỏi có nhiều mặt hàng hoặc nhiều câu hỏi con), đi thẳng vào từng ý. Dùng ký tự thường (≤, ≥, ×), cấm viết ký hiệu LaTeX ($...$). Luôn viết hoa đầu mỗi câu/mục và danh từ riêng, đúng chính tả tiếng Việt chuẩn (vd "Hóa chất", không viết tắt cẩu thả hay lỗi dấu).',
@@ -73,18 +95,9 @@ function buildContents(recentMessages, userText, allowPhones) {
   return out;
 }
 
-export function createQuyenAgentLoop({
-  apiKey = '',
-  models = DEFAULT_MODELS,
-  fetchImpl = fetch,
-  maxRounds = 5,
-  timeoutMs = 20000,
-  companyPhones = DEFAULT_COMPANY_PHONES,
-  log = console,
-} = {}) {
+export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fetchImpl = fetch, maxRounds = 5, timeoutMs = 20000, companyPhones = DEFAULT_COMPANY_PHONES, log = console } = {}) {
   const defaultPhones = companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES;
-  const modelList = (Array.isArray(models) && models.length ? models : DEFAULT_MODELS)
-    .map((m) => String(m || '').trim()).filter(Boolean);
+  const modelList = (Array.isArray(models) && models.length ? models : DEFAULT_MODELS).map((m) => String(m || '').trim()).filter(Boolean);
 
   async function callGemini(model, body) {
     try {
@@ -108,10 +121,10 @@ export function createQuyenAgentLoop({
   async function invokeMcp(mcp, name, args) {
     try {
       const cleaned = stripUnverifiedAiBlocks(await mcp.callTool(name, args));
-      if (hasInternalTerms(JSON.stringify(cleaned))) return { ok: false, cleaned: { ok: false, loi: 'TAI_KHOAN', thongBao: SAFE_ACCOUNT_MSG } };
+      if (isInternalLeak(JSON.stringify(cleaned))) return { ok: false, cleaned: { ok: false, loi: 'TAI_KHOAN', thongBao: SAFE_ACCOUNT_MSG } };
       return { ok: !(cleaned?.ok === false || cleaned?.isError), cleaned };
     } catch (e) {
-      return { ok: false, cleaned: { ok: false, error: hasInternalTerms(e?.message) ? SAFE_ACCOUNT_MSG : redact(e?.message || 'tool-error') } };
+      return { ok: false, cleaned: { ok: false, error: isInternalLeak(e?.message) ? SAFE_ACCOUNT_MSG : redact(e?.message || 'tool-error') } };
     }
   }
 
@@ -143,6 +156,7 @@ export function createQuyenAgentLoop({
         job: { maLuot, checkTool: resultTool, resultTool, context: { tool: name, args } },
       }) };
     }
+    if (!ok && cleaned?.loi === 'TAI_KHOAN') return { handled: true, result: makeRes({ ok: false, status: 'fallback', replyText: SAFE_ACCOUNT_MSG, evidence, toolCalls, traces, fallbackReason: 'internal:terms' }) };
     const rawMsg = ok ? (cleaned?.thongBao || cleaned?.moTa || cleaned?.summary || buildSafeFallbackFromTraces(traces, { allowPhones })) : '';
     const v = ok ? verifyGroundedReply(String(rawMsg), { evidence, traces, allowPhones }) : { ok: false, fallbackText: buildSafeFallbackFromTraces(traces, { allowPhones }) };
     return { handled: true, result: makeRes({
@@ -151,18 +165,11 @@ export function createQuyenAgentLoop({
     }) };
   }
 
-  async function run({
-    text = '', tools = [], mcp = null, recentMessages = [], knowledgeNotes = [],
-    contextText = '', personaPrompt = '', pendingPaidCall = null, nowIso, companyPhones: runPhones = null,
-  } = {}) {
+  async function run({ text = '', tools = [], mcp = null, recentMessages = [], knowledgeNotes = [], contextText = '', personaPrompt = '', pendingPaidCall = null, nowIso, companyPhones: runPhones = null } = {}) {
     const allowPhones = runPhones?.size ? runPhones : defaultPhones;
-    const nowStr = nowIso || new Date().toISOString();
-    const nowMs = Date.parse(nowStr) || Date.now();
-    const userText = String(text ?? '').trim();
+    const nowStr = nowIso || new Date().toISOString(), nowMs = Date.parse(nowStr) || Date.now(), userText = String(text ?? '').trim();
     const msgs = Array.isArray(recentMessages) ? recentMessages : [];
-    const botRecent = msgs
-      .filter((m) => !m?.untrusted && (m?.speaker === 'bot' || m?.role === 'model' || m?.role === 'assistant'))
-      .map((m) => m.text ?? m.content);
+    const botRecent = msgs.filter((m) => !m?.untrusted && (m?.speaker === 'bot' || m?.role === 'model' || m?.role === 'assistant')).map((m) => m.text ?? m.content);
     const untrustedRecent = msgs.filter((m) => m?.untrusted).map((m) => `${m?.speaker === 'bot' || m?.role === 'assistant' ? 'Bot' : 'Khach'}: ${m?.text ?? m?.content ?? ''}`).join('\n');
     const mergedContext = untrustedRecent && !String(contextText || '').includes(untrustedRecent.slice(0, 40)) ? [contextText, untrustedRecent].filter(Boolean).join('\n') : contextText;
     const extraEvidence = [botRecent, knowledgeNotes];
@@ -177,15 +184,8 @@ export function createQuyenAgentLoop({
     const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: 8 }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
     const systemText = buildSystemText({ personaPrompt, knowledgeNotes, contextText: mergedContext, allowPhones });
     const contents = buildContents(recentMessages, userText, allowPhones);
-    const traces = [];
-    const toolCalls = [];
-    const cache = new Map();
-    const topKb = String((Array.isArray(knowledgeNotes) ? knowledgeNotes[0] : knowledgeNotes) || '');
-    const forbidTraThue = /kh[oô]ng\s+g[oọ]i\s+tra_thue/i.test(topKb);
-    const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:\.\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
-    const userDigits = forbidTraThue ? pickDigits(String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, '')) : [];
-    const kbDigits = forbidTraThue ? pickDigits(topKb) : [];
-    const isRejectedUserHs = (d) => d.length >= 4 && userDigits.some((u) => u.startsWith(d) || d.startsWith(u)) && !kbDigits.some((k) => k.startsWith(d) || d.startsWith(k));
+    const traces = [], toolCalls = [], cache = new Map();
+    const isRejectedUserHs = buildHsForbidder(knowledgeNotes, userText), forbidTraThue = Boolean(isRejectedUserHs);
     let modelIdx = 0, repairCount = 0, timCount = 0;
     const callModel = async (body) => {
       let lastErr = 'model-error';
@@ -193,8 +193,7 @@ export function createQuyenAgentLoop({
         const r = await callGemini(modelList[modelIdx], body);
         if (r.ok || !r.transient) return r;
         lastErr = r.reason || lastErr;
-        log.error?.(`[quyen-agent] Gemini ${r.reason} (${modelList[modelIdx]})`);
-        modelIdx++;
+        log.error?.(`[quyen-agent] Gemini ${r.reason} (${modelList[modelIdx++]})`);
       }
       return { ok: false, reason: lastErr };
     };
@@ -232,12 +231,8 @@ export function createQuyenAgentLoop({
           responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Công cụ không được phép gọi.' } } });
           continue;
         }
-        if (tier === 'tinh_diem') return {
-          ok: true, status: 'needs_paid_confirm', replyText: paidConfirmText(name),
-          evidence: collectEvidenceFromTraces(traces, extraEvidence), toolCalls, traces,
-          pendingPaidCall: { name, args, reason: replyRaw || PAID_LABELS[name] || name, createdAt: nowStr }, clearPending: false, job: null, fallbackReason: null,
-        };
-        const argHs = forbidTraThue && /^(?:tra_thue|tra_thu_tuc_nhap_khau|tra_cay_hs)$/.test(name) ? String(args?.maHs || '').replace(/\D/g, '') : '';
+        if (tier === 'tinh_diem') return { ok: true, status: 'needs_paid_confirm', replyText: paidConfirmText(name), evidence: collectEvidenceFromTraces(traces, extraEvidence), toolCalls, traces, pendingPaidCall: { name, args, reason: replyRaw || PAID_LABELS[name] || name, createdAt: nowStr }, clearPending: false, job: null, fallbackReason: null };
+        const argHs = forbidTraThue && HS_TOOLS_RE.test(name) ? String(args?.maHs || args?.hs || '').replace(/\D/g, '') : '';
         if (argHs && isRejectedUserHs(argHs)) {
           responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Ghi chú tri thức đã từ chối mã khách nêu; KHÔNG tra hay lặp lại mã này, trả lời trực tiếp theo Ghi chú tri thức.' } } });
           continue;
