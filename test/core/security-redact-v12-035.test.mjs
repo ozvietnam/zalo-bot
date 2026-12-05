@@ -114,8 +114,8 @@ test('Spec 035 (sdt): allowPhones dừng ngay khi khớp hotline công ty, giữ
   const raw = 'Hotline 0972 433 318 - 5 chiếc';
   assert.equal(extractPhone(raw), '0972433318');
   const masked = cheSdt(raw);
-  assert.equal(masked, 'Hotline *** chiếc');
-  assert.equal(masked.replace(/\D/g, ''), '');
+  assert.equal(masked, 'Hotline *** - 5 chiếc');
+  assert.equal(masked.replace(/\D/g, ''), '5');
 });
 
 test('Spec 035: giữ giới hạn dòng core/redact.js <= 199 và core/sdt.js <= 244', () => {

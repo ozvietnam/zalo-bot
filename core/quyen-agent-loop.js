@@ -13,17 +13,18 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
+const HS_GRP_RE = /(?<![\d/.-])(?!19\d\d\s*[/.-]|20\d\d\s*[/.-])(?:\d{4}(?:(?:\s*[.,/|:\-_]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:\-_]\s*|\s+)\d{2}){1,4})(?![/\d])/g;
 const ARG_HS_RE = /(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_-]\d{2}){1,3}(?![/\d])|(?<![\d/])\b\d{4,10}\b(?![/\d])/g;
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
 const collectArgHs = (val, key = '', depth = 0, out = []) => {
   if (val == null || depth > 8) return out;
-  if (Array.isArray(val)) { for (const x of val) collectArgHs(x, key, depth + 1, out);
-    const ps = val.length >= 2 && val.every((x) => typeof x === 'string' || typeof x === 'number') ? val.map((x) => String(x).trim()) : null;
-    if (ps && /^\d{2,4}$/.test(ps[0]) && ps.slice(1).every((p) => /^\d{2}$/.test(p)) && ps.join('').length <= 10) out.push(ps.join(''));
-    return out; }
-  if (typeof val === 'object') { for (const [k, v] of Object.entries(val)) collectArgHs(v, k, depth + 1, out); return out; }
-  const str = String(val);
-  if (/^(?:ch|chuong|chapter)$/i.test(key) || /(?:chuong|chapter)/i.test(key)) for (const m of str.matchAll(/\b\d{2}\b/g)) out.push(m[0]);
+  if (typeof val === 'object') {
+    const vals = Array.isArray(val) ? (val.forEach((x) => collectArgHs(x, key, depth + 1, out)), val) : (Object.entries(val).forEach(([k, v]) => collectArgHs(v, k, depth + 1, out)), Object.values(val));
+    const ps = vals.length >= 2 && vals.every((x) => typeof x === 'string' || typeof x === 'number') ? vals.map((x) => String(x).trim()) : null;
+    const j = ps && ps.every((p) => /^\d{2,6}$/.test(p)) && ps.some((p) => p.length === 2) ? ps.join('') : '';
+    if (j.length >= 4 && j.length <= 10) out.push(j); return out; }
+  const str = String(val), rest = str.replace(HS_GRP_RE, (m) => { out.push(m.replace(/\D/g, '')); return ' '; });
+  if (/(?:chuong|chapter|^(?:ch|ma|hs|code|nhom)$|ma(?:hs|nhom|chuong)|hsc)/i.test(key)) for (const m of rest.matchAll(/\b\d{2}\b/g)) out.push(m[0]);
   for (const part of str.split(/[,;\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) out.push(m[0].replace(/\D/g, ''));
   return out;
 };

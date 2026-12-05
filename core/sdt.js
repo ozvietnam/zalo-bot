@@ -119,14 +119,14 @@ export function batDauBangMaHs(nhom, i, j) {
  * BẤT BIẾN: che phải phủ hết mọi thứ lõi nhận (`isDomestic`/`isInternational`).
  */
 const laSoDienThoai = (d, coMaHs) => {
-  if ((d.length === 10 || d.length === 11) && d[0] === '0') return true;
+  if ((d.length === 10 && d[0] === '0') || (d.length === 11 && /^0[12]/.test(d))) return true;
   if (d.length === 11 && d.startsWith('84')) {
     // Chữ số thứ 3 ∉ {3,5,7,8,9} ⇒ lõi KHÔNG nhận là SĐT; nếu lát cắt còn bắt
     // đầu bằng mã HS hợp lệ thì đây là mã HS đứng cạnh số → không che.
     if (coMaHs && !'35789'.includes(d[2])) return false;
     return true;
   }
-  if (d.length === 12 && d.startsWith('84')) return !coMaHs;
+  if (d.length === 12 && /^84[012]/.test(d)) return !coMaHs;
   if (d.length === 13 && d.startsWith('840')) return !coMaHs;
   if ((d.length === 13 || d.length === 14) && d.startsWith('0084')) return true;
   return false;

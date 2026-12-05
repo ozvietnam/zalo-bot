@@ -16,9 +16,11 @@ export const MAX_REPLY = 5600;   // ~3 tin Zalo
 
 /** Bọc mã HS để nổi bật (chỉ khi là mã thật 6–8 số). */
 const hs = (code) => {
-  const c = String(code || '').replace(/\D/g, '');
-  if (c.length !== 6 && c.length !== 8) return fmtHs(code);
-  return b(fmtHs(c));
+  const clean = cleanSafe(code);
+  if (!clean || clean.includes('***')) return '';
+  const c = clean.replace(/\D/g, '');
+  if (c.length === 6 || c.length === 8) return b(fmtHs(c));
+  return c.length >= 4 && c.length <= 10 ? fmtHs(c) : '';
 };
 
 const LABELS = {
@@ -65,26 +67,48 @@ function sachCau(s) {
 export const clip = (s, n) => { const t = sachCau(String(s ?? '').replace(/\s+/g, ' ').trim()); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const scalar = (k, v) => {
   if (typeof v === 'boolean') return v ? 'có' : 'không';
-  if (isHsKey(k) && /^\d{6,8}$/.test(String(v))) return fmtHs(v);
-  if (/confidence|doTinCay/i.test(k) && typeof v === 'number') return `${v <= 1 ? Math.round(v * 100) : v}%`;
-  return clip(String(v).replace(/^[\s\-–]+/, ''), 400);
+  if (isHsKey(k)) {
+    const c = cleanSafe(v);
+    const d = c && !c.includes('***') ? c.replace(/\D/g, '') : '';
+    return d.length >= 4 && d.length <= 10 ? fmtHs(d) : '—';
+  }
+  if (/confidence|doTinCay/i.test(k)) {
+    if (typeof v === 'number') return Number.isFinite(v) && v >= 0 && v <= 100 ? `${v <= 1 ? Math.round(v * 100) : v}%` : '';
+    if (typeof v === 'string' && /^\s*\d+(?:\.\d+)?%?\s*$/.test(v)) {
+      const t = v.trim(), hasPct = t.endsWith('%'), n = Number(hasPct ? t.slice(0, -1) : t);
+      return Number.isFinite(n) && n >= 0 && n <= 100 && !/^0\d/.test(t) ? `${hasPct ? n : (n <= 1 ? Math.round(n * 100) : n)}%` : '';
+    }
+    return '';
+  }
+  const s = cleanSafe(String(v).replace(/^[\s\-–]+/, ''));
+  return s ? clip(s, 400) : '—';
 };
 
 /** Một dòng tóm tắt cho phần tử mảng là object (ưu tiên mã + tên). */
 function itemLine(o) {
-  if (o == null || typeof o !== 'object') return clip(o, 300);
-  const code = o.hsCode || o.maHs || o.ma || o.soHieu || o.code;
-  const name = o.nameVi || o.tenVi || o.titleVi || o.ten || o.tenHang || o.title || o.tieuDe || o.moTa || o.messageVi || o.warningVi || o.noiDung || o.text || o.vi;
+  if (o == null || typeof o !== 'object') return clip(cleanSafe(o), 300) || '—';
+  const rawCode = o.hsCode || o.maHs || o.ma || o.soHieu || o.code;
+  const code = cleanSafe(rawCode);
+  const rawName = o.nameVi || o.tenVi || o.titleVi || o.ten || o.tenHang || o.title || o.tieuDe || o.moTa || o.messageVi || o.warningVi || o.noiDung || o.text || o.vi;
+  const name = cleanSafe(String(rawName || '').replace(/^[\s\-–]+/, ''));
   const extra = [];
-  if (o.confidence != null || o.doTinCay != null) extra.push(scalar('confidence', o.confidence ?? o.doTinCay));
-  if (o.trangThai) extra.push(String(o.trangThai));
-  if (o.mucDo || o.severity) extra.push(String(o.mucDo || o.severity));
+  const conf = (o.confidence != null || o.doTinCay != null) ? scalar('confidence', o.confidence ?? o.doTinCay) : '';
+  if (conf) extra.push(conf);
+  const tt = cleanSafe(o.trangThai);
+  if (tt) extra.push(tt);
+  const md = cleanSafe(o.mucDo || o.severity);
+  if (md) extra.push(md);
   else if (/^(BLOCKING|NOTICE|WARNING|INFO)$/i.test(String(o.level || ''))) extra.push(String(o.level).toUpperCase());
   // Điều kiện phải đi CÙNG dòng: nghĩa vụ (vd giấy phép in) có thể chỉ áp cho một phần hàng thuộc mã.
   const dk = dieuKienOf(o);
-  const dkText = dk != null && dk !== '' ? ` — điều kiện: ${clip(typeof dk === 'object' ? JSON.stringify(dk) : dk, 300)}` : '';
-  const note = o.noteVi && o.noteVi !== name ? `: ${clip(o.noteVi, 300)}` : '';
-  const head = [code && (/^\d{6,8}$/.test(String(code)) ? fmtHs(code) : code), name && clip(String(name).replace(/^[\s\-–]+/, ''), 260)].filter(Boolean).join(' — ');
+  const dkClean = dk != null && dk !== '' ? cleanSafe(typeof dk === 'object' ? JSON.stringify(dk) : dk) : '';
+  const dkText = dkClean ? ` — điều kiện: ${clip(dkClean, 300)}` : '';
+  const noteClean = o.noteVi && o.noteVi !== rawName ? cleanSafe(o.noteVi) : '';
+  const note = noteClean ? `: ${clip(noteClean, 300)}` : '';
+  const isHsField = Boolean(o.hsCode || o.maHs);
+  const hsDigits = isHsField && code && !code.includes('***') ? code.replace(/\D/g, '') : '';
+  const codeShow = isHsField ? (hsDigits.length >= 4 && hsDigits.length <= 10 ? fmtHs(hsDigits) : '') : code;
+  const head = [codeShow, name && clip(name, 260)].filter(Boolean).join(' — ');
   if (head) return `${extra.length ? `${head} (${extra.join(', ')})` : head}${dkText}${note}`;
   return Object.entries(o).filter(([k, v]) => !SKIP.has(k) && v != null && typeof v !== 'object').slice(0, 3)
     .map(([k, v]) => `${label(k)}: ${scalar(k, v)}`).join('; ');
@@ -93,7 +117,7 @@ function itemLine(o) {
 /** Bộ dựng chung: duyệt object tối đa 3 tầng. */
 export function renderGeneric(value, depth = 0, out = [], indent = '') {
   if (value == null) return out;
-  if (typeof value !== 'object') { out.push(indent + clip(value, 600)); return out; }
+  if (typeof value !== 'object') { const s = cleanSafe(value); if (s) out.push(indent + clip(s, 600)); return out; }
   if (Array.isArray(value)) {
     for (const it of value.slice(0, 8)) out.push(`${indent}• ${itemLine(it)}`);
     if (value.length > 8) out.push(`${indent}… và ${value.length - 8} mục khác`);
@@ -148,13 +172,13 @@ export function businessText(s) {
 }
 
 const isSafeText = (s) => Boolean(s) && !hasInternalChuaDongY(s) && !findLeak(s) && !SYS_TEXT.test(s);
-const cleanSafe = (s) => {
+export function cleanSafe(s) {
   const t = s == null ? '' : String(s).trim();
   if (!isSafeText(t)) return '';
   const r = redact(t);
   const c = cheSdt(r, { allowPhones: DEFAULT_COMPANY_PHONES });
   return c === r.normalize('NFKC') ? r : c;
-};
+}
 
 /** Dòng lỗi cho khách từ kết quả {ok:false, loi, thongBao}.
  *  - Lỗi truyền tải (gói bắt ngoại lệ → `transport: true`): câu cố định, chi tiết đã ở audit `tool` của lõi.
@@ -228,9 +252,12 @@ function dongThueSuat(x, origin = 'CN') {
   if (!d || typeof d !== 'object') return null;
   const x = Array.isArray(d.results) ? d.results[0] : d;
   if (!x?.hsCode) return null;
+  const hsClean = cleanSafe(x.hsCode);
+  const hsDigits = String(x.hsCode).replace(/\D/g, '');
+  if (!hsClean || hsClean.includes('***') || hsDigits.length < 4 || hsDigits.length > 10) return null;
   const xName = cleanSafe(String(x.nameVi || '').replace(/^[\s\-–]+/, ''));
   const xUnit = cleanSafe(x.unitVi);
-  const l = [`📦 ${hs(x.hsCode)}${xName ? ` — ${clip(xName, 300)}` : ''}`];
+  const l = [`📦 ${hs(hsDigits)}${xName ? ` — ${clip(xName, 300)}` : ''}`];
   if (xUnit) l.push(`Đơn vị tính: ${xUnit}`);
   l.push('{b}💰 Thuế suất{/b}', ...dongThueSuat(x, origin));
   // Tóm tắt chính sách do AI của Cổng tổng hợp, chưa kiểm (nhanAi AI_CHUA_KIEM) không được dùng làm căn cứ → không hiện;
@@ -335,7 +362,10 @@ const CANH_BAO_CU = '{orange}⚠️ Dữ liệu chính sách của mã này còn
 export function renderPolicy(d) {
   const cs = phanTichChinhSach(d);
   if (!cs) return null;
-  const l = [`{b}📋 Chính sách nhập khẩu${d.maHs ? ` — ${fmtHs(d.maHs)}` : ''}{/b}`];
+  const maClean = d.maHs ? cleanSafe(d.maHs) : '';
+  const maDigits = maClean && !maClean.includes('***') ? maClean.replace(/\D/g, '') : '';
+  const maFmt = maDigits.length >= 4 && maDigits.length <= 10 ? fmtHs(maDigits) : '';
+  const l = [`{b}📋 Chính sách nhập khẩu${maFmt ? ` — ${maFmt}` : ''}{/b}`];
   if (!cs.muc.length) { l.push(`✅ ${CHUA_GHI_NHAN}`); return l.join('\n'); }
   // Cổng ghi "chưa đối chiếu bản gốc" thì không được khẳng định khách CHẮC chắn dính (Hiến chương VIII).
   l.push(cs.chacChan
@@ -370,9 +400,10 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const lyDo = (x) => String(x?.reason || x?.reasoning || x?.lyDo || '').replace(/;?\s*Nguồn:.*$/i, '').trim();
   const chinh = list.find((x) => maCua(x) === maHs) || null;
 
-  const ten = cheSdt(redact(String(tenHang || '')), { allowPhones: DEFAULT_COMPANY_PHONES });
+  const ten = cleanSafe(tenHang) || 'Hàng tra cứu';
   const l = [`{b}🔍 Hàng:{/b} "${ten.length > 120 ? `${ten.slice(0, 120).replace(/\s+\S*$/, '')}…` : ten}"`, ''];
-  const conf = chinh?.confidence != null ? ` (${scalar('confidence', chinh.confidence)})` : '';
+  const confVal = chinh?.confidence != null ? scalar('confidence', chinh.confidence) : '';
+  const conf = confVal ? ` (${confVal})` : '';
   const mucFull = batNhanMucChot() ? docMucChot(phanLoai) : null;
   if (mucFull && !mucFull.daChot) {
     const chuyenGia = mucFull.muc === 'CAN_CHUYEN_GIA' || mucFull.muc === 'KHONG_RA_MA';
@@ -440,14 +471,22 @@ export function renderSearch(d) {
   if (!rows.length) return null;
   const l = ['{b}🔎 Các mã phù hợp:{/b}'];
   for (const r of rows.slice(0, 8)) {
+    const hsClean = cleanSafe(r.hsCode);
+    const hsDigits = hsClean && !hsClean.includes('***') ? hsClean.replace(/\D/g, '') : '';
+    if (!/^\d{4,10}$/.test(hsDigits)) continue;
     const fo = r.taxAcftaChina;
-    const acfta = fo ? (fo.eligible ? `ACFTA ${fo.rate}%` : 'ACFTA: không áp cho CN') : '';
-    l.push(`• ${hs(r.hsCode)} — ${clip(String(r.nameVi || '').replace(/^[\s\-–]+/, ''), 160)}`);
-    l.push(`  MFN ${r.taxNkPreferential ?? '—'}%${acfta ? ` · ${acfta}` : ''}${r.taxVat ? ` · VAT ${r.taxVat}` : ''}`);
+    const foRate = fo?.rate != null ? cleanSafe(fo.rate) : '';
+    const acfta = fo ? (fo.eligible ? `ACFTA ${foRate || '—'}%` : 'ACFTA: không áp cho CN') : '';
+    const name = cleanSafe(String(r.nameVi || '').replace(/^[\s\-–]+/, ''));
+    const mfn = r.taxNkPreferential != null && r.taxNkPreferential !== '' ? cleanSafe(r.taxNkPreferential) : '';
+    const vat = r.taxVat != null && r.taxVat !== '' ? cleanSafe(r.taxVat) : '';
+    l.push(`• ${hs(hsDigits)}${name ? ` — ${clip(name, 160)}` : ''}`);
+    l.push(`  MFN ${mfn || '—'}%${acfta ? ` · ${acfta}` : ''}${vat ? ` · VAT ${vat}` : ''}`);
   }
   const ca = (d.confusionAlerts || [])[0];
-  if (ca?.warningVi) l.push(`{orange}⚠️ ${clip(ca.warningVi, 240)}{/orange}`);
-  return l.join('\n');
+  const caWarn = cleanSafe(ca?.warningVi);
+  if (caWarn) l.push(`{orange}⚠️ ${clip(caWarn, 240)}{/orange}`);
+  return l.length > 1 ? l.join('\n') : null;
 }
 
 /**
@@ -455,16 +494,17 @@ export function renderSearch(d) {
  */
 export function renderResult(r, { title, renderer } = {}) {
   if (!r) return '⚠️ Không có kết quả.';
-  if (r.ok === false || r.isError || laChuaDongY(r)) return (title ? `{b}${title}{/b}\n` : '') + renderError(r);
+  const safeTitle = cleanSafe(title);
+  if (r.ok === false || r.isError || laChuaDongY(r)) return (safeTitle ? `{b}${safeTitle}{/b}\n` : '') + renderError(r);
   const data = r.data ?? (r.text ? r.text : Object.fromEntries(Object.entries(r).filter(([k]) => !SKIP.has(k) && k !== 'text' && k !== 'data')));
   let body = null;
   if (renderer === 'tax') body = renderTax(data);
   if (renderer === 'search') body = renderSearch(data);
   if (renderer === 'policy') body = renderPolicy(data);   // tự có tiêu đề kèm mã HS
   const ownTitle = renderer === 'policy' && body;
-  if (!body) body = typeof data === 'string' ? clip(data, MAX_REPLY) : renderGeneric(data).join('\n');
-  const warn = (r.canhBao || []).map((c) => (typeof c === 'string' ? c : c?.thongBao || c?.noteVi || c?.message)).filter(Boolean);
-  const parts = [title && !ownTitle ? `{b}${title}{/b}` : null, body || '(không có dữ liệu)'];
+  if (!body) body = typeof data === 'string' ? clip(cleanSafe(data), MAX_REPLY) : renderGeneric(data).join('\n');
+  const warn = (r.canhBao || []).map((c) => cleanSafe(typeof c === 'string' ? c : c?.thongBao || c?.noteVi || c?.message)).filter(Boolean);
+  const parts = [safeTitle && !ownTitle ? `{b}${safeTitle}{/b}` : null, body || '(không có dữ liệu)'];
   if (warn.length) parts.push(`{orange}⚠️ ${clip(warn.join('; '), 400)}{/orange}`);
   const diem = r.chiPhi?.diem;
   if (diem) parts.push(`({yellow}Trừ ${diem} điểm tài khoản OZ{/yellow})`);
@@ -477,15 +517,16 @@ export function renderResult(r, { title, renderer } = {}) {
  */
 export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   if (!r) return '⚠️ Không có kết quả.';
-  if (r.ok === false || r.isError || laChuaDongY(r)) return (title ? `${title}\n` : '') + renderError(r);
+  const safeTitle = cleanSafe(title);
+  if (r.ok === false || r.isError || laChuaDongY(r)) return (safeTitle ? `${safeTitle}\n` : '') + renderError(r);
   const top = r.data && typeof r.data === 'object' ? r.data : r;
   const kq = top.ketQua && typeof top.ketQua === 'object' ? top.ketQua : top;
   const st = top.trangThai || r.trangThai;
-  if (st === 'DANG_XU_LY') return `${title ? `${title}\n` : ''}⏳ Đang xử lý, bot sẽ gửi kết quả khi xong.`;
+  if (st === 'DANG_XU_LY') return `${safeTitle ? `${safeTitle}\n` : ''}⏳ Đang xử lý, bot sẽ gửi kết quả khi xong.`;
   if (st === 'LOI') {
-    if (laChuaDongY(r) || laChuaDongY(top) || laChuaDongY(kq)) return (title ? `${title}\n` : '') + renderError(laChuaDongY(r) ? r : (laChuaDongY(top) ? top : kq));
+    if (laChuaDongY(r) || laChuaDongY(top) || laChuaDongY(kq)) return (safeTitle ? `${safeTitle}\n` : '') + renderError(laChuaDongY(r) ? r : (laChuaDongY(top) ? top : kq));
     const tb = clip(businessText(top.thongBao) || 'Phân loại thất bại.', 200);
-    return `${title ? `${title}\n` : ''}⚠️ ${tb}${top.daHoanDiem && !DA_HOAN_DIEM.test(tb) ? ' Điểm đã được hoàn.' : ''}`;
+    return `${safeTitle ? `${safeTitle}\n` : ''}⚠️ ${tb}${top.daHoanDiem && !DA_HOAN_DIEM.test(tb) ? ' Điểm đã được hoàn.' : ''}`;
   }
 
   const status = String(kq.status || ''), kl = kq.hoSo?.ketLuan || top.hoSo?.ketLuan;
@@ -493,7 +534,7 @@ export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   const canChuyenGia = status === 'NEEDS_EXPERT' || kq.nextAction?.type === 'HUMAN_REVIEW';
   const list = (Array.isArray(kq.results) && kq.results) || (Array.isArray(kq.suggestions) && kq.suggestions) || [];
   const l = [];
-  if (title) l.push(`{b}${title}{/b}`);
+  if (safeTitle) l.push(`{b}${safeTitle}{/b}`);
   const muc = batNhanMucChot() ? docMucChot(r) : null;
   if (muc?.muc === 'THU_LAI' && !list.length) {
     l.push(CAU_THU_LAI);
@@ -504,10 +545,13 @@ export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
     const head = canHoi ? 'Mã có thể (chưa chốt, cần thêm thông tin):' : canChuyenGia ? 'Mã có thể (cần chuyên gia xem lại):' : muc && !muc.daChot ? 'Mã đề xuất (CHƯA CHỐT, anh/chị cần xác nhận):' : '✅ Mã đề xuất:';
     l.push(`{b}${head}{/b}`);
     list.slice(0, 3).forEach((x, i) => {
-      const code = x.hs || x.hsCode || x.maHs;
-      const conf = x.confidence != null ? ` (${scalar('confidence', x.confidence)})` : '';
-      l.push(`${i + 1}. {b}${fmtHs(code)}{/b}${conf}`);
-      const why = String(x.reason || x.reasoning || x.lyDo || '').replace(/;?\s*Nguồn:.*$/i, '');
+      const codeClean = cleanSafe(x.hs || x.hsCode || x.maHs);
+      const codeDigits = codeClean && !codeClean.includes('***') ? codeClean.replace(/\D/g, '') : '';
+      const codeFmt = codeDigits.length >= 4 && codeDigits.length <= 10 ? fmtHs(codeDigits) : '—';
+      const confVal = x.confidence != null ? scalar('confidence', x.confidence) : '';
+      const conf = confVal ? ` (${confVal})` : '';
+      l.push(`${i + 1}. {b}${codeFmt}{/b}${conf}`);
+      const why = cleanSafe(String(x.reason || x.reasoning || x.lyDo || '').replace(/;?\s*Nguồn:.*$/i, ''));
       if (why) l.push(`   ${clip(why, 180)}`);
     });
   } else if (pickCode(kq)) {
@@ -515,25 +559,29 @@ export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   }
 
   const rawQs = (Array.isArray(top.hoi) && top.hoi) || kq.nextAction?.questions || (Array.isArray(kl?.cauHoi) && kl.cauHoi) || [];
-  const qs = locCauHoiCong(rawQs, { hoSoThuocTinh, results: list });
+  const qs = locCauHoiCong(rawQs, { hoSoThuocTinh, results: list })
+    .map((q) => cleanSafe(typeof q === 'string' ? q : q.questionVi || q.question || q.cauHoi || q.vi || q.nhanVi || ''))
+    .filter(Boolean);
   if (canHoi && qs.length) {
     l.push('', '{b}❓ Cần bạn cho biết thêm:{/b}');
-    qs.slice(0, 5).forEach((q, i) => l.push(`${i + 1}. ${clip(typeof q === 'string' ? q : q.questionVi || q.question || q.cauHoi || q.vi || q.nhanVi || '', 160)}`));
+    qs.slice(0, 5).forEach((q, i) => l.push(`${i + 1}. ${clip(q, 160)}`));
   } else if (canChuyenGia && kq.nextAction?.reasonVi) {
-    l.push('', `{orange}⚠️ ${clip(kq.nextAction.reasonVi, 220)}{/orange}`);
+    const rVi = cleanSafe(kq.nextAction.reasonVi);
+    if (rVi) l.push('', `{orange}⚠️ ${clip(rVi, 220)}{/orange}`);
   }
   const cw = kq.confusionWarning;
-  const cwText = typeof cw === 'string' ? cw : cw?.warningVi || cw?.messageVi || '';
+  const cwText = cleanSafe(typeof cw === 'string' ? cw : cw?.warningVi || cw?.messageVi || '');
   if (cwText) l.push('', `{orange}⚠️ ${clip(cwText, 200)}{/orange}`);
-  const vb = kq.canCuPhapLy?.vanBan?.soHieu;
+  const vb = cleanSafe(kq.canCuPhapLy?.vanBan?.soHieu);
   if (vb) l.push('', `Căn cứ phân loại: {b}${vb}{/b}`);
-  if (l.length <= (title ? 1 : 0)) l.push(clip(businessText(top.thongBao) || 'Chưa có kết quả rõ ràng.', 200));
+  if (l.length <= (safeTitle ? 1 : 0)) l.push(clip(businessText(top.thongBao) || 'Chưa có kết quả rõ ràng.', 200));
   return l.join('\n');
 }
 
 function pickCode(d) {
-  const c = d?.maDeXuat || d?.hsCode || d?.maHs;
-  return c && /^\d{8}$/.test(String(c).replace(/\D/g, '')) ? String(c).replace(/\D/g, '') : null;
+  const c = cleanSafe(d?.maDeXuat || d?.hsCode || d?.maHs);
+  const digits = c && !c.includes('***') ? c.replace(/\D/g, '') : '';
+  return /^\d{8}$/.test(digits) ? digits : null;
 }
 
 /**
