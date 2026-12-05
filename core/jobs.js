@@ -32,6 +32,7 @@ export const RETRY_CHO_MAC_DINH = [20_000, 60_000];
 const stateOf = (r) => r?.trangThai || r?.data?.trangThai;
 const backoff = (attempts) => Math.min(FIRST_POLL_MS * 2 ** attempts, MAX_POLL_MS);
 const iso = (ms) => new Date(ms).toISOString();
+const genTagOf = (c) => (c?.gen ? `:r${c.gen}` : '');
 
 /**
  * Bộ việc nền trên một store + một cửa gửi.
@@ -77,10 +78,11 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
       audit(turnId, row.chat_id, row.conv_id, 'job-handoff', { job: row.id, maLuot: row.ma_luot, state: st, ...data });
     };
     if (st === 'blocked') return xongViec('failed', { action: 'dropped' });
+    const genTag = genTagOf(row.context);
     const r = await giuChoNhanVien(row, 'việc nền chưa giao', (t) => [
       `Bot đã hứa gửi khách kết quả tra cứu (gói ${row.pack}, mã lượt ${row.ma_luot}) nhưng phòng đang do nhân viên cầm, nên bot KHÔNG tra tiếp và KHÔNG gửi.`,
       `Nhân viên tra lại theo mã lượt ${row.ma_luot} rồi trả lời khách bằng /tl P${t.id} <nội dung>.`,
-    ], `j:${row.conv_id}:${row.ma_luot}:nv`);
+    ], `j:${row.conv_id}:${row.ma_luot}${genTag}:nv`);
     if (r.xong) return xongViec('done', { action: 'staff', ticketId: r.ticket?.id ?? null });
     if (nowMs < Date.parse(row.expires_at)) return hoanLai(row, nowMs);
     xongViec('failed', { action: 'staff-failed' });
@@ -95,6 +97,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
     const t = now().getTime();
     return store.jobs.add({
       chat_id: turn.chatId, conv_id: turn.convId, session_key: sessionKey, pack, ma_luot: job.maLuot, result_tool: job.resultTool,
+      rearm: Boolean(job.rearm || job.context?.boSung),
       // receivedAt: mốc tin khách của lượt đã sinh ra việc nền — cửa dùng để biết kết quả này
       // vẫn là câu trả lời trực tiếp cho câu khách vừa hỏi (issue #55).
       context: { data: job.context ?? null, turnId: turn.turnId, isGroup: turn.isGroup, userName: turn.userName ?? null, userId: turn.userId ?? null, receivedAt: turn.receivedAt ?? null },
@@ -109,7 +112,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
    */
   async function baoTienDo(row, pack, c, nowMs, turnId) {
     if (!pack?.cauDangTra || nowMs - Date.parse(row.created_at) < TIEN_DO_SAU_MS) return;
-    const idemKey = `pj:${row.conv_id}:${row.ma_luot}`;
+    const idemKey = `pj:${row.conv_id}:${row.ma_luot}${genTagOf(c)}`;
     try {
       if (store.outbox.hasIdem(idemKey)) return;
       const text = pack.cauDangTra({ chatId: row.chat_id, convId: row.conv_id, isGroup: c.isGroup === true }, null, { tienDo: true });
@@ -159,7 +162,8 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
       if (!store.jobs.claim(row.id)) continue;   // tiến trình/lượt khác đã nhận dòng này (waiting → polling)
       n++;
       const c = row.context ?? {};
-      const turnId = `job:${row.id}`;
+      const genTag = genTagOf(c);
+      const turnId = `job:${row.id}${genTag}`;
       // Kiểm phòng TRƯỚC mọi lời gọi ra ngoài (danh sách công cụ, Cổng, gói): người cầm phòng thì máy im.
       const st = phong(row);
       if (st !== 'bot') {
@@ -201,7 +205,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
           : '';
         const sent = [];
         for (const [i, r] of (res?.replies ?? []).entries()) {
-          const idemKey = i === 0 ? `j:${row.conv_id}:${row.ma_luot}` : `j:${row.conv_id}:${row.ma_luot}:${i}`;
+          const idemKey = i === 0 ? `j:${row.conv_id}:${row.ma_luot}${genTag}` : `j:${row.conv_id}:${row.ma_luot}${genTag}:${i}`;
           const g = await gate.send({
             idemKey, chatId: row.chat_id, convId: row.conv_id, isGroup: c.isGroup === true, turnId, kind: 'job_result', text: prefix + r.text,
             inReplyToAt: c.receivedAt ?? null,   // dòng jobs cũ không có trường → null, cửa coi là tin chủ động (issue #55)
@@ -219,7 +223,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
             replayed: false,
             isVoice: false,
           };
-          try { await guiThoai(turnFake, res, `j:${row.ma_luot}`, sent); } catch {}
+          try { await guiThoai(turnFake, res, `j:${row.ma_luot}${genTag}`, sent); } catch {}
         }
         // Phòng sang 'human' GIỮA lúc gói soạn (nhân viên /nhan, /tl): cửa chặn `chat-human`. Kết quả đã
         // soạn không được mất im lặng — chuyển nguyên văn vào phiếu cho nhân viên (#33).
@@ -228,7 +232,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
           const r = await giuChoNhanVien(row, 'kết quả việc nền chưa giao', (t) => [
             `Phòng chuyển sang nhân viên trong lúc bot soạn kết quả (mã lượt ${row.ma_luot}), nên bot KHÔNG gửi. Nội dung bot định gửi — xem rồi trả lời khách bằng /tl P${t.id} <nội dung>:`,
             ...bi.map((x) => x.text),
-          ], `j:${row.conv_id}:${row.ma_luot}:nv`);
+          ], `j:${row.conv_id}:${row.ma_luot}${genTag}:nv`);
           if (!r.xong) canhBao(row.chat_id, 'job-human-undelivered');
         }
         for (const x of sent) delete x.text;   // audit chỉ giữ quyết định của cửa, không chép lại nội dung
@@ -259,7 +263,7 @@ export function createJobs({ store, mcp, registry, gate, now, log = console, too
     const rows = store.jobs.polling();
     for (const row of rows) {
       store.jobs.update(row.id, { status: 'waiting', next_poll_at: nowIso });
-      audit(`job:${row.id}`, row.chat_id, row.conv_id, 'error', { job: row.id, maLuot: row.ma_luot, reason: 'crash-mid-poll', attempts: row.attempts ?? 0 });
+      audit(`job:${row.id}${genTagOf(row.context)}`, row.chat_id, row.conv_id, 'error', { job: row.id, maLuot: row.ma_luot, reason: 'crash-mid-poll', attempts: row.attempts ?? 0 });
     }
     return rows.length;
   }

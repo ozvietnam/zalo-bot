@@ -125,6 +125,8 @@ const jobOut = (r) => (r ? { ...r, context: fromJson(r.context) } : r);
 export function jobsTable(db) {
   const ins = db.prepare(`INSERT INTO jobs (conv_id, chat_id, session_key, pack, ma_luot, result_tool, context, status, attempts, next_poll_at, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const byMaLuot = db.prepare('SELECT id, status, context FROM jobs WHERE pack = ? AND ma_luot = ? LIMIT 1');
+  const rearmStmt = db.prepare("UPDATE jobs SET conv_id = ?, chat_id = ?, session_key = ?, result_tool = ?, context = ?, status = 'waiting', attempts = 0, next_poll_at = ?, expires_at = ?, created_at = ?, done_at = NULL WHERE id = ? AND status NOT IN ('waiting', 'polling')");
   const open = db.prepare("SELECT 1 FROM jobs WHERE conv_id = ? AND (status IN ('waiting','polling') OR (status = 'done' AND done_at >= ?)) LIMIT 1");
   const claimJob = db.prepare("UPDATE jobs SET status = 'polling' WHERE id = ? AND status = 'waiting'");
   const due = db.prepare("SELECT * FROM jobs WHERE status = 'waiting' AND next_poll_at <= ? ORDER BY next_poll_at, id");
@@ -137,8 +139,17 @@ export function jobsTable(db) {
         return Number(ins.run(j.conv_id ?? j.chat_id, j.chat_id, j.session_key, j.pack, j.ma_luot, j.result_tool, j.context === undefined ? null : toJson(j.context),
           j.status ?? 'waiting', j.attempts ?? 0, j.next_poll_at, j.expires_at, j.created_at ?? null).lastInsertRowid);
       } catch (e) {
-        if (isUniqueViolation(e)) return null;
-        throw e;
+        if (!isUniqueViolation(e)) throw e;
+        if (!j.rearm) return null;
+        // Cổng trả lại cùng maLuot cho bo_sung_du_kien: chỉ tái vũ trang dòng đã kết thúc, giữ gen mới cho idemKey.
+        const cur = byMaLuot.get(j.pack, j.ma_luot);
+        if (!cur || cur.status === 'waiting' || cur.status === 'polling') return null;
+        const prev = fromJson(cur.context);
+        const gen = Number(prev?.gen || 0) + 1;
+        const nextCtx = j.context && typeof j.context === 'object' ? { ...j.context, gen } : { data: j.context ?? null, gen };
+        const r = rearmStmt.run(j.conv_id ?? j.chat_id, j.chat_id, j.session_key, j.result_tool, toJson(nextCtx),
+          j.next_poll_at, j.expires_at, j.created_at ?? null, cur.id);
+        return Number(r.changes) === 1 ? cur.id : null;
       }
     },
     due: (nowIso) => due.all(nowIso).map(jobOut),
