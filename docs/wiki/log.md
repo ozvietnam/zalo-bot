@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 7f2387a
 > Cập nhật: 2026-12-06 · commit: f04f5c5
 > Cập nhật: 2026-12-06 · commit: d3e4155
 > Cập nhật: 2026-12-06 · commit: 1fd103a
@@ -38,6 +39,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 038 (`T3801`): Khóa sống `0-LLM` KB (`khong qua ngan hang` & lọc thẻ SHTT/CBPG) (nhánh `038-khoa-song-kb-v14`, gốc `7f2387a`)
+
+- **Vì sao:** Sau triển khai `PR #344` (`7f2387a`), kiểm chứng sống `30` ca Vòng 13 trên `letan-web` (khi Gemini API trả `429`) phát hiện `2` ca `0-LLM`: `"Thanh toán quốc tế tự do không qua ngân hàng"` bị `OFF_TOPIC_RULES` tại `core/quyen-tool-policy.js:130` lọc mất thẻ `[thanh-toan-chinh-ngach-vnd-usd]` và rơi về `EMPTY_FALLBACK`; còn `"Đặt làm bàn hàng giá bán lẻ"`, `"Đặt làm áo thun in logo trẻ trung cho shop"` kéo nhầm thẻ `[shtt-cbpg]`/`[shtt-oem-2026]` trong `offlineFallback`.
+- **Đã làm:** Vá `OFF_TOPIC_RULES` (`khong qua ngan hang`, `(?:hang|do) gia` lookahead) và `isOffTopicNote` (`_hang_gia_tien_`, loại trừ `logo` shop/`trẻ trung` kèm khóa `lv|dior|burberry|...`) tại `core/quyen-tool-policy.js:130,134,138,143` (giữ nguyên `229` dòng); bổ sung TDD vào `test/core/grounding-v14-037.test.mjs` & `test/core/brain-loop-v14-037.test.mjs`, hoàn tất `specs/037-va-bien-vong-14/tasks.md` (`T3705`), lập `specs/038-khoa-song-kb-v14/`, đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,log}.md`.
 
 ## 2026-12-06 — Spec 037 (`T3701`–`T3704`): Vá biên Vòng 14 (`ZALO-R13-01..05`) (nhánh `037-va-bien-vong-14`, gốc `f04f5c5`)
 
