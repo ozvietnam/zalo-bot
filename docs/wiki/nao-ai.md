@@ -141,7 +141,7 @@ Lưu ý: từ 07/11/2026 (T016) não AI **đã** được nối vào lõi đang 
 ## 6. Bộ Não & Hệ Thần Kinh Bé Quyên Đa Kênh (Spec 013)
 
 - **Não điều phối trung tâm (`core/receptionist-brain.js:1`, 199 dòng):** phân tách `hs_agent`, `hs_lookup`, `cskh_rule`, `chat_le_tan` và `handoff_staff`, nối kèm nhân cách `QUYEN_PERSONA` (`core/quyen-persona.js:11`) và kho tri thức một chiều `SQLite FTS5` (`core/knowledge-hub.js:1`).
-- **Vòng lặp công cụ động Spec 009 (`core/quyen-agent-loop.js:69`, `core/quyen-tool-policy.js:1`):** lọc 28 công cụ Cổng OZ (`mien_phi` / `tinh_diem` / `cam`), bảo toàn nguyên vẹn `thoughtSignature` đa lượt Gemini 2.5/3.x, gỡ khối `AI_CHUA_KIEM`, kiểm chứng số liệu `verifyGroundedReply`, và hỏi xác nhận trước công cụ tính điểm (`FR-004`, bật `choKhachTraLoi: true` ở `packs/cskh/neural-hook.js:55`, trả kết quả nền qua `onJobResult` ở `packs/cskh/index.js:205`).
+- **Vòng lặp công cụ động Spec 009 (`core/quyen-agent-loop.js:69`, `core/quyen-tool-policy.js:1`):** lọc `32` công cụ Cổng OZ (`16` `mien_phi` / `8` `tinh_diem` / `8` `cam`, gồm cả `hoi_phap_luat`, `tra_cap_ma_de_nham`, `tra_truong_khai_chuong`, `nhan_dien_thuong_hieu`), giải `$ref` nội bộ lược đồ, bảo toàn nguyên vẹn `thoughtSignature` đa lượt Gemini 2.5/3.x, gỡ khối `AI_CHUA_KIEM`, kiểm chứng số liệu `verifyGroundedReply`, và hỏi xác nhận trước công cụ tính điểm (`FR-004`, bật `choKhachTraLoi: true` ở `packs/cskh/neural-hook.js:55`, trả kết quả nền qua `onJobResult` ở `packs/cskh/index.js:205`).
 - **Cầu nối & đồng bộ 3 tầng:** `core/neural-context.js:88` (giải tham chiếu `"lô này"`, `"thế còn từ Nhật"` giữa `packs/hs` ↔ `packs/cskh`), `core/ai-live-bridge.js:75` (`POST /api/brain/ai-live-v1`), và `core/freight-neural-adapter.js:62`.
 
 ## 7. Xem thêm

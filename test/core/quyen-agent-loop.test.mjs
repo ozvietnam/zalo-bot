@@ -60,13 +60,14 @@ const jsonResponse = (body, status = 200) => ({
   async text() { return JSON.stringify(body); },
 });
 
-test('1. TOOL_TIERS và classifyTool: phân đúng 28 công cụ Cổng OZ và coi công cụ lạ là tinh_diem', () => {
+test('1. TOOL_TIERS và classifyTool: phân đúng 32 công cụ Cổng OZ và coi công cụ lạ là tinh_diem', () => {
   const mienPhi = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau', 'tra_cay_hs', 'tra_chu_giai', 'tra_tien_le',
-    'tra_hieu_luc_van_ban', 'tra_y_kien_wco', 'tra_thong_tin_nhap_khau', 'so_tay_questions', 'soat_to_khai', 'tra_ket_qua_lam_ro_shtt'];
+    'tra_hieu_luc_van_ban', 'tra_y_kien_wco', 'tra_thong_tin_nhap_khau', 'so_tay_questions', 'soat_to_khai', 'tra_ket_qua_lam_ro_shtt',
+    'tra_cap_ma_de_nham', 'tra_truong_khai_chuong', 'hoi_phap_luat', 'nhan_dien_thuong_hieu'];
   const cam = ['gui_phan_hoi', 'bao_loi', 'yeu_cau_dat_qua_oz', 'yeu_cau_chuyen_gia_oz', 'xem_tai_khoan', 'bo_sung_du_kien', 'ket_qua_phan_loai', 'ket_qua_soat'];
   const tinhDiem = ['phan_loai_hs', 'sinh_mo_ta_khai_bao', 'kiem_tra_shtt', 'kiem_tra_shtt_anh', 'nhan_dien_shtt_san_pham', 'kiem_ma_to_khai', 'soan_ho_so_giai_trinh', 'dinh_danh_hang'];
 
-  assert.equal(Object.keys(TOOL_TIERS).length, 28);
+  assert.equal(Object.keys(TOOL_TIERS).length, 32);
   for (const n of mienPhi) assert.equal(classifyTool(n), 'mien_phi', `${n} phải là mien_phi`);
   for (const n of cam) assert.equal(classifyTool(n), 'cam', `${n} phải là cam`);
   for (const n of tinhDiem) assert.equal(classifyTool(n), 'tinh_diem', `${n} phải là tinh_diem`);

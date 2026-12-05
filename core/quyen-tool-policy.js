@@ -8,7 +8,8 @@ import { soHieuList } from '../packs/hs/input.js';
 import { maDaNeu } from '../packs/hs/brain.js';
 
 const MIEN_PHI = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau', 'tra_cay_hs', 'tra_chu_giai', 'tra_tien_le',
-  'tra_hieu_luc_van_ban', 'tra_y_kien_wco', 'tra_thong_tin_nhap_khau', 'so_tay_questions', 'soat_to_khai', 'tra_ket_qua_lam_ro_shtt'];
+  'tra_hieu_luc_van_ban', 'tra_y_kien_wco', 'tra_thong_tin_nhap_khau', 'so_tay_questions', 'soat_to_khai', 'tra_ket_qua_lam_ro_shtt',
+  'tra_cap_ma_de_nham', 'tra_truong_khai_chuong', 'hoi_phap_luat', 'nhan_dien_thuong_hieu'];
 const CAM = ['gui_phan_hoi', 'bao_loi', 'yeu_cau_dat_qua_oz', 'yeu_cau_chuyen_gia_oz',
   'xem_tai_khoan', 'bo_sung_du_kien', 'ket_qua_phan_loai', 'ket_qua_soat'];
 const TINH_DIEM = ['phan_loai_hs', 'sinh_mo_ta_khai_bao', 'kiem_tra_shtt', 'kiem_tra_shtt_anh',
@@ -19,8 +20,8 @@ export const TOOL_TIERS = Object.freeze(Object.fromEntries([
 
 const GEMINI_TYPES = new Set(['STRING', 'NUMBER', 'INTEGER', 'BOOLEAN', 'ARRAY', 'OBJECT']);
 const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
-const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
-const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4})\b|\d{1,4}\/\d{4}/;
+const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban', 'hoi_phap_luat', 'tra_cap_ma_de_nham'];
+const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4}|cas|hoa chat|phap ly|khai bao|truong khai|de nham|nham ma|phan biet|thuong hieu)\b|\d{1,4}\/\d{4}/;
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
 const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,-]))(\d{4}(?:\s{0,2}[-./]\s{0,2}\d{4}|(?:(?:\s{0,2}[-./]\s{0,2}|\s{1,2})?\d{2}){1,3})?)(?![\d/]|(?:[.,-]\d))/g;
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
@@ -37,23 +38,27 @@ export function classifyTool(name) {
   return TOOL_TIERS[String(name ?? '').trim()] ?? 'tinh_diem';
 }
 
-export function sanitizeGeminiSchema(schema, depth = 0) {
+export function sanitizeGeminiSchema(schema, depth = 0, root = schema) {
   if (!schema || typeof schema !== 'object' || depth > 8) return { type: 'OBJECT', properties: {} };
+  if (typeof schema.$ref === 'string' && schema.$ref.startsWith('#/') && root) {
+    const t = schema.$ref.slice(2).split('/').reduce((a, k) => a?.[k], root);
+    if (t && typeof t === 'object') return sanitizeGeminiSchema({ ...t, ...(schema.description ? { description: schema.description } : {}) }, depth + 1, root);
+  }
   let rawType = Array.isArray(schema.type) ? schema.type.find((x) => x && x !== 'null') : schema.type;
   if (!rawType && Array.isArray(schema.anyOf || schema.oneOf)) {
-    const b = (schema.anyOf || schema.oneOf).find((x) => x?.type && x.type !== 'null');
-    if (b) return sanitizeGeminiSchema(b, depth + 1);
+    const b = (schema.anyOf || schema.oneOf).find((x) => x && (x.$ref || (x.type && x.type !== 'null')));
+    if (b) return sanitizeGeminiSchema({ ...b, ...(schema.description && !b.description ? { description: schema.description } : {}) }, depth + 1, root);
   }
   const upper = String(rawType || (schema.properties ? 'OBJECT' : schema.items ? 'ARRAY' : 'STRING')).toUpperCase();
   const type = GEMINI_TYPES.has(upper) ? upper : 'STRING';
   const out = { type };
   if (typeof schema.description === 'string' && schema.description.trim()) out.description = schema.description.trim().slice(0, 300);
   if (Array.isArray(schema.enum) && type === 'STRING') out.enum = schema.enum.map(String).slice(0, 32);
-  if (type === 'ARRAY') out.items = sanitizeGeminiSchema(schema.items || { type: 'STRING' }, depth + 1);
+  if (type === 'ARRAY') out.items = sanitizeGeminiSchema(schema.items || { type: 'STRING' }, depth + 1, root);
   if (type === 'OBJECT') {
     const props = {};
     for (const [k, v] of Object.entries(schema.properties || {})) {
-      if (v && typeof v === 'object') props[k] = sanitizeGeminiSchema(v, depth + 1);
+      if (v && typeof v === 'object') props[k] = sanitizeGeminiSchema(v, depth + 1, root);
     }
     out.properties = props;
     if (Array.isArray(schema.required)) {
@@ -159,16 +164,19 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   const lines = [];
   for (const t of deep) {
     const d = stripUnverifiedAiBlocks(t.result?.data ?? t.result);
-    const row = d && typeof d === 'object' ? (Array.isArray(d.results) ? d.results[0] : d) : null;
+    const arr = Array.isArray(d?.results) ? d.results : (Array.isArray(d?.items) ? d.items : (Array.isArray(d?.entries) ? d.entries : null));
+    const row = d && typeof d === 'object' ? (arr ? arr[0] : d) : null;
     if (!row || typeof row !== 'object') continue;
-    const hs = row.hsCode || row.maHs || row.maDeXuat, nk = row.taxNkPreferential ?? row.mfn, vat = row.taxVat ?? row.vat;
+    const hs = row.hsCode || row.maHs || row.maDeXuat || (Array.isArray(row.correctHs) ? row.correctHs[0] : null), nk = row.taxNkPreferential ?? row.mfn, vat = row.taxVat ?? row.vat;
     if (hs) lines.push(`• Mã tham chiếu (${t.name || 'tra cứu'}): ${hs}`);
     if (nk != null) lines.push(`• Thuế NK ưu đãi: ${String(nk).replace(/%+$/, '')}%`);
     if (vat != null) lines.push(`• VAT: ${String(vat).replace(/%+$/, '')}%`);
     if (Array.isArray(row.giayPhep) && row.giayPhep.length) lines.push(`• Giấy phép/KTCL: ${row.giayPhep.slice(0, 2).map((g) => (typeof g === 'string' ? g : g?.ten || g?.name || '')).filter(Boolean).join('; ')}`);
-    if (!hs && nk == null && vat == null && (row.soHieu || row.tinhTrang || row.hieuLuc || row.trangThai || row.ketLuan || row.tomTat)) {
-      lines.push(`• Thông tin pháp lý (${t.name || 'tra cứu'}): ${clipClean([row.soHieu, row.tinhTrang || row.hieuLuc || row.trangThai, row.ketLuan || row.tomTat, row.thayThe ? `thay bằng ${row.thayThe}` : ''].filter(Boolean).join(' — '), 200)}`);
-    }
+    const stDoc = row.trangThaiHieuLuc || row.tinhTrang || row.hieuLuc || row.trangThai, thayBoi = Array.isArray(row.biThayTheBoi) && row.biThayTheBoi.length ? row.biThayTheBoi.join(', ') : row.thayThe;
+    const plLaw = !hs && nk == null && vat == null ? ((Array.isArray(d.dieuKhoanNguonA) && d.dieuKhoanNguonA[0]) || (Array.isArray(d.tomTatNhap) && d.tomTatNhap[0]) || null) : null;
+    if (!hs && nk == null && vat == null && (row.soHieu || stDoc || row.ketLuan || row.tomTat)) {
+      lines.push(`• Thông tin pháp lý (${t.name || 'tra cứu'}): ${clipClean([row.soHieu || row.ten, stDoc, row.ketLuan || row.tomTat || row.productName, thayBoi ? `thay bằng ${thayBoi}` : ''].filter(Boolean).join(' — '), 200)}`);
+    } else if (plLaw) lines.push(`• Pháp luật hải quan (${t.name || 'tra cứu'}): ${clipClean([plLaw.soHieu, plLaw.dieu, plLaw.ten, plLaw.tomTat || plLaw.noiDung].filter(Boolean).join(' — '), 200)}`);
   }
   if (!lines.length) {
     for (const t of valid.filter((x) => x.name === 'tim_ma_hs')) {
