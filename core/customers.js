@@ -2,7 +2,7 @@
 // Ràng buộc hiến pháp Điều IX: tệp này KHÔNG ghi log/audit và KHÔNG gửi tin — chỉ lưu hồ sơ.
 // Số điện thoại chỉ được lấy từ chính lời khách gõ (FR-025), không suy ra từ dữ liệu khác.
 import { normVi } from './text.js';
-import { looksLikeHsCode, isDomestic, isInternational } from './sdt.js';
+import { looksLikeHsCode, isDomestic, isInternational, normPhoneDigits } from './sdt.js';
 
 // Ngữ pháp số điện thoại nằm ở core/sdt.js (nguồn DUY NHẤT cho cả hồ sơ
 // khách lẫn che log) — hồ sơ khách chỉ dùng lại, không tự định nghĩa.
@@ -13,18 +13,11 @@ const NHAN_CO_SDT = 'co-sdt';
 // Giữ 20 món quan tâm mới nhất (data-model.md:154).
 const MAX_INTERESTS = 20;
 
-/** Chuẩn hoá một số về dạng chỉ chữ số. */
-const digitsOf = (s) => String(s ?? '').replace(/\D/g, '');
-
 /**
  * Số điện thoại của công ty về dạng `0xxxxxxxxx` để so với số của khách.
- * Nhận cả dạng chưa chuẩn hoá (`+84 912.345.678`) như `config.companyPhones` đã chuẩn hoá.
+ * Hỗ trợ `0084`, `840`, `+84`, `84` và dạng chưa chuẩn hoá như `config.companyPhones`.
  */
-function normCompanyPhone(raw) {
-  const d = digitsOf(raw);
-  if (d.length === 11 && d.startsWith('84')) return '0' + d.slice(2);
-  return d;
-}
+const normCompanyPhone = (raw) => normPhoneDigits(raw);
 
 /**
  * Tìm số điện thoại đầu tiên trong câu.
