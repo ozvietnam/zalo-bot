@@ -30,6 +30,12 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-05 — Spec 022 (`T2201`–`T2204`): Đồng bộ `32` công cụ MCP Cổng OZ & khóa thực địa `XNK-23` / `hotline` (nhánh `022-dong-bo-mcp-32-cong-cu`, gốc `9c1f33e`)
+
+- **Vì sao:** khi kiểm tra trực tiếp kết nối MCP `https://mcp.uythacnhapkhau.com/mcp` (`oz-gateway 0.1.0`), Cổng vừa nâng từ `28` lên `32` công cụ với `4` công cụ miễn phí mới (`hoi_phap_luat`, `tra_cap_ma_de_nham`, `tra_truong_khai_chuong`, `nhan_dien_thuong_hieu`) đang bị rơi vào nhánh mặc định `tinh_diem`, lược đồ `soan_ho_so_giai_trinh` dùng `$ref`, `tra_hieu_luc_van_ban` trả `data.items` kèm `trangThaiHieuLuc` & `biThayTheBoi`; đồng thời `probe-live-021` trên `letan-web` cho thấy câu `XNK-23` (quy đổi `VND -> RMB`) bị `chot-uy-thac` cướp luồng và `askGemini` chưa nhận số `HOTLINE` cấu hình.
+- **Kết quả:** cập nhật `core/quyen-tool-policy.js:10-185` (`223` dòng — `16` `MIEN_PHI` / `32` công cụ, `LEGAL_STICKY`, `LEGAL_TOOL_RE`, giải `$ref`, fallback đọc `items`/`entries`/`trangThaiHieuLuc`/`biThayTheBoi`/`tomTatNhap`/`dieuKhoanNguonA`), `packs/cskh/router.js:37` (`215` dòng) và `core/receptionist-brain.js:117,141` (`230` dòng).
+- **Kiểm thử:** bổ sung `test/core/mcp-sync-022.test.mjs:1` và cập nhật `test/core/quyen-agent-loop.test.mjs:63`.
+
 ## 2026-12-05 — Spec 021 (`T2101`–`T2105`): Vá Toàn Diện Vòng 5 → Vòng 6 `ZALO-R5-01..06` (`oz-kiem-dinh`, nhánh `021-va-toan-dien-vong-6`, gốc `1303086`)
 
 - **Vì sao:** báo cáo Tái Kiểm Định Vòng 5 từ `oz/oz-kiem-dinh` (`b56ea5c`) xác nhận đóng chắc `ZALO-R4-05` (`3/3`), đạt `5/5` `Ca 1..5`, đạt `XNK-13`, đồng thời chỉ ra `4` phiếu `P1` (`ZALO-R5-01..04`) và `2` mục `P2` (`ZALO-R5-05..06`): `rep 1-1` lọt sang khóa học, chặn oan `in nhiệt Sony`/`gắn iPhone`/`logo chính hãng`/`luật SHTT`, `%\b` lỗi trên `vat 8%`; sót `passport`, `stk`/`mst` JSON & `()`, `CK 8` số, `%3Bsecret=`/`;refresh_token=`, CCCD `.jpg`; sót HS cách/`/`/`4+4`/10 số/`85076000 W`, ngoại tệ tiền tố, `nghìn`/`tỷ`/`500 đồng` & `evNums` lấy nhầm số nghị định; chưa truyền `hotline` xuống `createCskhPack`, lỗi `(1)` & `+84 (0)` ở `sdt`/`customers`; thiếu chiều sâu `XNK-04`/`10`/`23` và `4` điểm biên fallback/`{ thought: true }`; kèm siết port/scheme `matchLocalMedia`, cắt subpath `u.origin` và chặn traversal ở `public/webchat/widget.js:99`.
