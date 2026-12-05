@@ -70,11 +70,11 @@ test('buildQuyenSystemHeader phân biệt kênh 1-1 / nhóm và hỗ trợ nhân
   assert.match(hCustom, /bạn/);
 });
 
-test('oz-tri-thuc-co-so.json nạp đủ 12 thẻ tri thức chuẩn OZ', () => {
+test('oz-tri-thuc-co-so.json nạp đủ 17 thẻ tri thức chuẩn OZ (12 cơ bản + 5 chuyên sâu 2026)', () => {
   const hub = createKnowledgeHub({ filePath: KB_PATH });
   try {
-    assert.equal(hub.count, 12);
-    assert.equal(hub.topics.length, 12);
+    assert.equal(hub.count, 17);
+    assert.equal(hub.topics.length, 17);
   } finally {
     hub.close();
   }
@@ -108,12 +108,19 @@ test('createKnowledgeHub tìm đúng các chủ đề XNK cốt lõi của OZ', 
       ['kiểm tra chất lượng NĐ 37/2026', /37\/2026/],
       ['chế tài vi phạm hải quan NĐ 169/2026', /169\/2026/],
       ['rủi ro SHTT nhãn hiệu phòng vệ thương mại CBPG', /CBPG/],
+      ['giảm thuế GTGT VAT 8% đến 31/12/2026 mở ngày 04/01/2027 điều hòa 18.000 BTU theo 174/2025 và 66/2025', /204\/2025\/QH15.*174\/2025\/NĐ-CP.*181\/2025\/NĐ-CP.*66\/2025\/QH15/],
+      ['pin lithium máy khoan có phải tách mã 8507 hay 8467.21.00 KTCL 36/2026 Class 9 UN3480 MSDS không em', /85\/2026\/TT-BTC.*8467\.21\.00.*8507\.60.*36\/2026\/TT-BKHCN/],
+      ['đồ chơi trẻ em 9503 và nồi chiên không dầu 8516.60.90 cái nào tiền kiểm cái nào hậu kiểm theo 37/2026', /9503.*TIỀN KIỂM.*8516\.60\.90.*HẬU KIỂM/],
+      ['đặt gia công OEM gắn logo nổi tiếng chưa có ủy quyền có rủi ro hải quan và xử phạt theo NĐ nào', /99\/2013\/NĐ-CP.*186\/2026\/NĐ-CP.*500 triệu/],
+      ['hàng LCL cước âm -50 USD/CBM local charges THC CFS D/O CIC cộng vào trị giá tính thuế 39/2015', /167\/2025\/NĐ-CP.*39\/2015\/TT-BTC.*Đ\.15\.1/],
     ];
     for (const [q, expected] of cases) {
       const hits = hub.search(q, { limit: 3 });
       assert.ok(hits.length >= 1, `Không có kết quả cho: ${q}`);
       assert.match(`${hits[0].tieuDe} ${hits[0].noiDung}`, expected, `Top 1 lệch chủ đề cho: ${q}`);
     }
+    const stopOnly = hub.search('và là cho em anh chị có không', { limit: 2 });
+    assert.ok(Array.isArray(stopOnly));
   } finally {
     hub.close();
   }
