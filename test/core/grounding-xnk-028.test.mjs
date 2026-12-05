@@ -273,5 +273,35 @@ describe('Spec 028 — Vá toàn diện Vòng 8 → Vòng 9 (R8-01, R8-04, R8-05
     const pinCard = kb.theTriThuc.find((c) => c.id === 'pin-lithium-van-chuyen-chung');
     assert.match(pinCard.noiDung, /không được/i);
     assert.equal(/máy khoan|8467\.21\.00/i.test(JSON.stringify(pinCard)), false);
+
+    // Spec 032: khóa follow-up choBoSung 0-LLM (Ca 2) & failover 3 mô hình qua gemini-3.5-flash khi gặp 429
+    const hub032 = createKnowledgeHub({ filePath: KB_PATH });
+    const triedUrls = [];
+    try {
+      const followBrain = createReceptionistBrain({ apiKey: '', knowledgeHub: hub032 });
+      const ca2Off = await followBrain.decide({
+        text: '[Ngữ cảnh: Khách đang hỏi "động cơ điện 1 chiều 24 v, 2.2w" (mã HS đang xét: 8501.10)] động cơ bước dùng cho máy in 3D',
+        hsSession: { hasOpenQuestion: true, lastHs: '8501.10' },
+      });
+      assert.equal(ca2Off.intent, 'hs_lookup');
+
+      const failoverBrain = createReceptionistBrain({
+        apiKey: 'fake-key',
+        knowledgeHub: hub032,
+        fetchImpl: async (url) => {
+          triedUrls.push(String(url));
+          if (String(url).includes('gemini-3.5-flash-lite')) return new Response('rate limit', { status: 429 });
+          return new Response(JSON.stringify({
+            candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify({ intent: 'chat_le_tan', reply: 'Dạ chào anh/chị ạ.' }) }] } }],
+          }), { status: 200 });
+        },
+      });
+      const rFailover = await failoverBrain.decide({ text: 'xin chào bên mình tư vấn nhập hàng thế nào ạ' });
+      assert.equal(rFailover.intent, 'chat_le_tan');
+      assert.ok(triedUrls[0].includes('gemini-3.5-flash-lite'));
+      assert.ok(triedUrls[1].includes('gemini-3.5-flash:generateContent'));
+    } finally {
+      hub032.close();
+    }
   });
 });
