@@ -186,3 +186,25 @@ test('ZALO-R2-02: allowPhones giữ nguyên hotline OZ, vẫn che SĐT khách v�
   // Không truyền opts → mặc định che hết như cũ (dành cho audit log)
   assert.equal(cheSdt(`hotline ${DEFAULT_HOTLINE}`), 'hotline ***');
 });
+
+test('ZALO-R3-05: chuẩn hoá 0084/840/+84 (0) và giữ nguyên hotline kèm (1), vẫn che SĐT khách', () => {
+  assert.equal(normPhoneDigits('0084 972 433 318'), '0972433318');
+  assert.equal(normPhoneDigits('84 0972 433 318'), '0972433318');
+  assert.equal(normPhoneDigits('+84 (0)972 433 318'), '0972433318');
+
+  for (const h of ['0084 972 433 318', '84 0972 433 318', '+84 (0)972 433 318', '0972 433 318 (1)']) {
+    assert.equal(cheSdt(`Hotline ${h}`, { allowPhones: DEFAULT_COMPANY_PHONES }), `Hotline ${h}`);
+  }
+  assert.equal(cheSdt('0972 433 318 (1)'), '*** (1)');
+
+  const khach1 = ['0084', '912', '345', '678'].join(' ');
+  const khach2 = ['+84', '(0)', '912', '345', '678'].join(' ');
+  const khach3 = ['84', '0912', '345', '678'].join(' ');
+  for (const k of [khach1, khach2, khach3]) {
+    assert.equal(cheSdt(`Gọi ${k}`, { allowPhones: DEFAULT_COMPANY_PHONES }), 'Gọi ***');
+  }
+  assert.equal(
+    cheSdt(`Hotline 0972 433 318 (1), khách ${khach2}`, { allowPhones: DEFAULT_COMPANY_PHONES }),
+    'Hotline 0972 433 318 (1), khách ***',
+  );
+});

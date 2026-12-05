@@ -239,3 +239,31 @@ test('close() đóng SQLite an toàn và gọi nhiều lần không lỗi', () =
   hub.close();
   hub.close();
 });
+
+test('Spec 018 (ZALO-R3-07 #6): ưu tiên cụm số hiệu văn bản 174/2025/NĐ-CP trước mảnh năm 2025 rời rạc', () => {
+  const hub = createKnowledgeHub({
+    cards: [
+      {
+        id: 'other-2025',
+        chuDe: 'khac-2025',
+        tieuDe: 'Quy định mới năm 2025 về thuế hải quan NĐ-CP',
+        tuKhoa: ['2025', 'NĐ-CP', 'quy định mới', 'hải quan', 'thuế'],
+        noiDung: 'Hướng dẫn chung năm 2025 theo NĐ-CP cho hàng nhập khẩu phổ thông.',
+      },
+      {
+        id: 'nd-174-2025',
+        chuDe: 'vat-174',
+        tieuDe: 'Chính sách theo 174/2025/NĐ-CP',
+        tuKhoa: ['174/2025/NĐ-CP', 'vat'],
+        noiDung: 'Giảm thuế GTGT còn 8% theo 174/2025/NĐ-CP.',
+      },
+    ],
+  });
+  try {
+    const exact = hub.search('174/2025/NĐ-CP quy định mới hải quan hôm nay thế nào?', { limit: 2 });
+    assert.ok(exact.length >= 1);
+    assert.equal(exact[0].id, 'nd-174-2025');
+  } finally {
+    hub.close();
+  }
+});
