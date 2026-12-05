@@ -30,6 +30,12 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-05 — Spec 026 (`T2601`–`T2602`): Ổn định tự sửa `doc:` & giữ trọn trích dẫn fallback (`XNK-04`) (nhánh `026-on-dinh-tu-sua-doc-xnk04`, gốc `ee89649`)
+
+- **Vì sao:** khi đo sống `livesite-letan-web:ee89649`, `26/27` ca đạt và không còn gọi `tra_thue("90191010")`, nhưng `XNK-04` chuyển vào `hs_agent` bị chặn `verify:doc:14/2018/TT-BYT` vì `repairHint` chưa nêu rõ tên văn bản cần `BỎ HẲN`, và dự phòng `buildSafeFallbackFromTraces` cắt `clipClean(..., 320)` ngay trước `VAT 8% (NĐ 174/2025/NĐ-CP) hoặc 10%.`.
+- **Kết quả:** cập nhật `repairHint` nhánh `doc:` (`core/quyen-agent-loop.js:24`, `268` dòng `< 270`), lọc chỉ dẫn nội bộ `(KHÔNG gọi tra_thue...)` và nâng `clipClean(..., 420)` ở `buildSafeFallbackFromTraces` (`core/quyen-tool-policy.js:189,194`, `221` dòng `< 230`), hoàn tất `T2503` (`specs/025-siet-xnk04-va-trich-dan/tasks.md:5`), cập nhật `docs/ROADMAP.md` & `docs/wiki/tien-do.md`.
+- **Kiểm thử:** bổ sung `test/core/repair-doc-fallback-026.test.mjs:1`.
+
 ## 2026-12-05 — Spec 025 (`T2501`–`T2502`): Khóa chặn lặp mã từ chối `XNK-04` (`forbidTraThue`) & giữ đủ trích dẫn (`XNK-10`/`VAT 8%`) (nhánh `025-siet-xnk04-va-trich-dan`, gốc `37ceb52`)
 
 - **Vì sao:** khi đo sống sau Spec 024 (`PR #330` `37ceb52`, đạt `5/5` Cổng thật), kiểm thử HTTPS cho thấy `XNK-04` vẫn kích `tra_thue("90191010")` do `BASE_SYSTEM` & `repairHint` ở `core/quyen-agent-loop.js` thúc gọi công cụ khi khách nêu mã HS, còn `chat_le_tan` ở `core/receptionist-brain.js` giới hạn `<= 60` từ làm rơi `12/2019/TT-BCT`/`174/2025/NĐ-CP`.

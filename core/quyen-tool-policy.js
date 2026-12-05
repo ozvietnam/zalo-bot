@@ -186,12 +186,12 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   if (qt?.size && notesSrc.length) {
     const minNote = Math.min(2, qt.size);
     const ranked = notesSrc.map((rawN, idx) => {
-      const cleaned = cleanFbStr(rawN), note = cleanFbStr(cleaned.replace(/^\[[^\]]+\]\s*/, '')), noteNorm = normVi(cleaned);
+      const cleaned = cleanFbStr(rawN).replace(/\s*\([^)]*KHÔNG\s+gọi\s+tra_thue[^)]*\)\.?/gi, '').trim(), note = cleanFbStr(cleaned.replace(/^\[[^\]]+\]\s*/, '')), noteNorm = normVi(cleaned);
       if (!note || hasInternalTerms(cleaned) || isOffTopicNote(noteNorm, qNorm)) return null;
       const nt = qTokens(cleaned), hits = [...qt].filter((w) => nt.has(w)).length;
       return hits >= minNote ? { note, idx, score: hits * 1.5 + Math.max(0, 4 - idx) } : null;
     }).filter(Boolean).sort((a, b) => b.score - a.score || a.idx - b.idx).slice(0, 2);
-    for (const x of ranked) lines.push(`• Lưu ý pháp lý: ${clipClean(x.note, 320)}`);
+    for (const x of ranked) lines.push(`• Lưu ý pháp lý: ${clipClean(x.note, 420)}`);
   }
   if (!lines.length) return EMPTY_FALLBACK;
   const body = [...new Set(lines)].slice(0, 5).join('\n');
