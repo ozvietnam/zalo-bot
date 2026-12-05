@@ -168,7 +168,7 @@ test('T1305 E2E: FTS5 tri thức C/O mẫu E, /demo-api/neural-status & cầu PO
 
   const status = await fetch(`${base}/demo-api/neural-status`).then((r) => r.json());
   assert.equal(status.ok, true);
-  assert.equal(status.knowledgeCards, 12);
+  assert.equal(status.knowledgeCards, 17);
   assert.equal(status.aiLiveBridgeReady, true);
   assert.ok(status.mcpToolCount >= 5);
 

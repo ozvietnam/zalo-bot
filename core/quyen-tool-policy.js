@@ -3,7 +3,7 @@ import { createTenantProfile } from './export-tenant-adapter.js';
 import { normVi, extractMoney } from './text.js';
 import { evidenceNumbers } from './gate-decide.js';
 import { redact } from './redact.js';
-import { cheSdt } from './sdt.js';
+import { cheSdt, findPhoneSpans } from './sdt.js';
 import { soHieuList } from '../packs/hs/input.js';
 import { maDaNeu } from '../packs/hs/brain.js';
 
@@ -29,6 +29,9 @@ export const TOOL_TIERS = Object.freeze({
 
 const GEMINI_TYPES = new Set(['STRING', 'NUMBER', 'INTEGER', 'BOOLEAN', 'ARRAY', 'OBJECT']);
 const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'];
+const LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
+const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4})\b|\d{1,4}\/\d{4}/;
+const COMPANY_PHONES = new Set(['0972433318']);
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
 const HS_TOKEN_RE = /(?<![\d/]|(?:\d[.,]))(\d{4}(?:[.\s]?\d{2}){0,2})(?![\d/]|(?:[.,]\d))/g;
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*%/g;
@@ -75,7 +78,7 @@ export function selectAgentTools(allTools, userText = '', opts = {}) {
   const maxToolsPerTurn = opts.maxToolsPerTurn ?? opts.limit ?? 8;
   const sticky = Array.isArray(opts.stickyToolNames)
     ? opts.stickyToolNames
-    : (maxToolsPerTurn >= 6 ? CORE_STICKY : []);
+    : (maxToolsPerTurn >= 6 ? (maxToolsPerTurn >= 8 || LEGAL_TOOL_RE.test(normVi(userText)) ? LEGAL_STICKY : CORE_STICKY) : []);
   return createTenantProfile({ maxToolsPerTurn }).selectRelevantTools(allowed, userText, sticky);
 }
 
@@ -138,12 +141,16 @@ function buildEvidenceIndex(bundle) {
 
 function extractHsCandidates(text) {
   const out = [];
+  const phoneSpans = findPhoneSpans(text);
   for (const m of text.matchAll(HS_TOKEN_RE)) {
     const raw = m[1];
+    const endIdx = m.index + raw.length;
+    if (phoneSpans.some(([ps, pe]) => m.index < pe && endIdx > ps)) continue;
     const digits = raw.replace(/\D/g, '');
     if (digits.length < 4 || digits.length > 8) continue;
     const before = text.slice(Math.max(0, m.index - 8), m.index);
     const after = text.slice(m.index + raw.length, m.index + raw.length + 10);
+    if (digits.length === 4 && (/^20[1-3]\d$/.test(digits) || /\bun\s*$/i.test(before))) continue;
     if (digits.length === 4 && (after.startsWith('-') || /\bnăm\s*$/i.test(before))) continue;
     if (digits.length === 4 && (digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
     if (digits.length === 4 && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k)\b/i.test(after)) continue;
@@ -152,7 +159,8 @@ function extractHsCandidates(text) {
   return out;
 }
 
-export function buildSafeFallbackFromTraces(traces = []) {
+export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
+  const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? COMPANY_PHONES;
   const lines = [];
   for (const t of Array.isArray(traces) ? traces : []) {
     if (!t || t.ok === false || t.blocked) continue;
@@ -165,13 +173,14 @@ export function buildSafeFallbackFromTraces(traces = []) {
     if (row.taxVat != null) lines.push(`• VAT: ${String(row.taxVat).replace(/%+$/, '')}%`);
   }
   if (!lines.length) return EMPTY_FALLBACK;
-  return cheSdt(redact(`Dạ thông tin xác thực từ hệ thống tra cứu như sau ạ:\n${[...new Set(lines)].slice(0, 5).join('\n')}\n${DISCLAIMER}`));
+  return cheSdt(redact(`Dạ thông tin xác thực từ hệ thống tra cứu như sau ạ:\n${[...new Set(lines)].slice(0, 5).join('\n')}\n${DISCLAIMER}`), { allowPhones });
 }
 
 export function verifyGroundedReply(replyText, opts = {}) {
+  const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? COMPANY_PHONES;
   const traces = opts.traces || opts.toolTraces || [];
-  const clean = cheSdt(redact(cleanLatex(replyText).trim())).trim();
-  const fallbackText = buildSafeFallbackFromTraces(traces);
+  const clean = cheSdt(redact(cleanLatex(replyText).trim()), { allowPhones }).trim();
+  const fallbackText = buildSafeFallbackFromTraces(traces, { allowPhones });
   if (!clean) return { ok: false, reason: 'empty', fallbackText };
 
   const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.extra])];

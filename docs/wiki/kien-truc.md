@@ -1,5 +1,6 @@
 # Kiến trúc
 
+> Cập nhật: 2026-12-05 · commit: 8b9d62b
 > Cập nhật: 2026-12-04 · commit: b784aae
 > Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
@@ -79,7 +80,7 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Widget nhúng Shadow DOM & Livesite thử nghiệm (T1209) | `public/webchat/widget.js`, `public/webchat/demo.html`, `services/webchat-demo/server.js` |
 | Não Lễ Tân Đa Mặt Trận & rút gọn WebChat (T1210) | `core/receptionist-brain.js` |
 | Vòng lặp 28 công cụ Spec 009 & kiểm chứng chống bịa (T1301) | `core/quyen-tool-policy.js`, `core/quyen-agent-loop.js` |
-| Nhân cách Bé Quyên & Kho tri thức `FTS5` 12 thẻ (T1302) | `core/quyen-persona.js`, `core/knowledge-hub.js`, `core/knowledge/oz-tri-thuc-co-so.json` |
+| Nhân cách Bé Quyên & Kho tri thức `FTS5` 17 thẻ (T1302 + Spec 017) | `core/quyen-persona.js`, `core/knowledge-hub.js`, `core/knowledge/oz-tri-thuc-co-so.json` |
 | Cầu nối `ai-live-v1` & Adapter cước OZ Rates (T1303) | `core/ai-live-bridge.js`, `core/freight-neural-adapter.js` |
 | Đồng bộ ngữ cảnh thần kinh 3 tầng liên gói (T1304/T1305) | `core/neural-context.js`, `packs/cskh/neural-hook.js`, `services/webchat-demo/neural-wiring.js` |
 | Bộ chia kênh đầu ra 6 mặt trận qua `deliver` (T1401) | `channels/multi-channel.js:27`, `channels/web-chat.js:1`, `channels/zalo-oa.js:171`, `channels/messenger.js:142`, `channels/zalo-bot.js:13` |
@@ -88,6 +89,6 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Giao diện Bàn Lễ Tân Đa Kênh `/ban-le-tan` (T1403) | `public/reception/index.html:1`, `public/reception/app.js:1` |
 | Máy chủ Hub Đa Mặt Trận hợp nhất & Livesite nâng cấp (T1404) | `services/omnichannel/channels-setup.js:31`, `services/omnichannel/server.js:36`, `services/webchat-demo/server.js:44` |
 | Chuẩn hóa Luồng Lễ tân — Hải quan & Cổng duyệt câu hỏi (Spec 015) | `packs/hs/ho-so-thuoc-tinh.js:23`, `packs/hs/cong-duyet-cau-hoi.js:52`, `packs/hs/packages.js:38`, `packs/hs/flow-turn.js:65`, `packs/hs/render.js:434`, `core/receptionist-brain.js:39` |
-| Hạt nhân bảo mật WebChat, SSRF, `/metrics` & trang Lễ tân sạch (Spec 016) | `core/webchat-security.js:11`, `core/webchat-gateway.js:129`, `core/webhook.js:70`, `public/webchat/landing.html:1`, `core/redact.js:33` |
+| Hạt nhân bảo mật WebChat, SSRF, `/metrics` & trang Lễ tân sạch (Spec 016/017) | `core/webchat-security.js:1`, `core/ssrf-guard.js:1`, `core/webchat-gateway.js:1`, `core/identity-stitch.js:1`, `core/webhook.js:70`, `public/webchat/landing.html:1`, `core/redact.js:89` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).

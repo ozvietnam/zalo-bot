@@ -26,12 +26,13 @@ const MEDIA_NAME_RE = /^([a-f0-9]{24})\.(png|jpg|webp|gif)$/;
 const LOCAL_MEDIA_PATH_RE = /^\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif)$/;
 const MIME_BY_EXT = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 
-const MEDIA_URL_PART_RE = /((?:https?:\/\/[^\s]+)?\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif))/g;
-const MEDIA_URL_EXACT_RE = /^(?:https?:\/\/[^\s]+)?\/api\/webchat\/media\/[a-f0-9]{24}\.(?:png|jpg|webp|gif)$/;
+const MEDIA_URL_CORE = '(?:https?:\\/\\/[A-Za-z0-9.-]+(?::\\d{1,5})?)?\\/api\\/webchat\\/media\\/[a-f0-9]{24}\\.(?:png|jpg|webp|gif)';
+const MEDIA_URL_PART_RE = new RegExp(`((?<=^|\\s)${MEDIA_URL_CORE}(?=$|\\s))`, 'g');
+const MEDIA_URL_EXACT_RE = new RegExp(`^${MEDIA_URL_CORE}$`);
 const formatTextOnce = (s, fmt) => (fmt ? fmt(String(s ?? '')) : String(s ?? ''));
-const maskOut = (s, fmt = null) => formatTextOnce(s, fmt)
+const maskOut = (s, fmt = null, allowPhones = new Set()) => formatTextOnce(s, fmt)
   .split(MEDIA_URL_PART_RE)
-  .map((part) => (MEDIA_URL_EXACT_RE.test(part) ? part : cheSdt(redact(part))))
+  .map((part) => (MEDIA_URL_EXACT_RE.test(part) ? part : cheSdt(redact(part), { allowPhones })))
   .join('');
 
 export function createWebchatGateway({
@@ -47,6 +48,8 @@ export function createWebchatGateway({
   allowedOrigins = DEFAULT_WEBCHAT_ORIGINS,
   sessionSecret = 'oz-wc-dev-secret',
   requireVisitorToken = false,
+  exposeProfile = false,
+  companyPhones = new Set(['0972433318']),
   maxPerMin = 30,
   maxIpPerMin = Math.max(maxPerMin * 2, 60),
   maxBodyBytes = 2_500_000,
@@ -89,7 +92,7 @@ export function createWebchatGateway({
       id: `live-${entry.seq ?? ++msgSeq}`,
       chatId: entry.chatId,
       speaker: speakerOverride || (state === 'human' ? 'nhan-vien' : 'bot'),
-      text: maskOut(entry.text, formatText),
+      text: maskOut(entry.text, formatText, companyPhones),
       at: entry.at || now().toISOString(),
     });
     emitSse(entry.chatId, 'state', { chatId: entry.chatId, state });
@@ -153,9 +156,9 @@ export function createWebchatGateway({
     claimedVisitors.add(visitorId);
     const chatId = `web:${visitorId}`;
     const messages = store.messages.recent(chatId, 40).map((m) => ({
-      id: m.id, speaker: m.speaker, text: maskOut(m.text, formatText), at: m.at,
+      id: m.id, speaker: m.speaker, text: maskOut(m.text, formatText, companyPhones), at: m.at,
     }));
-    const profile = identityStitch?.getProfileByConv?.(chatId) ?? null;
+    const profile = exposeProfile ? (identityStitch?.getProfileByConv?.(chatId) ?? null) : null;
     return sendJson(res, 200, { ok: true, visitorId, chatId, state: handoff?.stateOf?.(chatId) ?? 'bot', profile, messages }, cors);
   }
 
@@ -221,6 +224,7 @@ export function createWebchatGateway({
           displayName: userName,
           text: `${text} ${caption}`.trim(),
           labels: imageInfo?.labels ?? [],
+          phoneVerified: false,
         });
       } catch (e) { log.warn?.('[webchat-gateway] observeTurn:', redact(e?.message)); }
     }

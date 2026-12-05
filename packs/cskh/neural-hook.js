@@ -6,6 +6,8 @@ import { firstValidHs } from '../../core/neural-context.js';
 import { stripUnverifiedAiBlocks, verifyGroundedReply } from '../../core/quyen-tool-policy.js';
 import { lookupFreightRate } from './router.js';
 
+const COMPANY_PHONES = new Set(['0972433318']);
+const maskSafe = (s, allowPhones = COMPANY_PHONES) => cheSdt(redact(String(s ?? '')), { allowPhones });
 const PRONOUN_OR_QTY_RE = /^(?:nay|do|kia|vua roi|tren|moi|\d+(?:[.,]\d+)?\s*(?:kg|tan|cbm|m3|khoi))(?:\s|$)/;
 
 export function resolveContextItem(routeItemName, activeItem) {
@@ -39,6 +41,7 @@ export async function runFreightQuote(turn, ctx, params, freightMcpTool, freight
 }
 
 export async function runHsAgentTurn(turn, ctx, bd, agentLoop, snap) {
+  const allowPhones = bd.companyPhones?.size ? bd.companyPhones : COMPANY_PHONES;
   const res = await agentLoop.run({
     text: bd.enrichedText || turn.text || '',
     tools: Array.isArray(bd.toolsList) ? bd.toolsList : [],
@@ -49,6 +52,7 @@ export async function runHsAgentTurn(turn, ctx, bd, agentLoop, snap) {
     personaPrompt: bd.personaPrompt || '',
     pendingPaidCall: snap?.pendingPaidCall || null,
     nowIso: ctx.now?.().toISOString?.(),
+    companyPhones: allowPhones,
   });
   const sess = ctx.session?.get?.() || {};
   const next = {};
@@ -65,13 +69,14 @@ export async function runHsAgentTurn(turn, ctx, bd, agentLoop, snap) {
   if (hs || item) next.last = { ...(sess.last || {}), ...(hs ? { maHs: hs } : {}), ...(item ? { tenHang: item } : {}) };
   if (item && !sess.hoSo?.moTa) next.hoSo = { ...(sess.hoSo || {}), moTa: item };
   if (Object.keys(next).length) ctx.session?.set?.(next);
-  const interests = (item || hs) ? [{ ...(item ? { mon: cheSdt(String(item)).slice(0, 80) } : {}), ...(hs ? { hs } : {}) }] : [];
+  const interests = (item || hs) ? [{ ...(item ? { mon: maskSafe(item, allowPhones).slice(0, 80) } : {}), ...(hs ? { hs } : {}) }] : [];
   const ev = [...(bd.evidence || []), ...(res.evidence || [])];
   if (res.status === 'job_started' && res.job) return { replies: [{ text: res.replyText }], evidence: ev, handoff: null, labels: ['hs-agent'], jobs: [res.job], interests };
   return { replies: res.replyText ? [{ text: res.replyText }] : [], evidence: ev, handoff: null, labels: ['hs-agent'], interests };
 }
 
-export function runHsJobResult(job, res, ctx) {
+export function runHsJobResult(job, res, ctx, opts = {}) {
+  const allowPhones = opts?.companyPhones?.size ? opts.companyPhones : COMPANY_PHONES;
   const sess = ctx?.session?.get?.() || {};
   ctx?.session?.set?.({ pendingPaidCall: null, choKhachTraLoi: false });
   if (res == null) {
@@ -94,6 +99,7 @@ export function runHsJobResult(job, res, ctx) {
   const v = verifyGroundedReply(lines.join('\n'), {
     evidence,
     traces: [{ name: job.resultTool || 'ket_qua_phan_loai', ok: true, result: clean }],
+    allowPhones,
   });
   const replyText = v.ok ? v.text : v.fallbackText;
   if (hs || ten) {
@@ -102,6 +108,6 @@ export function runHsJobResult(job, res, ctx) {
       ...(ten && !sess.hoSo?.moTa ? { hoSo: { ...(sess.hoSo || {}), moTa: ten } } : {}),
     });
   }
-  const interests = (ten || hs) ? [{ ...(ten ? { mon: cheSdt(ten).slice(0, 80) } : {}), ...(hs ? { hs } : {}) }] : [];
+  const interests = (ten || hs) ? [{ ...(ten ? { mon: maskSafe(ten, allowPhones).slice(0, 80) } : {}), ...(hs ? { hs } : {}) }] : [];
   return { replies: [{ text: replyText }], evidence, handoff: null, labels: ['hs-agent'], interests };
 }

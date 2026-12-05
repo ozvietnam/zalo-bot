@@ -1,7 +1,7 @@
 // Tóm tắt ký ức dài hạn Tầng 2 (T1203, Spec 012).
 // Tuân thủ Điều VI (< 180 dòng, 0 dependency ngoài) và Điều IX (che SĐT + bí mật tuyệt đối).
 import { redact } from './redact.js';
-import { cheSdt, looksLikeHsCode } from './sdt.js';
+import { cheSdt, looksLikeHsCode, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { isCloser, normVi } from './text.js';
 
 const MAX_SUMMARY_CHARS = 800;
@@ -15,7 +15,7 @@ const HS_RE = /(?<![\d/]|(?:\d[.,]))([1-9]\d{3})([.\s]?)(\d{2})\2(\d{2})(?![\d/]
 const LABELED_PRODUCT_RE = /(?:tên hàng|mặt hàng|hàng hóa|sản phẩm|mô tả)\s*:\s*([^.\n;?!]{2,90})/i;
 const DEMAND_PRODUCT_RE = /(?:cần nhập khẩu|muốn nhập khẩu|nhập khẩu|cần nhập|muốn nhập|hỏi nhập|xuất khẩu|nhờ gửi|gửi hàng|tìm nguồn|phân loại|tra mã|cần mua|cho em hỏi|báo giá(?:\s+(?:giúp|cho)\s+(?:em|mình|anh|chị))?)\s+(?:lô\s+|mặt hàng\s+|hàng\s+)?([^.\n;?!]{3,110})/i;
 
-const maskAll = (s) => cheSdt(redact(String(s ?? '')).replace(EXTRA_SECRETS, '***'));
+const maskAll = (s, companyPhones = DEFAULT_COMPANY_PHONES) => cheSdt(redact(String(s ?? '')).replace(EXTRA_SECRETS, '***'), { allowPhones: companyPhones });
 
 function cleanDemandPhrase(raw) {
   const s = String(raw ?? '')
@@ -35,7 +35,7 @@ function extractRequests(normText, reqs) {
   if (/(?:khieu nai|den bu|hong hang|mat hang|thieu hang|sai hang|tre hang|hoan tien)/.test(normText)) reqs.add('Khiếu nại / sự cố');
 }
 
-function extractBulletsFromOlder(olderMessages, prevHs = []) {
+function extractBulletsFromOlder(olderMessages, prevHs = [], companyPhones = DEFAULT_COMPANY_PHONES) {
   const products = [];
   const hsCodes = new Set(prevHs);
   const metrics = [];
@@ -45,7 +45,7 @@ function extractBulletsFromOlder(olderMessages, prevHs = []) {
   for (const m of olderMessages) {
     const speaker = typeof m === 'string' ? 'khach' : (m?.speaker ?? (m?.role === 'assistant' ? 'bot' : 'khach'));
     const raw = typeof m === 'string' ? m : (m?.text ?? m?.content ?? '');
-    const clean = maskAll(raw).replace(/\s+/g, ' ').trim();
+    const clean = maskAll(raw, companyPhones).replace(/\s+/g, ' ').trim();
     if (!clean) continue;
 
     for (const match of clean.matchAll(HS_RE)) {
@@ -101,7 +101,7 @@ function capLength(bullets, maxChars) {
   return text;
 }
 
-export function createMemorySummary({ maxRecentTurns = 12, maxBullets = 8 } = {}) {
+export function createMemorySummary({ maxRecentTurns = 12, maxBullets = 8, companyPhones = DEFAULT_COMPANY_PHONES } = {}) {
   const recentLimit = Math.max(0, Number(maxRecentTurns) || 0);
   const bulletLimit = Math.max(1, Number(maxBullets) || 8);
 
@@ -112,7 +112,7 @@ export function createMemorySummary({ maxRecentTurns = 12, maxBullets = 8 } = {}
   function buildEpisodicSummary(messages, prevSummary = '') {
     const prevRaw = String(prevSummary ?? '')
       .split(/\r?\n/)
-      .map((l) => maskAll(l.replace(/^[-•*]\s*/, '').trim()))
+      .map((l) => maskAll(l.replace(/^[-•*]\s*/, '').trim(), companyPhones))
       .filter(Boolean);
 
     const prevHs = [];
@@ -127,13 +127,13 @@ export function createMemorySummary({ maxRecentTurns = 12, maxBullets = 8 } = {}
 
     const older = shouldSummarize(messages) ? messages.slice(0, messages.length - recentLimit) : [];
     const freshLines = older.length
-      ? extractBulletsFromOlder(older, prevHs)
+      ? extractBulletsFromOlder(older, prevHs, companyPhones)
       : (prevHs.length ? [`Mã HS từng nhắc: ${[...new Set(prevHs)].slice(-5).join(', ')}`] : []);
     if (!prevLines.length && !freshLines.length) return '';
 
     const byKey = new Map();
     for (const raw of [...prevLines, ...freshLines]) {
-      const clean = maskAll(raw.trim());
+      const clean = maskAll(raw.trim(), companyPhones);
       if (!clean) continue;
       const key = normBulletKey(clean) || normVi(clean);
       if (byKey.has(key)) byKey.delete(key);
@@ -142,7 +142,7 @@ export function createMemorySummary({ maxRecentTurns = 12, maxBullets = 8 } = {}
 
     const merged = [...byKey.values()];
     if (!merged.length) return '';
-    return maskAll(capLength(merged.slice(-bulletLimit), MAX_SUMMARY_CHARS));
+    return maskAll(capLength(merged.slice(-bulletLimit), MAX_SUMMARY_CHARS), companyPhones);
   }
 
   return { shouldSummarize, buildEpisodicSummary };

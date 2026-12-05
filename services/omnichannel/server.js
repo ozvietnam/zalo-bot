@@ -28,6 +28,7 @@ import { createBrain } from '../../packs/hs/brain.js';
 import { createEditor } from '../../packs/hs/editor.js';
 import { createWebchatNeuralWiring } from '../webchat-demo/neural-wiring.js';
 import { buildOmnichannelAdapters } from './channels-setup.js';
+import { loadSharedConfig } from '../../core/config.js';
 import { redact } from '../../core/redact.js';
 import { cheSdt } from '../../core/sdt.js';
 import { DEFAULT_WEBCHAT_ORIGINS, canReadMetrics, resolveWebchatSecret } from '../../core/webchat-security.js';
@@ -50,9 +51,28 @@ export async function createOmnichannelApp(opts = {}) {
 
   const now = opts.now ?? (() => new Date());
   const log = opts.log ?? console;
+  const sharedCfg = loadSharedConfig(env);
+  const config = {
+    ...sharedCfg,
+    staffChatId: opts.staffChatId ?? sharedCfg.staffChatId,
+    staffUsers: new Set(),
+    botNames: ['Lễ tân OZ', 'OZ Bot', 'Bé Quyên'],
+    webhookPath: env.ZALO_WEBHOOK_PATH || '/webhook/zalo-bot',
+    capChatDay: opts.capChatDay ?? 200,
+    capGroupDay: 500,
+    capAllDay: opts.capAllDay ?? 5000,
+    capVoiceDay: Number(env.CAP_VOICE_DAY || 20),
+    voiceReplies: env.VOICE_REPLIES || 'off',
+    dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
+    rateLimitPerMin: 30,
+    dangTraSauMs: 1500,
+    cauTamSauMs: 60_000,
+    ...(opts.companyPhones ? { companyPhones: opts.companyPhones } : {}),
+    ...(opts.bannedPatterns ? { bannedPatterns: opts.bannedPatterns } : {}),
+  };
   const store = openStore(dbPath);
-  const identityStitch = createIdentityStitch({ dbPath: stitchPath, store, now });
-  const memorySummary = createMemorySummary({ maxRecentTurns: opts.summaryThreshold ?? 4 });
+  const identityStitch = createIdentityStitch({ dbPath: stitchPath, store, companyPhones: config.companyPhones, now });
+  const memorySummary = createMemorySummary({ maxRecentTurns: opts.summaryThreshold ?? 4, companyPhones: config.companyPhones });
   const debouncer = createDebouncer({ windowMs: opts.debounceMs ?? Number(env.OMNICHANNEL_DEBOUNCE_MS || env.WEBCHAT_DEBOUNCE_MS || 1500) });
   const queue = createQueue();
   const erpLeads = [];
@@ -66,29 +86,9 @@ export async function createOmnichannelApp(opts = {}) {
     secret: opts.webchatSecret ?? env.WEBCHAT_SECRET ?? 'omni-webchat-secret',
     onDeliver(entry) {
       gateway?.notifyDeliver?.(entry, pendingStaffChats.has(entry.chatId) ? 'nhan-vien' : null);
-      reception?.publishEvent?.({ type: 'bot-reply', convId: entry.chatId, text: cheSdt(redact(entry.text)), at: entry.at });
+      reception?.publishEvent?.({ type: 'bot-reply', convId: entry.chatId, text: cheSdt(redact(entry.text), { allowPhones: config.companyPhones }), at: entry.at });
     },
   });
-
-  const config = {
-    staffChatId: opts.staffChatId ?? (env.STAFF_CHAT_ID || ''),
-    staffUsers: new Set(),
-    botNames: ['Lễ tân OZ', 'OZ Bot', 'Bé Quyên'],
-    hotline: env.HOTLINE || '0972 433 318',
-    webhookPath: env.ZALO_WEBHOOK_PATH || '/webhook/zalo-bot',
-    capChatDay: opts.capChatDay ?? 200,
-    capGroupDay: 500,
-    capAllDay: opts.capAllDay ?? 5000,
-    capVoiceDay: Number(env.CAP_VOICE_DAY || 20),
-    voiceReplies: env.VOICE_REPLIES || 'off',
-    dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
-    bannedPatterns: [],
-    humanIdleMs: 7_200_000,
-    sessionTtlMs: 7_200_000,
-    rateLimitPerMin: 30,
-    dangTraSauMs: 1500,
-    cauTamSauMs: 60_000,
-  };
 
   const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : {
     async listTools() { return []; },
@@ -124,14 +124,14 @@ export async function createOmnichannelApp(opts = {}) {
     store,
     channel: adapters.multiChannel,
     now,
-    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
+    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
     log: (...a) => log.error?.('[omni-gate]', redact(a.join(' '))),
   });
   handoff = createHandoff({ store, gate, config, now, log: (...a) => log.error?.('[omni-handoff]', redact(a.join(' '))) });
 
   const cskhPack = createCskhPack({
-    enabled: true, erpLeadClient: neural.erpLeadClient, brainDecisions, agentLoop: neural.agentLoop, freightAdapter: neural.freightAdapter, neuralContext: neural.neuralContext,
+    enabled: true, erpLeadClient: neural.erpLeadClient, brainDecisions, agentLoop: neural.agentLoop, freightAdapter: neural.freightAdapter, neuralContext: neural.neuralContext, companyPhones: config.companyPhones,
   });
   neural.setCskhPack(cskhPack);
   const packs = (await loadPacks(join(ROOT, 'packs'))).filter((p) => p.id !== 'cskh').concat([cskhPack]);
@@ -151,6 +151,8 @@ export async function createOmnichannelApp(opts = {}) {
     runTask: (k, fn) => queue.run(k, fn),
     allowedOrigins: opts.allowedOrigins ?? (env.WEBCHAT_ALLOWED_ORIGINS || DEFAULT_WEBCHAT_ORIGINS),
     sessionSecret, requireVisitorToken,
+    exposeProfile: Boolean(opts.demoPanel),
+    companyPhones: config.companyPhones,
     ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
     ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
     publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
@@ -166,7 +168,7 @@ export async function createOmnichannelApp(opts = {}) {
     engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: observeInbound,
     runTask: (k, fn) => queue.run(k, fn), now, log,
   });
-  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, now, log });
+  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, companyPhones: config.companyPhones, now, log });
   const ops = createOps({ store, gate, config, mcp, channel: adapters.zaloBotChannel || adapters.multiChannel, now, log });
   const backup = createBackup({ store, dataDir: config.dataDir, now, log });
   const zaloWebhook = adapters.zaloBotChannel ? createWebhookHandler({
@@ -190,7 +192,7 @@ export async function createOmnichannelApp(opts = {}) {
       return;
     }
     if (req.method === 'GET' && pathName === '/metrics') {
-      if (!canReadMetrics(req, opts.metricsToken ?? env.METRICS_TOKEN ?? '')) {
+      if (!canReadMetrics(req, opts.metricsToken ?? config.metricsToken ?? '')) {
         res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'unauthorized' })); return;
       }
       const rawSince = (url.searchParams.get('since') ?? '').trim();

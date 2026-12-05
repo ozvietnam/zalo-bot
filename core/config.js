@@ -1,4 +1,5 @@
 // Cấu hình có kiểm tra, đóng băng. Lỗi nêu rõ tên biến để người vận hành sửa nhanh.
+import { DEFAULT_HOTLINE, normPhoneDigits } from './sdt.js';
 
 const MODES = ['webhook', 'polling'];
 
@@ -18,33 +19,25 @@ function int(env, k, def, min = 0) {
 const list = (env, k, sep = ',') =>
   str(env, k).split(sep).map((s) => s.trim()).filter(Boolean);
 
-/** 0985 559 918 | +84985559918 | 84985559918 -> 0985559918 */
-function normPhone(p) {
-  let d = String(p).replace(/\D/g, '');
-  if (d.startsWith('84') && d.length === 11) d = '0' + d.slice(2);
-  return d;
-}
-
 function patterns(env, k) {
   return list(env, k, ';').map((src) => {
     try { return new RegExp(src, 'i'); } catch (e) { throw new Error(`${k}: mẫu regex không hợp lệ "${src}" (${e.message})`); }
   });
 }
 
-export function loadConfig(env = process.env) {
-  const zaloToken = str(env, 'ZALO_BOT_TOKEN');
-  if (!zaloToken) throw new Error('ZALO_BOT_TOKEN là bắt buộc');
-  const mode = str(env, 'ZALO_MODE', 'webhook').toLowerCase();
-  if (!MODES.includes(mode)) throw new Error(`ZALO_MODE phải là ${MODES.join(' | ')} (nhận "${mode}")`);
-
+/** Đọc cấu hình dùng chung cho cả bot Zalo lẫn WebChat/Omnichannel (không bắt buộc ZALO_BOT_TOKEN). */
+export function loadSharedConfig(env = process.env) {
   const voiceReplies = str(env, 'VOICE_REPLIES', 'summary').toLowerCase();
   if (!['off', 'summary', 'always'].includes(voiceReplies)) {
     throw new Error(`VOICE_REPLIES phải là off | summary | always (nhận "${voiceReplies}")`);
   }
+  const hotline = str(env, 'HOTLINE', DEFAULT_HOTLINE);
+  const companyPhones = new Set([
+    ...list(env, 'COMPANY_PHONES').map(normPhoneDigits),
+    normPhoneDigits(hotline),
+  ].filter(Boolean));
 
   return Object.freeze({
-    zaloToken,
-    mode,
     port: int(env, 'PORT', 3010, 1),
     webhookPath: str(env, 'ZALO_WEBHOOK_PATH', '/webhook/zalo'),
     webhookSecret: str(env, 'ZALO_WEBHOOK_SECRET'),
@@ -58,7 +51,7 @@ export function loadConfig(env = process.env) {
     staffUsers: new Set(list(env, 'STAFF_USERS')),
     staffChatId: str(env, 'STAFF_CHAT_ID'),
     dataDir: str(env, 'DATA_DIR', './data'),
-    companyPhones: new Set(list(env, 'COMPANY_PHONES').map(normPhone).filter(Boolean)),
+    companyPhones,
     capChatDay: int(env, 'CAP_CHAT_DAY', 8, 0),
     capGroupDay: int(env, 'CAP_GROUP_DAY', 200, 0),
     capAllDay: int(env, 'CAP_ALL_DAY', 300, 0),
@@ -66,7 +59,7 @@ export function loadConfig(env = process.env) {
     // Khoảng lặng để phòng 'human' tự về 'bot' (Điều II). Biến riêng, KHÔNG dùng SESSION_TTL_MS: hết hạn
     // phiên hội thoại và nhường phòng cho người là hai việc khác nhau, vận hành chỉnh độc lập.
     humanIdleMs: int(env, 'HUMAN_IDLE_MS', 7_200_000, 1),
-    hotline: str(env, 'HOTLINE', '0972 433 318'),
+    hotline,
     bannedPatterns: Object.freeze(patterns(env, 'BANNED_PATTERNS')),
     botNames: Object.freeze(list(env, 'BOT_NAMES')),
     publicBaseUrl: str(env, 'PUBLIC_BASE_URL', 'https://chatbot.uythacnhapkhau.com'),
@@ -95,5 +88,17 @@ export function loadConfig(env = process.env) {
     menuSo03: /^(1|true|yes)$/i.test(str(env, 'MENU_SO_0_3', '')),
     metricsToken: str(env, 'METRICS_TOKEN', ''),
     webchatPublicUrl: str(env, 'WEBCHAT_PUBLIC_URL', 'https://letan-web.uythacnhapkhau.com'),
+  });
+}
+
+export function loadConfig(env = process.env) {
+  const zaloToken = str(env, 'ZALO_BOT_TOKEN');
+  if (!zaloToken) throw new Error('ZALO_BOT_TOKEN là bắt buộc');
+  const mode = str(env, 'ZALO_MODE', 'webhook').toLowerCase();
+  if (!MODES.includes(mode)) throw new Error(`ZALO_MODE phải là ${MODES.join(' | ')} (nhận "${mode}")`);
+  return Object.freeze({
+    zaloToken,
+    mode,
+    ...loadSharedConfig(env),
   });
 }

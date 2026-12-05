@@ -162,3 +162,14 @@ test('kiemSoTheoGiaTri: số 0 và 0.0, 0% và 0,0%', () => {
   assert.equal(kiemSoTheoGiaTri('Thuế 0%', 'Thuế ưu đãi 5%').hopLe, false);
 });
 
+test('ZALO-R2-05: STK_SAU bắt tới 5 từ nối và giữ nguyên tờ khai tk / mã HS', () => {
+  const stk14 = ghep('1903', '5566', '7788', '99');
+  const tk12 = ghep('1052', '3456', '7890');
+  assert.equal(cheSoTaiKhoan(`tài khoản ${stk14}`), 'tài khoản ***');
+  assert.equal(cheSoTaiKhoan(`${stk14} Vietcombank`), '*** Vietcombank');
+  assert.equal(cheSoTaiKhoan(`tài khoản ngân hàng ACB ${stk14}`), 'tài khoản ngân hàng ACB ***');
+  assert.equal(cheSoTaiKhoan(`tài khoản công ty tại ngân hàng ACB ${stk14}`), 'tài khoản công ty tại ngân hàng ACB ***');
+  assert.equal(cheSoTaiKhoan(`tờ khai tk ${tk12}`), `tờ khai tk ${tk12}`);
+  assert.equal(cheSoTaiKhoan('mã HS 84137090 ACB'), 'mã HS 84137090 ACB');
+});
+

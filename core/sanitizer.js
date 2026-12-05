@@ -6,7 +6,7 @@ const CHAY_SO = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
 const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+khoản|tai\\s+khoan|tk|ngân\\s+hàng|ngan\\s+hang|bank|vietcombank|vcb|techcombank|tcb|mbbank|mb\\s+bank|mb|acb|bidv|agribank|tpbank|vpbank|sacombank|vietinbank|ctg|vib|ocb|shb|msb|hdbank|eximbank|scb|lienvietpostbank|lpbank|bac\\s*a\\s*bank|baoviet\\s*bank|pvcombank|kienlongbank|nam\\s*a\\s*bank|seabank|pg\\s*bank|saigonbank|shinhan(?:\\s*bank)?|woori(?:\\s*bank)?)';
 const SO_STK = '(\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
 // Nhóm 1 = từ khoá, nhóm 2 = dãy số (STK_SAU); nhóm 1 = dãy số, nhóm 2 = từ khoá (STK_TRUOC)
-const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s+[\\p{L}]+){0,3}\\s*[:#-]?\\s*${SO_STK}(?!\\d)`, 'giu');
+const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s+[\\p{L}]+){0,5}\\s*[:#-]?\\s*${SO_STK}(?!\\d)`, 'giu');
 const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}\\s*[:#-]?\\s*(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])`, 'giu');
 // Mã HS viết có dấu chấm (8437.10.99) không bao giờ là số tài khoản
 const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
@@ -15,6 +15,7 @@ const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 const RE_NGHIEP_VU = /(?:tờ\s*khai|to\s*khai|mã\s*hs|ma\s*hs|hs\s*code|nhóm\s*hs|nhom\s*hs|mã\s*hàng|ma\s*hang)(?:\s*tk)?\s*[:#-]?\s*$/i;
 // 'tk' đứng một mình là từ khoá yếu (còn là viết tắt của "tờ khai"), đòi >= 9 chữ số
 const RE_TU_KHOA_YEU = /^tk$/i;
+const RE_DON_VI_SAU = /^\s*(?:đ|đồng|vn[dđ]|usd|t[eệ]|rmb|triệu|nghìn|ngàn|tỷ|%|kg|g|mm|cm|m3|cbm|t[aấ]n|c[aá]i|chi[eế]c)(?![\p{L}\p{N}])/iu;
 
 /** Mã HS có phải không? Dài 8 hoặc 10 số, không bắt đầu bằng `0`. */
 export function looksLikeHs(raw) {
@@ -123,6 +124,7 @@ export function timKhoangStk(text) {
       const soChuan = soRaw.replace(/\D/g, '');
       if (soChuan.length >= nguong && soChuan.length <= 19) {
         const idx = sau ? m.index + m[0].lastIndexOf(soRaw) : m.index;
+        if (RE_DON_VI_SAU.test(src.slice(idx + soRaw.length, idx + soRaw.length + 14))) continue;
         spans.push([idx, idx + soRaw.length]);
       }
     }

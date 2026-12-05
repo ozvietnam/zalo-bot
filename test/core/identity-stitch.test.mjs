@@ -121,10 +121,12 @@ test('T1203: khâu nối 3 mặt trận Zalo Bot ↔ WebChat ↔ Messenger khi c
   });
   clock.tick();
 
+  // WebChat chưa xác thực OTP chỉ lưu lead_phone cho Đơn nháp, chưa gán phoneVerified
   const stitchedWeb = stitch.observeTurn({
     convId: 'web:vis_9',
     channel: 'web-chat',
     text: `Gọi lại ${FAKE_PHONE_1.slice(0, 4)}.${FAKE_PHONE_1.slice(4, 7)}.${FAKE_PHONE_1.slice(7)} nhé`,
+    phoneVerified: true, // WebChat chỉ khâu nối đa kênh khi SĐT đã xác thực (ZALO-R2-03)
   });
   clock.tick();
 
@@ -160,13 +162,13 @@ test('T1203: khâu nối chuyển toàn bộ person_links của hồ sơ nguồn
 
   const target = stitch.observeTurn({ convId: 'oa:101', channel: 'zalo-oa', text: `Số chị ${FAKE_PHONE_1}` });
   const srcA = stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: 'Em xem cước' });
-  stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: `Nhầm, số phụ ${FAKE_PHONE_2}` });
+  stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: `Nhầm, số phụ ${FAKE_PHONE_2}`, phoneVerified: true });
   // Liên kết thêm một conv khác trỏ tới cùng personId của web:vis_a rồi hợp nhất sang target
   stitch.observeTurn({ convId: 'fb:202', channel: 'messenger', text: `Số cũ ${FAKE_PHONE_2}` });
   assert.equal(stitch.getProfileByConv('fb:202').personId, srcA.personId);
 
   // Khi web:vis_a xác nhận lại SĐT chính trùng với target, cả web:vis_a và fb:202 phải theo về target
-  const merged = stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: `Số chính của em là ${FAKE_PHONE_1}` });
+  const merged = stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: `Số chính của em là ${FAKE_PHONE_1}`, phoneVerified: true });
   assert.equal(merged.personId, target.personId);
   assert.equal(stitch.getProfileByConv('fb:202').personId, target.personId);
 
@@ -232,6 +234,7 @@ test('T1203: hợp nhất nhãn loại trùng theo tên và bảo vệ nguồn s
     convId: 'web:vis_lbl',
     channel: 'web-chat',
     text: FAKE_PHONE_1,
+    phoneVerified: true, // Đã xác thực mới hợp nhất nhãn đa kênh (ZALO-R2-03)
   });
 
   const byName = new Map(merged.labels.map((l) => [l.nhan, l]));
@@ -265,7 +268,7 @@ test('T1203: hợp nhất interests tối đa 20 mục mới nhất không trùn
   stitch.updateSummary('web:vis_m2', `- Cần máy bơm công nghiệp\n- Hỏi thêm bộ biến đổi điện`);
   clock.tick();
 
-  const merged = stitch.observeTurn({ convId: 'web:vis_m2', channel: 'web-chat', text: FAKE_PHONE_1 });
+  const merged = stitch.observeTurn({ convId: 'web:vis_m2', channel: 'web-chat', text: FAKE_PHONE_1, phoneVerified: true });
   assert.equal(merged.displayName, 'Anh Khoa'); // đích chưa có tên → bổ sung từ nguồn
   assert.equal(merged.interests.length, 20);
   const keys = merged.interests.map((x) => `${x.mon}|${x.hs}`);
@@ -300,9 +303,76 @@ test('T1203: đọc hợp nhất sẵn từ store.customers khi truyền store v
   assert.equal(p1.labels.some((l) => l.nhan === 'da-bao-gia' && l.nguon === 'staff:u2'), true);
 
   clock.tick();
-  const p2 = stitch.observeTurn({ convId: 'web:vis_store', channel: 'web-chat', text: `Số chị ${FAKE_PHONE_1}` });
+  const p2 = stitch.observeTurn({ convId: 'web:vis_store', channel: 'web-chat', text: `Số chị ${FAKE_PHONE_1}`, phoneVerified: true });
   assert.equal(p2.personId, p1.personId);
   assert.equal(p2.interests.some((i) => i.mon === 'tủ điều khiển'), true);
+});
+
+test('ZALO-R2-03: WebChat chưa xác thực KHÔNG chiếm dụng hay đặt chỗ trước person_id nạn nhân; chỉ gộp sau verifyPhone', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'r203-stitch-'));
+  const legacyDbPath = join(dir, 'legacy.db');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  // 1. Tương thích DB cũ chưa có cột lead_phone
+  const rawLegacy = new DatabaseSync(legacyDbPath);
+  rawLegacy.exec(`
+    CREATE TABLE person_profiles (
+      person_id TEXT PRIMARY KEY, phone TEXT UNIQUE, display_name TEXT, summary TEXT,
+      labels_json TEXT NOT NULL DEFAULT '[]', interests_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE person_links (conv_id TEXT PRIMARY KEY, person_id TEXT NOT NULL, channel TEXT NOT NULL, linked_at TEXT NOT NULL);
+    INSERT INTO person_profiles VALUES ('p_old', '${FAKE_PHONE_1}', 'Khách Cũ', NULL, '[]', '[]', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z');
+    INSERT INTO person_links VALUES ('zb_legacy', 'p_old', 'zalo-bot', '2026-01-01T00:00:00.000Z');
+  `);
+  rawLegacy.close();
+
+  const stitch = createIdentityStitch({ dbPath: legacyDbPath, companyPhones: new Set(['0972433318']) });
+  t.after(() => stitch.close());
+
+  // 2. Post-hijacking: WebChat chưa xác thực gửi trùng SĐT nạn nhân -> KHÔNG được gộp vào p_old
+  stitch.updateSummary('zb_legacy', '- Bí mật đơn hàng của khách cũ');
+  const attackerAfter = stitch.observeTurn({
+    convId: 'web:attacker_after',
+    channel: 'web-chat',
+    text: `Số em ${FAKE_PHONE_1}`,
+    phoneVerified: false,
+  });
+  assert.notEqual(attackerAfter.personId, 'p_old');
+  assert.equal(attackerAfter.phoneVerified, false);
+  assert.equal(attackerAfter.summary, null);
+  assert.equal(stitch.getRawPhoneForLead('web:attacker_after'), FAKE_PHONE_1);
+  assert.deepEqual(stitch.getProfileByConv('zb_legacy').linkedConvs.map((c) => c.convId), ['zb_legacy']);
+
+  // 3. Pre-hijacking: Kẻ tấn công đăng ký trước SĐT nạn nhân trên WebChat -> nạn nhân chat Zalo sau KHÔNG bị dính vào phiên attacker
+  const attackerBefore = stitch.observeTurn({
+    convId: 'web:attacker_before',
+    channel: 'web-chat',
+    text: `Đặt chỗ trước ${FAKE_PHONE_2}`,
+  });
+  const attacker2 = stitch.observeTurn({
+    convId: 'web:attacker_2',
+    channel: 'web-chat',
+    text: `Gửi trùng luôn ${FAKE_PHONE_2}`,
+  });
+  assert.notEqual(attackerBefore.personId, attacker2.personId);
+
+  const victim2 = stitch.observeTurn({
+    convId: 'zb_victim_2',
+    channel: 'zalo-bot',
+    displayName: 'Nạn Nhân 2',
+    text: `Số thật ${FAKE_PHONE_2}`,
+  });
+  assert.notEqual(victim2.personId, attackerBefore.personId);
+  assert.notEqual(victim2.personId, attacker2.personId);
+  assert.equal(victim2.phoneVerified, true);
+
+  // 4. verifyPhone hợp lệ mới thực hiện khâu nối; SĐT công ty bị từ chối
+  assert.equal(stitch.verifyPhone('web:attacker_before', '0972433318'), null);
+  const verified = stitch.verifyPhone('web:attacker_before', FAKE_PHONE_2);
+  assert.equal(verified.personId, victim2.personId);
+  assert.equal(verified.phoneVerified, true);
+  assert.deepEqual(stitch.getProfileByConv('zb_victim_2').linkedConvs.map((c) => c.convId).sort(), ['web:attacker_before', 'zb_victim_2']);
 });
 
 test('T1203: updateSummary che SĐT, cập nhật updated_at và trả null cho conv chưa có', (t) => {

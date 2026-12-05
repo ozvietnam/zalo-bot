@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { redact, findLeak } from '../../core/redact.js';
+import { redact, redactIdentity, findLeak } from '../../core/redact.js';
 
 test('redact: che Bearer, token bot trong URL, chuỗi dài', () => {
   assert.equal(redact('Authorization: Bearer abcDEF123456789012345678901234567890'), 'Authorization: Bearer ***');
@@ -45,4 +45,49 @@ test('findLeak: "at hh:mm:ss" không phải stack', () => {
   assert.equal(findLeak('Hẹn anh at 9:30:00 nhé'), null);
   assert.equal(findLeak('at Object.run (/app/x.js:1:2)'), 'stack');
   assert.equal(findLeak('boom at /app/core/x.mjs:10:3'), 'stack');
+});
+
+test('ZALO-R2-05: redact & findLeak chặn đủ STK, MST có từ nối, CCCD liền/cách, email/path và URL #fragment', () => {
+  const cases = [
+    ['tài khoản 19035566778899', 'pii'],
+    ['19035566778899 Vietcombank', 'pii'],
+    ['tài khoản ngân hàng ACB 19035566778899', 'pii'],
+    ['MST công ty 3701234567', 'pii'],
+    ['CCCD: 001 090 123 456', 'pii'],
+    ['001 090 123 456', 'pii'],
+    ['khach@example.com/test', 'pii'],
+    ['https://example.com/#access_token=abcDEF1234567890', 'secret'],
+  ];
+  for (const [sample, kind] of cases) {
+    assert.equal(findLeak(sample), kind, `findLeak phải bắt ${kind} cho "${sample}"`);
+    const cleaned = redact(sample);
+    assert.equal(findLeak(cleaned), null, `sau redact "${sample}" -> "${cleaned}" phải sạch leak`);
+  }
+  assert.equal(redact('khach@example.com/test'), '[EMAIL]/test');
+  assert.equal(redact('https://example.com/#access_token=abcDEF1234567890'), 'https://example.com/#access_token=***');
+});
+
+test('ZALO-R2-05: không chặn nhầm UUID, mã HS, ngày tháng, tiền có đơn vị và hotline OZ', () => {
+  const safe = [
+    '11111111-2222-4333-8444-555555555555',
+    'Kết quả lượt 550e8400-e29b-41d4-a716-446655440000 cho mã 8413.70.90',
+    'Giá 050.000.000.000 đ, cân nặng 050 000 000 000 kg, hạn 31/12/2026',
+    'Liên hệ hotline OZ 0972 433 318 ạ',
+    'https://img.vietqr.io/image/970422-OZPAY-compact2.png?amount=500000&addInfo=OZ1',
+  ];
+  for (const s of safe) {
+    assert.equal(findLeak(s), null, `không được báo leak cho "${s}"`);
+  }
+  assert.equal(redact('lượt 11111111-2222-4333-8444-555555555555'), 'lượt 11111111-2222-4333-8444-555555555555');
+});
+
+test('ZALO-R2-06: redactIdentity hỗ trợ preserveCustomsDoc và maskSpacedOnly', () => {
+  assert.equal(
+    redactIdentity('tờ khai tk 105234567890 | CCCD: 001090123456 | khach@example.com/test', { preserveCustomsDoc: true, maskSpacedOnly: false }),
+    'tờ khai tk 105234567890 | CCCD: *** | [EMAIL]/test',
+  );
+  assert.equal(
+    redactIdentity('STK 123456789012 | CCCD: 001090123456 | 001 090 123 456', { preserveCustomsDoc: true, maskSpacedOnly: true }),
+    'STK 123456789012 | CCCD: *** | ***',
+  );
 });

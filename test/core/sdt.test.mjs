@@ -3,7 +3,15 @@
 // (scripts/audit.mjs): lõi và che log phải dùng chung một bộ luật.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cheSdt, findPhoneSpans, looksLikeHsCode } from '../../core/sdt.js';
+import {
+  cheSdt,
+  findPhoneSpans,
+  looksLikeHsCode,
+  DEFAULT_HOTLINE,
+  DEFAULT_COMPANY_PHONES,
+  normPhoneDigits,
+  buildCompanyPhoneSet,
+} from '../../core/sdt.js';
 
 // Số điện thoại giả — dựng lúc chạy để không có số 10 chữ số liền trong mã nguồn.
 const SDT_10 = ['0912', '345', '678'].join('');
@@ -157,4 +165,24 @@ test('sdt: looksLikeHsCode giữ nguyên luật cũ (4+2+2 và 4+2+2+2)', () => 
   assert.equal(looksLikeHsCode(MA_HS_DOT_2), false); // 4+2+4
   assert.equal(looksLikeHsCode(['8413', '.', '70', '.', '90'].join('')), true);
   assert.equal(looksLikeHsCode(SDT_10), false); // bắt đầu bằng 0 → không phải mã HS
+});
+
+test('ZALO-R2-02: allowPhones giữ nguyên hotline OZ, vẫn che SĐT khách và giữ mặc định khi không truyền opts', () => {
+  assert.equal(DEFAULT_HOTLINE, '0972 433 318');
+  assert.equal(DEFAULT_COMPANY_PHONES.has('0972433318'), true);
+  assert.equal(normPhoneDigits('0972 433 318'), '0972433318');
+  assert.equal(normPhoneDigits('+84 972 433 318'), '0972433318');
+  assert.equal(normPhoneDigits('84972433318'), '0972433318');
+
+  const set = buildCompanyPhoneSet(['0985 559 918', '+84 912 345 678', 'bad', '123', '84137090']);
+  assert.deepEqual([...set], ['0972433318', '0985559918', '0912345678']);
+
+  assert.equal(cheSdt(`Liên hệ hotline OZ ${DEFAULT_HOTLINE}`, { allowPhones: DEFAULT_COMPANY_PHONES }), `Liên hệ hotline OZ ${DEFAULT_HOTLINE}`);
+  assert.equal(
+    cheSdt(`hotline ${DEFAULT_HOTLINE} và số ${SDT_3_3}`, { allowPhones: DEFAULT_COMPANY_PHONES }),
+    `hotline ${DEFAULT_HOTLINE} và số ***`,
+  );
+  assert.equal(cheSdt('hotline +84 972 433 318', { allowPhones: ['0972 433 318'] }), 'hotline +84 972 433 318');
+  // Không truyền opts → mặc định che hết như cũ (dành cho audit log)
+  assert.equal(cheSdt(`hotline ${DEFAULT_HOTLINE}`), 'hotline ***');
 });

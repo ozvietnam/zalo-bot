@@ -2,7 +2,7 @@
 // Cổng OZ nhận mô tả bằng chữ; nguyên tắc: thông số lấy từ ảnh phải được người dùng XÁC NHẬN trước khi tra.
 // Bot không tự phân loại từ ảnh; người dùng gõ "ok" (hoặc sửa rồi gửi lại) thì mới gọi phan_loai_hs.
 // Lỗi tạm (503 "high demand") → thử lại rồi đổi mẫu nhẹ hơn; lỗi khoá/đầu vào → dừng hẳn.
-import { validateExternalMediaUrl } from '../../core/webchat-security.js';
+import { pinnedDownloadMedia, validateExternalMediaUrl } from '../../core/ssrf-guard.js';
 
 const SYSTEM_PROMPT = `Bạn là trợ lý chép thông số hàng hoá nhập khẩu từ ảnh (tem nhãn, bao bì, catalogue, ảnh sản phẩm).
 CHỈ ghi những gì ĐỌC ĐƯỢC hoặc NHÌN THẤY RÕ trong ảnh; không đoán mã HS, không bịa thông số.
@@ -34,14 +34,22 @@ export function loiAnhChoKhach(e) {
   return 'Bot chưa đọc được ảnh này';
 }
 
-export function createVision({ apiKey, model = 'gemini-flash-latest', models, fetchImpl = fetch, maxBytes = 8_000_000, retryDelaysMs = [2000, 5000] } = {}) {
+export function createVision({ apiKey, model = 'gemini-flash-latest', models, fetchImpl = fetch, maxBytes = 8_000_000, retryDelaysMs = [2000, 5000], lookupFn, httpsModule } = {}) {
   if (!apiKey) return null;
   // Danh sách mẫu thử lần lượt: mẫu chính trước, mẫu nhẹ dự phòng sau.
   const dsMau = (models && models.length ? models : [model, 'gemini-flash-lite-latest'])
     .map((m) => String(m).trim()).filter((m, i, a) => m && a.indexOf(m) === i);
 
   async function download(url) {
-    const check = await validateExternalMediaUrl(url, { resolveDns: fetchImpl === fetch });
+    if (fetchImpl === fetch) {
+      return pinnedDownloadMedia(url, {
+        maxBytes,
+        timeoutMs: 20000,
+        ...(lookupFn ? { lookupFn } : {}),
+        ...(httpsModule ? { httpsModule } : {}),
+      });
+    }
+    const check = await validateExternalMediaUrl(url, { resolveDns: false });
     if (!check.ok) throw new Error(`địa chỉ ảnh không hợp lệ (${check.reason})`);
     const res = await fetchImpl(check.url, { redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`không tải được ảnh (HTTP ${res.status})`);

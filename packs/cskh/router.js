@@ -7,6 +7,28 @@ import { BIEU_CUOC, HOTLINE, TU_KHOA_NGANH } from './data.js';
 const COMPANY_PHONES = new Set([HOTLINE]);
 
 const RE_PROHIBITED = /\b(vu khi|sung dan|sung hoi|chat no|thuoc no|phao hoa|phao no|ma tuy|chat cam|nga voi|te giac|dong vat quy hiem|hang quoc cam)\b/;
+const RE_SHTT_COUNTERFEIT = /(?:chua|khong)[^\n]{0,25}\b(?:giay\s+)?uy quyen\b|\b(?:hang|dong ho|tui|giay|dep|ao|quan|kinh|vi|phu kien|my pham|nuoc hoa|loa|tai nghe|san pham|do)\b(?:[^\n]{0,20}\b(?:gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl))?\s+\b(?:fake|gia mao|nhai|rep ?1:?1|super ?fake)\b|\b(?:fake|super ?fake|rep ?1:?1)\s+(?:gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|oem)\b|\b(?:hang gia|do gia)(?!\s*(?:dung|cong|re|si|tot|le|buon|goc|xuong)\b)\b[^\n]{0,20}\b(?:gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|thuong hieu|nhan hieu|logo)\b|\bgia mao nhan hieu\b|\bnhai (?:thuong hieu|nhan hieu|logo)\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|\b(?:gan|in|dinh|co)\s+logo\b[^\n]{0,30}\b(?:gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|noi tieng)\b/;
+const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
+  String.raw`\b(?:tach\s*(?:ma|lo|rieng)|gop\s*(?:ma|chung)|ap\s*ma|nhom\s+\d{4}|chu\s*giai\s*(?:phan|chuong|\d))\b`,
+  String.raw`\btach\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b|\bgop\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b`,
+  String.raw`\b\d{4}(?:\.\d{2}){0,2}\s*vs\b|\bvs\s*\d{4}|\b(?:ma\s*hs|pin|lo\s*nuong|noi\s*chien|tien\s*kiem|hau\s*kiem)\b[\s\S]{0,30}\bvs\b`,
+  String.raw`\b(?:ktcl|ktcn|tien kiem|hau kiem|qcvn|hop quy|kiem tra chuyen nganh|36\/2026|37\/2026)\b`,
+  String.raw`\bkiem tra chat luong\b[\s\S]{0,25}\b(?:nhap khau|hai quan|thong quan|nha nuoc|rui ro|nghi dinh|thong tu|37\/2026|36\/2026|qcvn|hop quy)\b`,
+  String.raw`\b(?:nhan\s*(?:nl|nang luong)|dan nhan nang luong|04\/2017|1725\/qd|khai bao hoa chat|26\/2026|chuong\s*(?:28|29))\b`,
+  String.raw`\b(?:class\s*9|un\s*3480|un\s*3481|un\s*38\.?3|msds|34\/2024|giay to.*hang nguy hiem|hang nguy hiem.*(?:giay to|thu tuc|khai bao|van chuyen))\b`,
+  String.raw`\b(?:rui ro.*hai quan|hai quan.*rui ro|xu phat|bi phat|muc phat|nghi dinh|theo nd|nd nao|luat shtt|99\/2013|186\/2026|128\/2020|169\/2026|06\/2026|tam dung thong quan)\b`,
+  String.raw`\b(?:gtgt|giam\s*(?:thue\s*)?vat|vat\s*(?:8|10)%|(?:8|10)%\s*vat|31\/12\/2026|04\/01\/2027|174\/2025|204\/2025|181\/2025|353\/nq|66\/2025|ttdb|tieu thu dac biet|btu)\b`,
+  String.raw`(?:mo\b[\s\S]{0,16}|dang ky\b[\s\S]{0,25})\b(?:2027|qua ngay|31\/12\/2026|vat)\b`,
+  String.raw`\b(?:tri gia tinh thue|tri gia hai quan|local\s*charges?|cuoc am|cic|thc|cfs|d\/o|39\/2015|167\/2025|tham van gia)\b`,
+  String.raw`\b(?:phu phi|lcl)\b[\s\S]{0,40}\b(?:tri gia|tinh thue|cong vao)\b`,
+].join('|'));
+const RE_SHTT_RISK = /\b(?:rui ro|xu phat|bi phat|muc phat|nghi dinh|theo nd|nd nao|luat shtt|vi pham|co sao|hai quan)\b/;
+
+export function classifySpecialXnk(t) {
+  const isLegal = RE_LEGAL_CUSTOMS_QUERY.test(t);
+  if (RE_SHTT_COUNTERFEIT.test(t)) return (isLegal || RE_SHTT_RISK.test(t)) ? 'legal' : 'shtt-prohibited';
+  return isLegal ? 'legal' : null;
+}
 const RE_FIXED_TOPUP = /\b(nap diem|mua diem|goi diem|goi tra cuu|nap 500k|goi 500|500\.000)\b/;
 const RE_TIER4 = /\b(khoa hoc|khoa dao tao|lop day|dao tao|1 kem 1|1-1|hoc phi|hoc phan|khai giang|xep lich|hoc thu|vnaccs|tu lam thu tuc|day nghe|day tu nhap|thuc hanh truyen)\b/;
 const RE_TIER4_HANDOFF = /\b(xep lich|khai giang|buoi toi|lich hoc|hoc thu|hoa don|vat)\b/;
@@ -48,7 +70,7 @@ export function parseFreightParams(rawText) {
 
   const itemMatch = /(?:nhap|chuyen|bao gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tan|m3|khoi)\s+)?([a-z0-9\s]{3,40}?)(?=\s+(?:tu|ve|di|bao nhieu|gia|chinh ngach|$))/i.exec(t);
   const rawItem = itemMatch ? itemMatch[1].trim() : null;
-  const itemName = rawItem ? (cheSdt(rawItem).replace(/\s*\*+$/, '').trim() || null) : null;
+  const itemName = rawItem ? (cheSdt(rawItem, { allowPhones: COMPANY_PHONES }).replace(/\s*\*+$/, '').trim() || null) : null;
 
   return {
     weightKg,
@@ -104,10 +126,10 @@ export function extractRfqItem(rawText) {
   const start = m ? m.index + m[0].indexOf(m[1]) : 0;
   const end = m ? start + m[1].length : Math.min(nfc.length, 80);
   const rawProd = nfc.slice(start, end).replace(/^(?:lô này|lô hàng|lo nay|lo hang)\s+/i, '').trim().slice(0, 80);
-  const productName = cheSdt(rawProd).replace(/[\s,;-]*\*+\s*$/, '').trim() || 'Lô hàng ủy thác';
+  const productName = cheSdt(rawProd, { allowPhones: COMPANY_PHONES }).replace(/[\s,;-]*\*+\s*$/, '').trim() || 'Lô hàng ủy thác';
   const qtyM = /(\d+(?:[.,]\d+)?)\s*(?:cai|chiec|bo|sp|san pham|kg|tan)\b/i.exec(ascii);
   const qty = qtyM ? nfc.slice(qtyM.index, qtyM.index + qtyM[0].length) : null;
-  const mon = cheSdt(qty ? `${productName} (${qty})` : productName);
+  const mon = cheSdt(qty ? `${productName} (${qty})` : productName, { allowPhones: COMPANY_PHONES });
   return { productName, qty, mon };
 }
 
@@ -121,8 +143,11 @@ export function routeCskh(turn, ctx) {
     return null;
   }
   if (RE_PROHIBITED.test(t)) return { tier: 0, intent: 'prohibited', params: {} };
+  const special = classifySpecialXnk(t);
+  if (special === 'shtt-prohibited') return { tier: 0, intent: 'shtt-prohibited', params: {} };
 
   const hasTier4 = RE_TIER4.test(t) || /\bday hoc\b/.test(t);
+  if (!hasTier4 && special === 'legal') return null;
   const hasFreight = RE_TIER1_FREIGHT.test(t) && /\b(cuoc|van chuyen|gia|bao gia)\b/.test(t);
   if (hasTier4 && hasFreight) {
     return { tier: 1, intent: 'multi-1-4', multiTier: ['nac1', 'nac4'], params: parseFreightParams(raw) };

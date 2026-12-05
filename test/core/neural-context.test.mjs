@@ -158,6 +158,7 @@ test('T1304: capture khâu nối identity-stitch đa kênh (WebChat ↔ Zalo Bot
   stitch.observeTurn({
     convId: 'web:vis_cross',
     channel: 'web-chat',
+    phoneVerified: true,
     displayName: 'Anh Minh',
     text: `Báo giá hạt nhựa PP mã ${HS_RESIN}, số anh ${PHONE_A}`,
     labels: ['tiem-nang-cao'],

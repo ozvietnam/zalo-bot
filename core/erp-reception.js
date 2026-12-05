@@ -2,7 +2,7 @@
 // Tuân thủ Điều I (gửi duy nhất qua core/gate.js), Điều VI (< 260 dòng, 0 dependency ngoài), Điều IX (che SĐT & bí mật).
 import { timingSafeEqual } from 'node:crypto';
 import { redact } from './redact.js';
-import { cheSdt } from './sdt.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 
 const ACTIONS = new Set(['claim', 'release', 'block']);
 const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
@@ -39,7 +39,8 @@ function inferChannel(chatId, convId) {
   return 'zalo-bot';
 }
 
-const maskText = (s) => cheSdt(redact(String(s ?? ''))).replace(/\s+/g, ' ').trim();
+const maskRaw = (s, companyPhones) => cheSdt(redact(String(s ?? '')), { allowPhones: companyPhones });
+const maskText = (s, companyPhones) => maskRaw(s, companyPhones).replace(/\s+/g, ' ').trim();
 const maskPhone = (p) => { const m = p ? cheSdt(String(p)) : null; return m && m !== String(p) ? m : (p ? '***' : null); };
 
 const formatTicket = (t) => (!t ? null : {
@@ -48,13 +49,13 @@ const formatTicket = (t) => (!t ? null : {
   claimedAt: t.claimed_at ?? null, closedAt: t.closed_at ?? null,
 });
 
-const formatCustomer = (c) => (!c ? null : {
+const formatCustomer = (c, companyPhones) => (!c ? null : {
   convId: c.conv_id, chatId: c.chat_id ?? null,
-  displayName: c.display_name ? (maskText(c.display_name) || null) : null,
+  displayName: c.display_name ? (maskText(c.display_name, companyPhones) || null) : null,
   hasPhone: Boolean(c.phone), maskedPhone: c.phone ? maskPhone(c.phone) : null,
   labels: c.labels ?? [], interests: c.interests ?? [],
   firstSeenAt: c.first_seen_at ?? null, lastSeenAt: c.last_seen_at ?? null,
-  turns: c.turns ?? 0, note: c.note == null ? null : cheSdt(redact(String(c.note))),
+  turns: c.turns ?? 0, note: c.note == null ? null : maskRaw(c.note, companyPhones),
 });
 
 function readJsonBody(req, maxBodyBytes) {
@@ -82,7 +83,7 @@ function readJsonBody(req, maxBodyBytes) {
   });
 }
 
-export function createErpReceptionHandler({ adminToken = '', store, handoff, gate, identityStitch = null, maxBodyBytes = 64_000, now = () => new Date(), log = console } = {}) {
+export function createErpReceptionHandler({ adminToken = '', store, handoff, gate, identityStitch = null, companyPhones = DEFAULT_COMPANY_PHONES, maxBodyBytes = 64_000, now = () => new Date(), log = console } = {}) {
   const token = typeof adminToken === 'string' ? adminToken : '';
   const sseClients = new Set();
 
@@ -118,7 +119,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
       const rawPhone = cust?.phone ?? identityStitch?.getRawPhoneForLead?.(convId) ?? null;
       const maskedPhone = identity?.maskedPhone ?? (cust?.phone ? maskPhone(cust.phone) : null);
       const rawName = cust?.display_name ?? row.display_name ?? identity?.displayName ?? null;
-      const displayName = rawName ? (maskText(rawName) || null) : null;
+      const displayName = rawName ? (maskText(rawName, companyPhones) || null) : null;
       if (qLower && ![rawName, displayName, convId, rawPhone, maskedPhone].some((v) => v && String(v).toLowerCase().includes(qLower))) continue;
       const lastMsg = store.messages.recent(convId, 1)[0] ?? null;
       matched.push({
@@ -127,7 +128,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
         labels: cust?.labels ?? identity?.labels ?? [],
         interests: cust?.interests ?? identity?.interests ?? [],
         ticket: formatTicket(store.tickets.openFor(convId)),
-        lastMessagePreview: lastMsg?.text != null ? maskText(lastMsg.text).slice(0, 160) : null,
+        lastMessagePreview: lastMsg?.text != null ? maskText(lastMsg.text, companyPhones).slice(0, 160) : null,
         lastMessageAt: lastMsg?.at ?? row.last_inbound_at ?? row.state_at ?? null,
         lastMessageSpeaker: lastMsg?.speaker ?? null,
         lastInboundAt: row.last_inbound_at ?? null, stateAt: row.state_at ?? null,
@@ -142,12 +143,12 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
     const messages = store.messages.recent(convId, limit).map((m) => ({
       id: m.id, convId: m.conv_id, chatId: m.chat_id, turnId: m.turn_id ?? null,
       speaker: m.speaker, speakerId: m.speaker_id ?? null,
-      text: m.text == null ? null : cheSdt(redact(String(m.text))), outboxId: m.outbox_id ?? null, at: m.at,
+      text: m.text == null ? null : maskRaw(m.text, companyPhones), outboxId: m.outbox_id ?? null, at: m.at,
     }));
     return json(res, 200, {
       ok: true, convId, state: handoff.stateOf(convId),
       ticket: formatTicket(store.tickets.openFor(convId)),
-      customer: formatCustomer(store.customers.get(convId)),
+      customer: formatCustomer(store.customers.get(convId), companyPhones),
       identity: identityStitch?.getProfileByConv?.(convId) ?? null,
       messages,
     });
@@ -188,7 +189,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
       else handoff.touch(convId, staffId, { chatId });
       publishEvent({
         type: 'staff-reply', convId, chatId, by: staffId, ...(staffName ? { byName: staffName } : {}),
-        outboxId: out?.outboxId ?? out?.id ?? null, text: maskText(text), at: now().toISOString(),
+        outboxId: out?.outboxId ?? out?.id ?? null, text: maskText(text, companyPhones), at: now().toISOString(),
       });
     }
     return json(res, 200, {
@@ -229,7 +230,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
         if (!staffId) return json(res, 400, { ok: false, error: 'missing-staff-id' });
         const convId = decodeConvId(mWrite[1]);
         if (!convId) return json(res, 400, { ok: false, error: 'invalid-conv-id' });
-        const staffName = maskText(safeDecode(getHeader(req.headers, 'x-staff-name')));
+        const staffName = maskText(safeDecode(getHeader(req.headers, 'x-staff-name')), companyPhones);
         return mWrite[2] === 'state' ? updateState(req, res, convId, staffId, staffName) : sendReply(req, res, convId, staffId, staffName);
       }
       return json(res, 404, { ok: false, error: 'not-found' });

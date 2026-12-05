@@ -20,7 +20,7 @@
 
 import { findPhoneSpans, isDomestic, looksLikeHsCode } from '../core/sdt.js';
 import { timKhoangStk } from '../core/sanitizer.js';
-import { redactSecrets } from '../core/redact.js';
+import { redactSecrets, redactIdentity } from '../core/redact.js';
 import { norm } from '../packs/hs/input.js';
 
 const PHONE_TAG = '[SĐT]';
@@ -187,8 +187,8 @@ function cheSdtVaStk(src) {
     const e = s + raw.length;
     const d = digitsOf(raw);
     if (d.length < 8 || d.length > 20) continue;
-    if (giuMaHs(src, raw, s)) continue;
-    if (laMstHopLe(d) || laNgayGioDai(d)) continue;
+    if (giuMaHs(src, raw, s) || laMstHopLe(d) || laNgayGioDai(d)) continue;
+    if (d.length === 12 && /\bto\s*khai(?:\s*tk)?\s*[:#-]?\s*$/.test(norm(src.slice(Math.max(0, s - 24), s)))) continue;
     if (chongLan(s, e, stkUuTien) || chongLan(s, e, sdt)) continue;
     stkTran.push([s, e]);
   }
@@ -247,6 +247,7 @@ export function anonymizePrompt({
   const ten = String(customerName ?? '').normalize('NFKC').trim();
 
   let out = redactSecrets(src).replace(RE_TOKEN, TOKEN_TAG);
+  out = redactIdentity(out, { preserveCustomsDoc: true, maskSpacedOnly: true });
   out = cheSdtVaStk(out);
 
   const anonymizeMap = new Map();
