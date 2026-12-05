@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { redact, redactIdentity, findLeak } from '../../core/redact.js';
+import { redact, redactSecrets, redactIdentity, findLeak } from '../../core/redact.js';
 
 test('redact: che Bearer, token bot trong URL, chuỗi dài', () => {
   assert.equal(redact('Authorization: Bearer abcDEF123456789012345678901234567890'), 'Authorization: Bearer ***');
@@ -90,4 +90,66 @@ test('ZALO-R2-06: redactIdentity hỗ trợ preserveCustomsDoc và maskSpacedOnl
     redactIdentity('STK 123456789012 | CCCD: 001090123456 | 001 090 123 456', { preserveCustomsDoc: true, maskSpacedOnly: true }),
     'STK 123456789012 | CCCD: *** | ***',
   );
+});
+
+test('ZALO-R3-03: chặn đường vòng URL/query/fragment, CMND 9 số, MST kèm tên công ty/dãn nhóm, /Users/, token gạch ngang và STK ngoặc', () => {
+  const xoxb = ['xoxb', '1234567890', 'abcdefghij'].join('-');
+  const ghp = ['ghp_', 'AbcDef123456'.repeat(2)].join('');
+  const glpat = ['glpat', 'abcDEF123456_xyz'].join('-');
+  const cccd = ['079', '090', '001234'].join('');
+
+  const piiCases = [
+    ['site.com,email:khach@oz.vn', 'site.com,email:[EMAIL]'],
+    ['site.com;email:khach@oz.vn', 'site.com;email:[EMAIL]'],
+    ['https://site.com/p,email:khach@oz.vn', 'https://site.com/p,email:[EMAIL]'],
+    ['https://a.com/?email=khach@oz.vn', 'https://a.com/?email=[EMAIL]'],
+    ['https://a.com/#email=khach@oz.vn', 'https://a.com/#email=[EMAIL]'],
+    [`https://a.com/?cccd=${cccd}`, 'https://a.com/?cccd=***'],
+    [`1688.com/${cccd}`, '1688.com/***'],
+    [`https://1688.com/${cccd}`, 'https://1688.com/***'],
+    ['CMND của anh 024123456', 'CMND của anh ***'],
+    ['MST công ty ABC 3701234567', 'MST: ***'],
+    ['MST: 010 123 4567', 'MST: ***'],
+    ['MST: 3701 234 567', 'MST: ***'],
+    ['19035566778899 (Vietcombank)', '*** (Vietcombank)'],
+    ['19035566778899 tại VCB', '*** tại VCB'],
+  ];
+  for (const [raw, expected] of piiCases) {
+    assert.equal(findLeak(raw), 'pii', `findLeak phải bắt pii: ${raw}`);
+    assert.equal(redact(raw), expected, `redact sai: ${raw}`);
+    assert.equal(findLeak(redact(raw)), null, `sau redact phải sạch: ${raw}`);
+  }
+
+  const secretCases = [
+    ['https://a.com/cb?client_secret=sec123&password=pw123&pwd=x', 'https://a.com/cb?client_secret=***&password=***&pwd=***'],
+    ['https://a.com/#passwd=pw999', 'https://a.com/#passwd=***'],
+    [`tok ${xoxb}`, 'tok ***'],
+    [`tok ${ghp}`, 'tok ***'],
+    [`tok ${glpat}`, 'tok ***'],
+  ];
+  for (const [raw, expected] of secretCases) {
+    assert.equal(findLeak(raw), 'secret', `findLeak phải bắt secret: ${raw}`);
+    assert.equal(redact(raw), expected, `redact sai: ${raw}`);
+    assert.equal(findLeak(redact(raw)), null, `sau redact phải sạch: ${raw}`);
+  }
+
+  for (const p of ['/Users/oz/secret.env', '/home/oz/a.txt', '/opt/app/x', 'C:\\Users\\a\\b.txt']) {
+    assert.equal(findLeak(`file ${p}`), 'path');
+    assert.equal(redactSecrets(`file ${p}`), 'file ***');
+    assert.equal(findLeak(redact(`file ${p}`)), null);
+  }
+
+  const safe = [
+    `https://detail.1688.com/offer/${cccd}`,
+    `https://img.alicdn.com/imgextra/i1/${cccd}/O1CN01.jpg`,
+    'https://uythacnhapkhau.com/huong-dan-nhap-khau-2026',
+    'https://uythacnhapkhau.com/Users/huong-dan',
+    'MST công ty 8413.70.90.90',
+    'MST công ty giá 010 123 4567 đ',
+    'MST chưa có, mã HS 8413709090',
+  ];
+  for (const s of safe) {
+    assert.equal(findLeak(s), null, `không được bắt nhầm: ${s}`);
+    assert.equal(redact(s), s, `không được sửa nhầm: ${s}`);
+  }
 });

@@ -3,15 +3,22 @@
 import { redactSecrets, redactIdentity } from '../../core/redact.js';
 import { cheSdt, cheSoTaiKhoan } from '../../core/sanitizer.js';
 
-// Đường dẫn nội bộ: /home/, /opt/, ổ đĩa Windows
-const DUONG_DAN = /(?:[A-Za-z]:\\[^\s"'()]*|\/(?:home|opt)\/[^\s"'()]*)/g;
+// Đường dẫn nội bộ: /home/, /opt/, /Users/, ổ đĩa Windows
+const DUONG_DAN = /(?:[A-Za-z]:\\[^\s"'(),;]*|\/(?:home|opt|Users)\/[^\s"'(),;]*)/g;
 
 // Khoá bí mật mà redact() của lõi bỏ sót: sk-... (kể cả key ngắn test sk-gia-...) và EAA...
 const KHOA = /\bsk-[\w-]{6,}|\bEAA[A-Za-z0-9]{8,}/g;
 
-// Regex nhận diện tên khách qua xưng hô tiếng Việt (bắt buộc viết hoa từng âm tiết tên)
-const TEN_XUNG_HO = /(?:(?:[Kk]hách(?:\s+hàng)?|[Aa]nh|[Cc]hị|[Ee]m|[Bb]ác|[Cc]hú|[Cc]ô)\s+|[Tt]ôi là\s+|[Mm]ình là\s+|[Ee]m là\s+)(\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+){1,3})/gu;
+// Regex nhận diện tên khách qua xưng hô tiếng Việt (bắt buộc viết hoa từng âm tiết tên, gồm cả 1 âm tiết)
+const TEN_XUNG_HO = /(?:(?:[Kk]hách(?:\s+hàng)?|[Aa]nh|[Cc]hị|[Ee]m|[Bb]ác|[Cc]hú|[Cc]ô)\s+|[Tt]ôi là\s+|[Mm]ình là\s+|[Ee]m là\s+)(\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+){0,3})/gu;
 const TEN_HE_THONG = new Set(['bot', 'nhan-vien', 'nhanvien', 'staff', 'system', 'admin', 'oz', 'zalo']);
+const TU_DUNG_TEN = new Set([
+  'khách', 'hàng', 'anh', 'chị', 'em', 'bác', 'chú', 'cô', 'ông', 'bà',
+  'tôi', 'mình', 'bạn', 'shop', 'ad', 'xin', 'chào', 'cảm', 'ơn', 'ơi',
+  'ạ', 'nhé', 'nha', 'vâng', 'dạ', 'hỏi', 'cần', 'muốn', 'cho', 'xem',
+  'tra', 'báo', 'gửi', 'giúp', 'nhờ', 'không', 'có', 'được', 'rồi',
+  'mới', 'cũ', 'lẻ', 'sỉ', 'thế', 'nào',
+]);
 
 /**
  * Sinh nhãn khách hàng theo chỉ số tuần tự: 0 -> 'Khách A', 1 -> 'Khách B', ...
@@ -43,7 +50,9 @@ export function taoBangKhach(messages = []) {
   function themTen(rawTen) {
     if (!rawTen || typeof rawTen !== 'string') return;
     const ten = rawTen.trim();
-    if (ten.length < 2 || TEN_HE_THONG.has(ten.toLowerCase())) return;
+    const low = ten.toLowerCase();
+    if (ten.length < 2 || TEN_HE_THONG.has(low)) return;
+    if (low.split(/\s+/).every((w) => TU_DUNG_TEN.has(w))) return;
     if (!mapKhach.has(ten)) {
       mapKhach.set(ten, sinhNhanKhach(idx++));
     }
@@ -117,7 +126,8 @@ function anDanhTenKhach(text, mapKhach) {
       daDung.add(nhan);
       mapKhach.set(ten, nhan);
     }
-    ketQua = ketQua.replaceAll(ten, nhan);
+    const esc = ten.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    ketQua = ketQua.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])`, 'gu'), nhan);
   }
 
   return ketQua;

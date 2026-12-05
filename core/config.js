@@ -1,5 +1,5 @@
 // Cấu hình có kiểm tra, đóng băng. Lỗi nêu rõ tên biến để người vận hành sửa nhanh.
-import { DEFAULT_HOTLINE, normPhoneDigits } from './sdt.js';
+import { DEFAULT_HOTLINE, buildCompanyPhoneSet } from './sdt.js';
 
 const MODES = ['webhook', 'polling'];
 
@@ -32,10 +32,7 @@ export function loadSharedConfig(env = process.env) {
     throw new Error(`VOICE_REPLIES phải là off | summary | always (nhận "${voiceReplies}")`);
   }
   const hotline = str(env, 'HOTLINE', DEFAULT_HOTLINE);
-  const companyPhones = new Set([
-    ...list(env, 'COMPANY_PHONES').map(normPhoneDigits),
-    normPhoneDigits(hotline),
-  ].filter(Boolean));
+  const companyPhones = buildCompanyPhoneSet([hotline, ...list(env, 'COMPANY_PHONES')]);
 
   return Object.freeze({
     port: int(env, 'PORT', 3010, 1),

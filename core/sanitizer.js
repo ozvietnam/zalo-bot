@@ -7,7 +7,7 @@ const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+kh
 const SO_STK = '(\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
 // Nhóm 1 = từ khoá, nhóm 2 = dãy số (STK_SAU); nhóm 1 = dãy số, nhóm 2 = từ khoá (STK_TRUOC)
 const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s+[\\p{L}]+){0,5}\\s*[:#-]?\\s*${SO_STK}(?!\\d)`, 'giu');
-const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}\\s*[:#-]?\\s*(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])`, 'giu');
+const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}(?:\\s*[:#-]?\\s*\\(\\s*|\\s*[:#-]\\s*|\\s+(?:tại|tai|của|cua)\\s+|\\s+)(?:(?:ngân\\s+hàng|ngan\\s+hang)\\s+)?(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s*\\))?`, 'giu');
 // Mã HS viết có dấu chấm (8437.10.99) không bao giờ là số tài khoản
 const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 // Ngữ cảnh nghiệp vụ hải quan ngay trước dãy số: tờ khai, mã HS, mã hàng...

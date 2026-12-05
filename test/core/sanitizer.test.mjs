@@ -173,3 +173,13 @@ test('ZALO-R2-05: STK_SAU bắt tới 5 từ nối và giữ nguyên tờ khai t
   assert.equal(cheSoTaiKhoan('mã HS 84137090 ACB'), 'mã HS 84137090 ACB');
 });
 
+test('ZALO-R3-03: STK_TRUOC hỗ trợ ngoặc và giới từ tại/của trước tên ngân hàng, vẫn giữ mã HS và đơn vị tiền', () => {
+  const stk14 = ghep('1903', '5566', '7788', '99');
+  assert.equal(cheSoTaiKhoan(`${stk14} (Vietcombank)`), '*** (Vietcombank)');
+  assert.equal(cheSoTaiKhoan(`${stk14} tại VCB`), '*** tại VCB');
+  assert.equal(cheSoTaiKhoan(`${stk14} của ngân hàng ACB`), '*** của ngân hàng ACB');
+  assert.equal(cheSoTaiKhoan('mã HS 8413.70.90 (VCB)'), 'mã HS 8413.70.90 (VCB)');
+  assert.equal(cheSoTaiKhoan('mã HS 84137090 tại VCB'), 'mã HS 84137090 tại VCB');
+  assert.equal(cheSoTaiKhoan('phí 50000000 đ tại VCB'), 'phí 50000000 đ tại VCB');
+});
+

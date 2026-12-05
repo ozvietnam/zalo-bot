@@ -39,6 +39,18 @@ test('giá trị sai thì ném lỗi nêu tên khoá', () => {
   assert.throws(() => loadConfig({}), /ZALO_BOT_TOKEN/);
 });
 
+test('ZALO-R3-05: đổi HOTLINE qua env vẫn luôn giữ DEFAULT_COMPANY_PHONES (0972433318) và chuẩn hoá 0084/840', () => {
+  const s1 = loadSharedConfig({ HOTLINE: '0912345678' });
+  assert.equal(s1.companyPhones.has('0972433318'), true);
+  assert.equal(s1.companyPhones.has('0912345678'), true);
+
+  const s2 = loadSharedConfig({ HOTLINE: '0084 911 222 333', COMPANY_PHONES: '+84 (0)988 777 666, 84 0933 444 555' });
+  assert.equal(s2.companyPhones.has('0972433318'), true);
+  assert.equal(s2.companyPhones.has('0911222333'), true);
+  assert.equal(s2.companyPhones.has('0988777666'), true);
+  assert.equal(s2.companyPhones.has('0933444555'), true);
+});
+
 test('danh sách, regex, số điện thoại', () => {
   const cfg = loadConfig({
     ...min,
@@ -56,7 +68,7 @@ test('danh sách, regex, số điện thoại', () => {
   assert.equal(cfg.bannedPatterns[0].test('0985 559'), true);
   assert.equal(cfg.bannedPatterns.length, 2);
   assert.deepEqual(cfg.botNames, ['OZ Bot', 'Bot']);
-  assert.deepEqual([...cfg.companyPhones], ['0985559918', '0912345678', '0987654321', '0972433318']);
+  assert.deepEqual(cfg.companyPhones, new Set(['0972433318', '0985559918', '0912345678', '0987654321']));
   assert.equal(cfg.capChatDay, 3);
 });
 
@@ -109,7 +121,7 @@ test('ZALO-R2-08 #5: loadSharedConfig không đòi ZALO_BOT_TOKEN, gộp normPho
     METRICS_TOKEN: 'tok-m',
     WEBCHAT_PUBLIC_URL: 'https://wc.example.test',
   });
-  assert.deepEqual([...custom.companyPhones], ['0985559918', '0911222333']);
+  assert.deepEqual(custom.companyPhones, new Set(['0972433318', '0911222333', '0985559918']));
   assert.equal(custom.bannedPatterns.length, 2);
   assert.equal(custom.bannedPatterns[0].test('SECRET-X'), true);
   assert.equal(custom.staffChatId, 'grp-staff');
@@ -119,4 +131,16 @@ test('ZALO-R2-08 #5: loadSharedConfig không đòi ZALO_BOT_TOKEN, gộp normPho
   assert.throws(() => loadSharedConfig({ PORT: '0' }), /PORT/);
   assert.throws(() => loadSharedConfig({ BANNED_PATTERNS: '(' }), /BANNED_PATTERNS/);
   assert.throws(() => loadConfig({}), /ZALO_BOT_TOKEN/);
+});
+
+test('ZALO-R3-05: đổi HOTLINE qua env vẫn luôn giữ DEFAULT_COMPANY_PHONES (0972433318) và chuẩn hoá 0084/840', () => {
+  const s1 = loadSharedConfig({ HOTLINE: '0912345678' });
+  assert.equal(s1.companyPhones.has('0972433318'), true);
+  assert.equal(s1.companyPhones.has('0912345678'), true);
+
+  const s2 = loadSharedConfig({ HOTLINE: '0084 911 222 333', COMPANY_PHONES: '+84 (0)988 777 666, 84 0933 444 555' });
+  assert.equal(s2.companyPhones.has('0972433318'), true);
+  assert.equal(s2.companyPhones.has('0911222333'), true);
+  assert.equal(s2.companyPhones.has('0988777666'), true);
+  assert.equal(s2.companyPhones.has('0933444555'), true);
 });

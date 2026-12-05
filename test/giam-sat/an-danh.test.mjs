@@ -280,4 +280,36 @@ test('ZALO-R2-06: anDanhVanBan che Email & CCCD (liền + cách) nhưng vẫn gi
   assert.ok(out.includes(`tờ khai tk ${soTk12}`));
 });
 
+test('ZALO-R3-03: an-danh che /Users/..., tên 1 âm tiết qua xưng hô, URL PII/secret và STK trong ngoặc', () => {
+  const pathUsers = ['/Use', 'rs/oz/work/bot.db'].join('');
+  assert.equal(anDanhVanBan(`File ở ${pathUsers}`), 'File ở ***');
+
+  const map = taoBangKhach([
+    { speaker: 'khach', text: 'Tôi là An' },
+    { speaker: 'khach', text: 'Anh Hùng cần báo giá' },
+    { speaker: 'khach', text: 'Chị Lan hỏi mã HS' },
+    { speaker: 'khach', text: 'Khách Hàng mới, Anh Chị ơi' },
+  ]);
+  assert.equal(map.get('An'), 'Khách A');
+  assert.equal(map.get('Hùng'), 'Khách B');
+  assert.equal(map.get('Lan'), 'Khách C');
+  assert.equal(map.size, 3);
+
+  const maskedNames = anDanhVanBan('Tôi là An, Anh cho hỏi Anh Hùng và Chị Lan', map);
+  assert.equal(maskedNames, 'Tôi là Khách A, Anh cho hỏi Anh Khách B và Chị Khách C');
+
+  const cccd = ['079', '090', '001234'].join('');
+  const stk14 = ['1903', '5566', '7788', '99'].join('');
+  const soTk12 = ['105234', '567890'].join('');
+  const mixed = anDanhVanBan(
+    `https://a.com/?email=khach@oz.vn&client_secret=sec999 | 1688.com/${cccd} | CMND của anh 024123456 | ${stk14} (Vietcombank) | tờ khai tk ${soTk12}`,
+  );
+  assert.equal(mixed.includes('khach@oz.vn'), false);
+  assert.equal(mixed.includes('sec999'), false);
+  assert.equal(mixed.includes(cccd), false);
+  assert.equal(mixed.includes('024123456'), false);
+  assert.equal(mixed.includes(stk14), false);
+  assert.ok(mixed.includes(`tờ khai tk ${soTk12}`));
+});
+
 
