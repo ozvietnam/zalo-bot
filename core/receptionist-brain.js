@@ -105,7 +105,7 @@ function offlineFallback(raw, normText, { recentMessages = [], hsSession = null,
     if (kbHits.length >= 2 && kbMatched[1]?.some((w) => !kbMatched[0]?.includes(w))) pick.push(kbHits[1]);
     const cleanKb = (s) => stripAngleAndCtrl(String(s ?? '').replace(/\s*\([^()]*(?:KHÔNG\s+gọi|Luôn\s+nêu\s+rõ)[^()]*\)\.?/gi, '')).trim();
     const clipKb = (s, n) => (s.length <= n ? s : ((d) => (d >= n * 0.4 ? s.slice(0, d + 1) : `${s.slice(0, n).replace(/\s+\S*$/, '').replace(/[.,;:\-–\s]+$/, '')}…`))(s.slice(0, n).lastIndexOf('. ')));
-    const summaryTxt = pick.map((h) => `Dạ về ${cleanKb(h.tieuDe)}: ${clipKb(cleanKb(h.noiDung), pick.length > 1 ? 420 : 600)}`).join('\n');
+    const summaryTxt = pick.map((h) => `Dạ về ${cleanKb(h.tieuDe)}: ${clipKb(cleanKb(h.noiDung), pick.length > 1 ? 680 : 960)}`).join('\n');
     return { intent: 'chat_le_tan', reply: `${summaryTxt}\nAnh/chị cần em kiểm tra chi tiết thêm cho mặt hàng nào cứ nhắn em nhé!`, evidence: kbEvidence };
   }
   return { intent: 'chat_le_tan', reply: 'Dạ em là Lễ tân OZ Việt Nam ạ! Anh/chị nhắn rõ nhu cầu (báo cước TQ→VN, tìm xưởng 1688, ủy thác chính ngạch, khóa học 1-1 hay tra mã HS) để em đáp gọn đúng trọng tâm nhé.' };

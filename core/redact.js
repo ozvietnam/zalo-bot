@@ -4,7 +4,7 @@ import { timKhoangStk } from './sanitizer.js';
 const TOKEN_BODY = String.raw`(?:\\?["'](?!\*{3}(?:\\?["'])?(?:$|[\s"',;)\]}]))[^\s"',;)\]}\[\\]+(?:\\?["'])?|(?!\*{3}(?:\\?["'])?(?:$|[\s"',;)\]}]))[^\s"',;)\]}\[\\]+)`;
 const BEARER = new RegExp(`\\bBearer\\s+${TOKEN_BODY}`, 'gi');
 const AUTH_HEADER_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(authorization(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?(?:Basic|Token)\\s+)${TOKEN_BODY}`, 'giu');
-const SECRET_KV_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:x-(?:goog-api-key|api-key|auth-token)|api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|auth[_-]?token)(?:\\?["'])?\s*[:=]\s*(?:\\?["'])?)(?!\*{3}(?:$|[\s"',;)\]}]))(?![A-Za-z_]\w*(?:\.[A-Za-z_]\w+)+(?![A-Za-z0-9_-]))(?:(?=[^\s"',;)\]}{\[<>*&#?\\]*\d)[^\s"',;)\]}{\[<>*&#?\\]{6,}|[^\s"',;)\]}{\[<>*&#?\\]{10,})/giu;
+const SECRET_KV_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:x-(?:goog-api-key|api-key|auth-token)|api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|auth[_-]?token)(?:\\?["'])?\s*[:=]\s*(?:\\?["'])?)(?!\*{3}(?:$|[\s"',;)\]}]))(?!(?<!["'])[A-Za-z]+(?:\.[A-Za-z]+)+(?![\p{L}\p{N}_-]))(?:(?=[^\s"',;)\]}{\[<>*&#?\\]*\d)[^\s"',;)\]}{\[<>*&#?\\]{6,}|[^\s"',;)\]}{\[<>*&#?\\]{10,})/giu;
 const BOT_TOKEN = /\bbot[0-9]+:[A-Za-z0-9_-]+/gi;
 const KNOWN_SECRET_RE = /(?<![\p{L}\p{N}])(?:AIza[A-Za-z0-9_-]{30,}|sk-[\w-]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_-]{12,}|EAA[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})(?![\p{L}\p{N}])/gu;
 const LONG_RUN = /[A-Za-z0-9+/_]{32,}={0,2}/g;

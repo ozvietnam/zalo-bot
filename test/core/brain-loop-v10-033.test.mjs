@@ -203,4 +203,28 @@ describe('Spec 033 — Vá toàn diện Vòng 10 (brain + agent-loop)', () => {
     assert.match(mixed.reply, /SpO2/i);
     assert.match(mixed.reply, /9018/);
   });
+
+  it('5. 0-LLM Audit V1: offlineFallback không cắt cụt XNK-10/11, VAT 7214 10% và RF+SpO2', async (t) => {
+    const hub = createKnowledgeHub({ filePath: KB_PATH });
+    t.after(() => hub.close());
+    const brain = createReceptionistBrain({ apiKey: '', agentEnabled: true, knowledgeHub: hub });
+
+    const co = await brain.decide({ text: 'C/O Form E hóa đơn bên thứ ba Hong Kong quên tích Ô số 13 có được hưởng thuế 0% không?' });
+    const fbCo = await createReceptionistBrain({ apiKey: '', agentEnabled: false, knowledgeHub: hub }).decide({ text: 'C/O Form E hóa đơn bên thứ ba Hong Kong quên tích Ô số 13 có được hưởng thuế 0% không?' });
+    assert.equal(co.intent, 'hs_agent');
+    assert.match(fbCo.reply, /12\/2019\/TT-BCT/);
+    assert.match(fbCo.reply, /33\/2023\/TT-BTC/);
+    assert.match(fbCo.reply, /124\/2026\/TT-BTC/);
+    assert.match(fbCo.reply, /Ô số 13/);
+
+    const fbSteel = await createReceptionistBrain({ apiKey: '', agentEnabled: false, knowledgeHub: hub }).decide({ text: 'Thép cốt bê tông 7214 áp VAT 8% hay 10%?' });
+    assert.match(fbSteel.reply, /7214/);
+    assert.match(fbSteel.reply, /10%/);
+
+    const rfSpo2 = await createReceptionistBrain({ apiKey: '', knowledgeHub: hub }).decide({ text: 'Máy nâng cơ RF và máy đo SpO2 chưa có BYT áp 9019 được không?' });
+    assert.match(rfSpo2.reply, /8543\.70/);
+    assert.match(rfSpo2.reply, /9018/);
+    assert.match(rfSpo2.reply, /48\/2024\/QH15/);
+    assert.match(rfSpo2.reply, /181\/2025\/NĐ-CP/);
+  });
 });

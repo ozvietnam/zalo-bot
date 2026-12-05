@@ -142,3 +142,24 @@ test('Spec 033: các tệp sửa giữ đúng giới hạn < 300 dòng', () => {
     assert.ok(lines < 300, `${rel} dài ${lines} dòng (phải < 300)`);
   }
 });
+
+test('Spec 033 (redact Audit V1): SECRET_KV_RE bắt đủ dotted secrets có số hoặc trong ngoặc, vẫn miễn thuộc tính JS', async () => {
+  const { redact, findLeak } = await import('../../core/redact.js');
+  const dottedSecrets = [
+    '{"x-api-key": "prod.secretkey123"}',
+    'x-api-key = "secret123.token456"',
+    'x-api-key: secret123.token456',
+    'api_key=abc.def123456',
+    'api_key = a1.b2.c3d4e5',
+    'x-api-key = my_key_1.secret_2',
+    '{"x-api-key": "foo.secret_token"}',
+    'x-api-key: foo.secret_token',
+    'x-api-key = foo.secret_token',
+  ];
+  for (const s of dottedSecrets) {
+    assert.equal(findLeak(s), 'secret', `Phải phát hiện secret: ${s}`);
+    const masked = redact(s);
+    assert.equal(findLeak(masked), null, `Sau redact phải sạch: ${masked}`);
+  }
+  assert.equal(findLeak('const apiKey = tuyChon.apiKey ?? "";'), null);
+});
