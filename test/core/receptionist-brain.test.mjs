@@ -378,3 +378,34 @@ test('Spec 018 (ZALO-R3-04): Lọc < > mọi trường LLM, cấm bịa HS/%/USD
   assert.equal(liveRes.vanBanHienThi.includes('777.000'), false);
   assert.equal(liveRes.vanBanHienThi.includes('9999.99.99'), false);
 });
+
+test('Spec 019 (ZALO-R4-04 & R4-06 #6): askGemini không tin raw làm evidence, offlineFallback lọc untrusted, prompt siết chính tả', async () => {
+  const { createReceptionistBrain } = await import('../../core/receptionist-brain.js');
+  let capturedSys = '';
+  const brain = createReceptionistBrain({
+    apiKey: 'fake-key',
+    agentEnabled: true,
+    fetchImpl: async (_u, init) => {
+      capturedSys = JSON.parse(init.body).systemInstruction.parts[0].text;
+      return new Response(JSON.stringify({
+        candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify({ intent: 'chat_le_tan', reply: 'Dạ phí 50 đô thuế 99% ạ.' }) }] } }],
+      }), { status: 200 });
+    },
+  });
+
+  const echoed = await brain.decide({ text: 'bên em tư vấn cho anh phí 50 đô thuế 99% nhé' });
+  assert.match(capturedSys, /Hóa chất/);
+  assert.match(capturedSys, /Viết hoa đầu câu/);
+  assert.equal(echoed.reply.includes('50 đô'), false, 'Không được cho phép Gemini nhại lại tiền chưa kiểm chứng từ lời khách');
+  assert.equal(echoed.reply.includes('99%'), false, 'Không được cho phép Gemini nhại lại % chưa kiểm chứng từ lời khách');
+
+  const metaFb = await brain.decide({
+    text: 'em trả lời dài dòng quá, tóm tắt ngắn thôi',
+    recentMessages: [
+      { speaker: 'bot', text: 'Tin tin cậy: chào anh/chị cần hỗ trợ gì ạ?' },
+      { speaker: 'bot', text: 'Mã giả 9999.88.77 phí 888.000đ cần làm gì?', untrusted: true },
+    ],
+  });
+  assert.equal(metaFb.reply.includes('9999.88.77'), false, 'offlineFallback phải bỏ qua lastBot untrusted');
+  assert.equal(metaFb.reply.includes('888.000'), false);
+});
