@@ -37,17 +37,10 @@ function mockHttps({ statusCode = 200, headers = { 'content-type': 'image/png' }
     optsSeen,
     request(reqOpts, cb) {
       optsSeen.push(reqOpts);
-      const req = new EventEmitter();
-      req.destroy = () => { req.destroyed = true; };
-      req.setTimeout = () => {};
+      const req = Object.assign(new EventEmitter(), { destroy() { this.destroyed = true; }, setTimeout() {} });
       req.end = () => {
         if (hang) return;
-        const res = new EventEmitter();
-        res.statusCode = statusCode;
-        res.headers = headers;
-        res.complete = true;
-        res.resume = () => {};
-        res.destroy = () => { res.destroyed = true; };
+        const res = Object.assign(new EventEmitter(), { statusCode, headers, complete: true, resume() {}, destroy() { this.destroyed = true; } });
         queueMicrotask(() => {
           cb(res);
           if (statusCode >= 200 && statusCode < 300) {
@@ -116,48 +109,38 @@ describe('Spec 018 — Kiểm định toàn diện ZALO-R3-01..07', () => {
   });
 
   it('R3-02: Siết SHTT fake/thương hiệu & ưu tiên pháp lý VNACCS/gia công miễn thuế vào hs_agent', async () => {
-    const blocked = ['Tìm xưởng gia công túi xách fake', 'Tìm nguồn dép gắn nhãn hiệu Gucci'];
-    for (const q of blocked) {
-      assert.equal(routeCskh({ text: q }, {})?.intent, 'shtt-prohibited', `Phải chặn SHTT: ${q}`);
-    }
+    const blocked = [
+      'Tìm xưởng gia công túi xách fake',
+      'Tìm nguồn dép gắn nhãn hiệu Gucci',
+      'Tìm xưởng túi xách hang nhai 0912345678',
+      'Đặt gia công túi xách Gucci 0912345678',
+    ];
+    for (const q of blocked) assert.equal(routeCskh({ text: q }, {})?.intent, 'shtt-prohibited', q);
     const erpCalls = [];
     const cskh = createCskhPack({ enabled: true, erpLeadClient: { async createLead(p) { erpCalls.push(p); return { ok: true }; } } });
     for (const q of blocked) {
-      const out = await cskh.handle({ convId: 'c-shtt', chatId: 'c-shtt', text: q }, {});
-      assert.ok(out.labels.includes('tu-choi-shtt'));
+      assert.ok((await cskh.handle({ convId: 'c-shtt', chatId: 'c-shtt', text: q }, {})).labels.includes('tu-choi-shtt'));
     }
     assert.equal(erpCalls.length, 0);
-
-    for (const safe of ['Đồ giá mềm in logo thương hiệu riêng', 'Hàng gia công thương hiệu mới không có giấy ủy quyền hãng nào cả']) {
-      assert.notEqual(classifySpecialXnk(safe, safe), 'shtt-prohibited', `Không chặn oan: ${safe}`);
+    for (const safe of ['Tìm nguồn hàng gia dụng Sony chính hãng', 'Đồ giá mềm in logo thương hiệu riêng', 'Hàng gia công thương hiệu mới không có giấy ủy quyền hãng nào cả']) {
+      assert.notEqual(classifySpecialXnk(safe, safe), 'shtt-prohibited', safe);
     }
     const brain = createReceptionistBrain({ agentEnabled: true, knowledgeHub: createKnowledgeHub() });
-    for (const legalQ of [
-      'Khai sai mã HS trên VNACCS phạt theo NĐ nào?',
-      'Nhập gia công miễn thuế 5000 chiếc có cần giấy phép không?',
-    ]) {
-      assert.equal(routeCskh({ text: legalQ }, {}), null, `Phải nhường pháp lý: ${legalQ}`);
-      const d = await brain.decide({ text: legalQ });
-      assert.equal(d.intent, 'hs_agent', `Phải vào hs_agent: ${legalQ}`);
+    for (const legalQ of ['Khai sai mã HS trên VNACCS phạt theo NĐ nào?', 'Nhập gia công miễn thuế 5000 chiếc có cần giấy phép không?']) {
+      assert.equal(routeCskh({ text: legalQ }, {}), null, legalQ);
+      assert.equal((await brain.decide({ text: legalQ })).intent, 'hs_agent', legalQ);
     }
   });
 
   it('R3-03: findLeak + redact chặn PII né tránh & anDanhVanBan che tên 1 âm tiết', () => {
     const leaks = [
-      'site.com,email:khach@oz.vn',
-      'https://example.com/?email=khach@oz.vn',
-      '1688.com/079090001234',
-      'https://a.com/?client_secret=supersecret123456',
-      'CMND của anh 024123456',
-      'MST công ty ABC 3701234567',
-      'STK 19035566778899 (Vietcombank)',
-      'Chuyển khoản 19035566778899 tại VCB',
-      '/Users/ozvietnamdesktop/secret.env',
-      'xoxb-123456-abcdef123456',
+      'site.com,email:khach@oz.vn', 'site.com|email:khach@oz.vn', 'https://example.com/?email=khach@oz.vn',
+      'https://example.com/user/khach@oz.vn', '1688.com/079090001234', 'https://a.com/?client_secret=supersecret123456',
+      'CMND của anh 024123456', 'MST công ty ABC 3701234567', 'STK 19035566778899 (Vietcombank)',
+      'Chuyển khoản 19035566778899 tại VCB', '/Users/ozvietnamdesktop/secret.env', 'xoxb-123456-abcdef123456',
     ];
     for (const sample of leaks) {
-      const hit = findLeak(sample);
-      assert.ok(hit, `findLeak phải bắt được: ${sample}`);
+      assert.ok(findLeak(sample), `findLeak phải bắt được: ${sample}`);
       const masked = redact(sample);
       assert.notEqual(masked, sample, `redact phải che được: ${sample}`);
       assert.equal(findLeak(masked), null, `Sau redact không được còn leak: ${masked}`);

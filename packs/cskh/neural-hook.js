@@ -1,12 +1,12 @@
 // packs/cskh/neural-hook.js — Khâu nối Agent đa công cụ & ngữ cảnh 3 tầng cho packs/cskh (Spec 013).
-import { cheSdt } from '../../core/sdt.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
 import { redact } from '../../core/redact.js';
 import { normVi } from '../../core/text.js';
 import { firstValidHs } from '../../core/neural-context.js';
 import { stripUnverifiedAiBlocks, verifyGroundedReply } from '../../core/quyen-tool-policy.js';
 import { lookupFreightRate } from './router.js';
 
-const COMPANY_PHONES = new Set(['0972433318']);
+const COMPANY_PHONES = DEFAULT_COMPANY_PHONES;
 const maskSafe = (s, allowPhones = COMPANY_PHONES) => cheSdt(redact(String(s ?? '')), { allowPhones });
 const PRONOUN_OR_QTY_RE = /^(?:nay|do|kia|vua roi|tren|moi|\d+(?:[.,]\d+)?\s*(?:kg|tan|cbm|m3|khoi))(?:\s|$)/;
 

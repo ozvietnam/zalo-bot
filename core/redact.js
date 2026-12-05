@@ -13,8 +13,8 @@ const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
 const SECRET_SHAPES = /\bBearer\s+\S+|\bbot\d+:[\w-]+|\bAIza[A-Za-z0-9_-]{30,}|\bsk-[\w-]{16,}|\bxox[baprs]-[A-Za-z0-9-]{10,}|\bgh[pousr]_[A-Za-z0-9_]{16,}|\bglpat-[A-Za-z0-9_-]{12,}|\bEAA[A-Za-z0-9]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/;
 const SECRET_QUERY_RE = /([?&#](?:access_token|token|secret|client[_-]?secret|password|passwd|pwd|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)(?!\*\*\*(?:[&#\s,;]|$))[^&#\s,;]+/gi;
-const URL_RE = /https?:\/\/[^\s"'<>,;]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)[^\s"'<>,;]*/giu;
-const URL_SPLIT_RE = /(https?:\/\/[^\s"'<>,;]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)(?:\/|[?#])[^\s"'<>,;]*)/giu;
+const URL_RE = /https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)[^\s"'<>,;|]*/giu;
+const URL_SPLIT_RE = /(https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)(?:\/|[?#])[^\s"'<>,;|]*)/giu;
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const UUID_SPLIT_RE = /(\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)/gi;
 
@@ -50,7 +50,9 @@ const scrubQuery = (urlPart) => {
 const scrubUrlPath = (urlPart) => {
   const q = urlPart.search(/[?#]/);
   const head = q < 0 ? urlPart : urlPart.slice(0, q);
-  const cleanHead = head.replace(URL_CCCD_PATH_RE, (m, offset) => (isEcomCccdSegment(head, offset) ? m : '/***'));
+  const cleanHead = head
+    .replace(URL_CCCD_PATH_RE, (m, offset) => (isEcomCccdSegment(head, offset) ? m : '/***'))
+    .replace(EMAIL_RE, '[EMAIL]');
   return q < 0 ? cleanHead : cleanHead + urlPart.slice(q);
 };
 
@@ -116,13 +118,14 @@ export function redact(s) {
 
 function hasUrlPii(text) {
   for (const u of text.match(URL_RE) || []) {
+    if (hasMatch(EMAIL_RE, u)) return true;
     const q = u.search(/[?#]/);
     const head = q < 0 ? u : u.slice(0, q);
     const tail = q < 0 ? '' : u.slice(q);
     for (const m of head.matchAll(URL_CCCD_PATH_RE)) {
       if (!isEcomCccdSegment(head, m.index)) return true;
     }
-    if (tail && (hasMatch(EMAIL_RE, tail) || hasMatch(URL_CCCD_Q_RE, tail))) return true;
+    if (tail && hasMatch(URL_CCCD_Q_RE, tail)) return true;
   }
   return false;
 }

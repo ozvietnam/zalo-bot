@@ -90,6 +90,6 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Giao diện Bàn Lễ Tân Đa Kênh `/ban-le-tan` (T1403) | `public/reception/index.html:1`, `public/reception/app.js:1` |
 | Máy chủ Hub Đa Mặt Trận hợp nhất & Livesite nâng cấp (T1404) | `services/omnichannel/channels-setup.js:31`, `services/omnichannel/server.js:36`, `services/webchat-demo/server.js:44` |
 | Chuẩn hóa Luồng Lễ tân — Hải quan & Cổng duyệt câu hỏi (Spec 015) | `packs/hs/ho-so-thuoc-tinh.js:23`, `packs/hs/cong-duyet-cau-hoi.js:52`, `packs/hs/packages.js:38`, `packs/hs/flow-turn.js:65`, `packs/hs/render.js:434`, `core/receptionist-brain.js:39` |
-| Hạt nhân bảo mật WebChat, SSRF, `/metrics` & trang Lễ tân sạch (Spec 016–018) | `core/webchat-security.js:1`, `core/ssrf-guard.js:1`, `core/media-minio.js:111`, `core/webchat-gateway.js:38`, `core/identity-stitch.js:81`, `core/webhook.js:70`, `public/webchat/landing.html:1`, `core/redact.js:109`, `core/handoff-dong.js:28` |
+| Hạt nhân bảo mật WebChat, SSRF, `/metrics` & trang Lễ tân sạch (Spec 016–018) | `core/webchat-security.js:1`, `core/ssrf-guard.js:1`, `core/media-minio.js:111`, `core/webchat-gateway.js:38`, `core/identity-stitch.js:81`, `core/webhook.js:70`, `public/webchat/landing.html:1`, `core/redact.js:111`, `core/handoff-dong.js:28` |
 
 Liên quan: [Luồng tin nhắn](luong-tin-nhan.md), [Dữ liệu](du-lieu.md).

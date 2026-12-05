@@ -11,10 +11,9 @@ const RE_SHTT_PREVENTION = /\b(?:phan biet|tranh mua|cach loc)\b/;
 const RE_NO_AUTH = /\b(?:chua|khong)\s+(?:co\s+|duoc\s+|xin\s+)?(?:giay(?:\s+to)?\s+)?uy quyen\b/;
 const RE_FAMOUS_OR_3P = new RegExp(String.raw`\b(?:${BRANDS}|noi tieng|hang hieu|thuong hieu lon|ben thu (?:ba|3))\b`);
 const RE_SHTT_COUNTERFEIT = new RegExp([
-  String.raw`\b(?:fake|super[\s-]*fake|rep\s*1:?1)\b`,
-  String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo))\b`,
-  String.raw`\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b`,
-  String.raw`\b(?:gan|in|dinh|theu|khac|co)\s+(?:nhan hieu|thuong hieu|logo)\b[^\n]{0,30}\b(?:${BRANDS}|noi tieng)\b`,
+  String.raw`\b(?:fake|super[\s-]*fake|rep\s*1:?1|(?:hang|do)\s+nhai)\b`,
+  String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo))\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b`,
+  String.raw`\b(?:gan|in|dinh|theu|khac|co)\s+(?:nhan hieu|thuong hieu|logo)\b[^\n]{0,30}\b(?:${BRANDS}|noi tieng)\b|\b(?:gia cong|lam hang|san xuat)\b(?![^\n]*\bchinh hang\b)[^\n]{0,40}\b(?:${BRANDS})\b`,
 ].join('|'));
 const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
   String.raw`\b(?:tach\s*(?:ma|lo|rieng)|gop\s*(?:ma|chung)|ap\s*ma|nhom\s+\d{4}|chu\s*giai\s*(?:phan|chuong|\d))\b`,

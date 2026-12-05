@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { redact } from './redact.js';
-import { cheSdt } from './sdt.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { classifyImagePurpose } from './media-minio.js';
 import {
   DEFAULT_WEBCHAT_ORIGINS,
@@ -49,7 +49,7 @@ export function createWebchatGateway({
   sessionSecret = 'oz-wc-dev-secret',
   requireVisitorToken = true,
   exposeProfile = false,
-  companyPhones = new Set(['0972433318']),
+  companyPhones = DEFAULT_COMPANY_PHONES,
   maxPerMin = 30,
   maxIpPerMin = Math.max(maxPerMin * 2, 60),
   maxBodyBytes = 2_500_000,

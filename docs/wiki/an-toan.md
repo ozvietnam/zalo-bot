@@ -29,7 +29,7 @@ Nơi duy nhất trong toàn bộ mã nguồn sản xuất gọi `channel.sendTex
 | VI | Đơn giản, không phụ thuộp | Đạt phần lớn (`package.json:8` Node ≥ 22.13, 0 dependency; 1 tệp `core/` vượt 300 dòng (`core/engine.js`); 3 tệp `packs/hs/` vượt 300 dòng) |
 | VII | Sai thì dừng | Đạt (`core/gate-decide.js:91`, `core/gate.js:214`, `core/handoff-ticket.js:107`, `server.js:74`, `server.js:87`) |
 | VIII | Trung thực với khách | Đạt (`core/intents.js:185`, `core/intents.js:202`, `packs/hs/packages.js:196`, `packs/hs/input.js:686`) |
-| IX | Bí mật không bao giờ lộ | Đạt (`core/redact.js:109`, `core/sdt.js:203`, `core/sanitizer.js:97`, `core/webchat-security.js:35`, `scripts/audit.mjs:29`, `core/gate-decide.js:170`) |
+| IX | Bí mật không bao giờ lộ | Đạt (`core/redact.js:111`, `core/sdt.js:203`, `core/sanitizer.js:97`, `core/webchat-security.js:35`, `scripts/audit.mjs:29`, `core/gate-decide.js:170`) |
 
 ---
 
@@ -226,8 +226,8 @@ Mức thuế MFN/FTA Cổng OZ trả về và dòng mô tả tờ khai (`sinh_mo
 
 **Đã có code.**
 
-- Che bí mật token/Bearer & PII (email, CCCD/CMND 9–12 số, MST tên công ty/dãn nhóm, STK ngoặc/`tại`, đường dẫn `/Users/` & token gạch nối): `core/redact.js:109` (tách riêng `redactSecrets` ở `core/redact.js:87` cho các mô-đun có bộ che PII chuyên biệt, vẫn che token/email trong query URL và path nội bộ).
-- Phát hiện đường dẫn nội bộ và stack trace: `core/redact.js:131` (`findLeak`, bao gồm `AIza...`, `sk-...`, `EAA...`, `xoxb-...`, JWT `eyJ...`, query bí mật/email URL, `'pii'`).
+- Che bí mật token/Bearer & PII (email, CCCD/CMND 9–12 số, MST tên công ty/dãn nhóm, STK ngoặc/`tại`, đường dẫn `/Users/` & token gạch nối): `core/redact.js:111` (tách riêng `redactSecrets` ở `core/redact.js:89` cho các mô-đun có bộ che PII chuyên biệt, vẫn che token/email trong path/query URL và path nội bộ).
+- Phát hiện đường dẫn nội bộ và stack trace: `core/redact.js:134` (`findLeak`, bao gồm `AIza...`, `sk-...`, `EAA...`, `xoxb-...`, JWT `eyJ...`, query bí mật/email URL, `'pii'`).
 - Bảo mật WebChat, chống IDOR/CSRF/SSRF & bảo vệ `/metrics`: `core/webchat-security.js:10` (CORS whitelist), `core/webchat-security.js:35` (HMAC `visitorToken`, mặc định bắt buộc `requireVisitorToken = true` tại `core/webchat-gateway.js:50`), `core/webchat-security.js:60` (`resolveClientIp`), `core/webchat-security.js:81` (`canReadMetrics` Bearer/loopback), `core/ssrf-guard.js:73` (`validateExternalMediaUrl` chặn IPv4/IPv6 nội bộ & domain rebinding `.nip.io/.sslip.io/.xip.io/.localtest.me/.lvh.me`), `core/ssrf-guard.js:128` (`pinnedDownloadBuffer` với `agent: false` + tổng deadline) + `core/media-minio.js:125` + `packs/hs/flow-photo.js:21`.
 - Chống lộ chứng cứ giả qua câu khách & Prompt Injection đa tầng: `core/quyen-agent-loop.js:41` (`stripAngleAndCtrl` cho toàn bộ trường prompt, bỏ tin khách/`untrusted` khỏi `extraEvidence` tại `core/quyen-agent-loop.js:165`), `core/quyen-tool-policy.js:188` (`verifyGroundedReply` bắt `"50 đô"`/`"99 phần trăm"` và miễn `"9000 BTU"`), `core/receptionist-brain.js:162` (`askGemini` bắt buộc kiểm chứng số liệu & tách `untrusted`), `services/webchat-demo/neural-wiring.js:110` (`aiLiveBridge` đánh dấu `lichSuPhien` `untrusted: true`), `packs/hs/vision.js:48` (chỉ đọc `/api/webchat/media/...` qua `localMediaDir`, kiểm DNS khi có `lookupFn` & cách ly `caption` trong `<ghi_chu_khach_khong_tin_cay>`).
 - Cửa chặn tin rò rỉ: `core/gate-decide.js:170` (`findLeak`), phối hợp kiểm tiền rò ở `core/handoff-dong.js:28` trước khi `redact`.
