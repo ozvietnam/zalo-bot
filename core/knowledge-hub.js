@@ -8,6 +8,10 @@ import { BIEU_CUOC, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K } from '../pack
 
 const DEFAULT_PATH = join(import.meta.dirname, 'knowledge', 'oz-tri-thuc-co-so.json');
 const qTok = (t) => `"${String(t).replace(/"/g, '""')}"`;
+const STOP_WORDS = new Set([
+  'va', 'la', 'cho', 'em', 'anh', 'chi', 'co', 'khong', 'bi', 'nay', 'do', 've', 'tu', 'tai',
+  'theo', 'nhu', 'the', 'nao', 'duoc', 'voi', 'hay', 'hoac', 'thi', 'ma', 'o', 'cua', 'giup', 'hoi',
+]);
 
 function basePackageNumbers() {
   const out = new Set([
@@ -61,8 +65,12 @@ function loadCards(filePath, cardsArg, log) {
 function buildQueries(query) {
   const raw = String(query ?? '').trim();
   if (!raw) return null;
-  const origTokens = [...new Set(raw.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
-  const normTokens = [...new Set(normVi(raw).split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
+  const origRaw = [...new Set(raw.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
+  const normRaw = [...new Set(normVi(raw).split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
+  const origFiltered = origRaw.filter((t) => !STOP_WORDS.has(normVi(t)));
+  const normFiltered = normRaw.filter((t) => !STOP_WORDS.has(t));
+  const origTokens = origFiltered.length ? origFiltered : origRaw;
+  const normTokens = normFiltered.length ? normFiltered : normRaw;
   const allTokens = [...new Set([...origTokens, ...normTokens])];
   if (!allTokens.length) return null;
   const andExpr = normTokens.length >= 2 ? normTokens.map(qTok).join(' AND ') : null;

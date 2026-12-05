@@ -14,6 +14,7 @@ import { chuaThongTinNhayCam } from '../../../core/sanitizer.js';
 import hsPack from '../../hs/index.js';
 import cskhDefault, { createCskhPack } from '../index.js';
 import { BIEU_CUOC, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K } from '../data.js';
+import { routeCskh } from '../router.js';
 import { buildDraftLeadPayload, submitDraftLead, buildVietQrCard } from '../order-handoff.js';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -368,4 +369,34 @@ test('T1204 Vệ sinh mã nguồn & Điều VI/IX: Giới hạn số dòng, khô
   assert.equal(DICH_VU_UY_THAC.phiToiThieu, 2000000);
   assert.equal(KHOA_HOC_1_1.hocPhi, 15000000);
   assert.equal(NAP_DIEM_500K.soTien, 500000);
+});
+
+test('Spec 017 (ZALO-R2-01 & ZALO-R2-05): Chặn gia công hàng giả SHTT (0 Đơn nháp), không cướp câu pháp lý & lọc PII Nấc 3', async () => {
+  const leads = [];
+  const pack = createCskhPack({
+    enabled: true,
+    erpLeadClient: { async createDraftOrder(p) { leads.push(p); return { ok: true }; } },
+  });
+
+  const shttOrder = await pack.handle(makeTurn('tìm xưởng gia công túi gắn logo Gucci chưa có ủy quyền 500 chiếc'), makeCtx());
+  assert.equal(leads.length, 0);
+  assert.equal(shttOrder.handoff, null);
+  assert.match(shttOrder.replies[0].text, /124\.5\.c.*213\.2.*186\/2026\/NĐ-CP/);
+
+  for (const legalMsg of [
+    'Tách hay gộp nhóm 8507 với máy khoan pin và KTCL 36/2026 thế nào?',
+    'Đồ chơi 9503 và 8516.60.90 cái nào tiền kiểm cái nào hậu kiểm?',
+    'OEM gắn logo nổi tiếng chưa có ủy quyền rủi ro hải quan và xử phạt theo NĐ nào?',
+    'Phụ phí THC CFS D/O CIC hàng LCL cước âm -50 USD/CBM có cộng vào trị giá tính thuế không?',
+  ]) {
+    assert.equal(routeCskh({ text: legalMsg }, {}), null, `routeCskh không được cướp câu pháp lý: ${legalMsg}`);
+    assert.equal(pack.match(makeTurn(legalMsg), makeCtx()), false);
+  }
+
+  assert.equal(routeCskh({ text: 'Vận chuyển hóa chất nguy hiểm và pin lithium 200kg giá bao nhiêu?' }, {}).params.isLargeOrSpecial, true);
+  assert.equal(routeCskh({ text: 'Tìm xưởng gia công balo học sinh số lượng 1.000 cái' }, {}).intent, 'rfq');
+
+  const piiRfq = await pack.handle(makeTurn('Tôi cần tìm xưởng gia công balo học sinh email test@example.com CCCD 001090123456 số lượng 1.000 cái'), makeCtx());
+  assert.equal(piiRfq.replies[0].text.includes('test@example.com'), false);
+  assert.equal(piiRfq.replies[0].text.includes('001090123456'), false);
 });

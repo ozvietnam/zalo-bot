@@ -97,6 +97,46 @@
       "tuKhoa": ["shtt", "sở hữu trí tuệ", "nhãn hiệu", "cbpg", "chống bán phá giá", "qđ-bct"],
       "noiDung": "Trước khi nhập hàng có logo hoặc thương hiệu, cần kiểm tra tình trạng bảo hộ SHTT để tránh rủi ro hàng giả, xâm phạm quyền nhãn hiệu. Với nhóm hàng có nguy cơ bị áp thuế chống bán phá giá (CBPG), cần đọc kỹ phạm vi mô tả hàng hóa và điều kiện loại trừ tại QĐ-BCT.",
       "nguon": "content-factory/oz-co-so"
+    },
+    {
+      "id": "vat-giam-8-174-2025",
+      "chuDe": "vat-giam-8-2026",
+      "tieuDe": "Chính sách giảm thuế GTGT (VAT) 8% đến 31/12/2026 và điều kiện áp dụng",
+      "tuKhoa": ["vat", "gtgt", "giảm thuế", "8%", "10%", "31/12/2026", "04/01/2027", "174/2025/NĐ-CP", "204/2025/QH15", "181/2025/NĐ-CP", "353/NQ-CP", "66/2025/QH15", "điều hòa", "18000 btu", "24000 btu", "cntt", "hóa chất", "đăng ký"],
+      "noiDung": "Theo NQ 204/2025/QH15 và NĐ 174/2025/NĐ-CP, thuế GTGT (VAT) giảm từ 10% xuống 8% hết ngày 31/12/2026. Theo Điều 15.2 NĐ 181/2025/NĐ-CP, thuế suất tính theo thời điểm đăng ký khai báo hải quan: nếu mở ngày 04/01/2027 mặc định áp 10% trừ khi có văn bản gia hạn mới (NQ 353/NQ-CP mới giao Bộ Tài chính nghiên cứu). Phụ lục I NĐ 174/2025/NĐ-CP không còn đưa nhóm CNTT và hóa chất vào danh mục loại trừ chung (vẫn cần rà chi tiết từng mã HS). Theo Luật Thuế TTĐB 66/2025/QH15 (từ 01/01/2026), điều hòa công suất <= 24.000 BTU (như 18.000 BTU) không chịu TTĐB nên được hưởng VAT 8% nếu đăng ký trong năm 2026.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "pin-lithium-8507-ktcl",
+      "chuDe": "pin-lithium-8507",
+      "tieuDe": "Phân loại máy khoan pin và pin lithium rời (8467.21.00 vs 8507.60), KTCL & Class 9",
+      "tuKhoa": ["pin lithium", "8507", "8507.60", "8467", "8467.21.00", "máy khoan", "tách mã", "gộp mã", "85/2026/TT-BTC", "36/2026/TT-BKHCN", "qcvn 101", "qcvn 9", "nhãn năng lượng", "04/2017/QĐ-TTg", "1725/QĐ-BCT", "26/2026/NĐ-CP", "hóa chất", "class 9", "34/2024/NĐ-CP", "un3480", "un3481", "un38.3", "msds"],
+      "noiDung": "Theo 85/2026/TT-BTC, Chú giải 2(a) Phần XVI và Chú giải 3 Chương 85: máy khoan pin thuộc 8467.21.00, còn lô pin lithium rời phải tách mã sang 8507.60 (không gộp chung nếu đóng gói tách rời ngoài quy tắc bộ đồng bộ). Theo 36/2026/TT-BKHCN: pin rời máy khoan KHÔNG thuộc QCVN 101 Mục II.6, máy khoan pin loại trừ khỏi QCVN 9 Mục 9.2; không phải dán nhãn năng lượng (04/2017/QĐ-TTg, 1725/QĐ-BCT); không phải khai báo hóa chất NK Ch.28/29 theo Điều 6 NĐ 26/2026/NĐ-CP (lưu ý Điều 29 nếu hóa chất nguy hiểm lưu thông). Vận chuyển hàng nguy hiểm Class 9 theo NĐ 34/2024/NĐ-CP (UN3480/UN3481) cần MSDS và báo cáo thử nghiệm UN38.3.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "ktcl-tien-hau-kiem-2026",
+      "chuDe": "ktcl-tien-hau-kiem",
+      "tieuDe": "Phân biệt Tiền kiểm và Hậu kiểm KTCL 2026: đồ chơi 9503 vs 8516.60.90",
+      "tuKhoa": ["tiền kiểm", "hậu kiểm", "ktcl", "ktcn", "37/2026/NĐ-CP", "36/2026/TT-BKHCN", "9503", "đồ chơi trẻ em", "qcvn 3", "8516.60.90", "8516", "nồi chiên không dầu", "lò nướng", "qcvn 4", "rủi ro cao", "trung bình", "hợp quy"],
+      "noiDung": "Theo NĐ 37/2026/NĐ-CP (hiệu lực 01/07/2026) và 36/2026/TT-BKHCN: đồ chơi trẻ em nhóm 9503 thuộc Phụ lục I Mục 3 mức rủi ro CAO -> bắt buộc TIỀN KIỂM theo QCVN 3:2019/BKHCN trước thông quan. Mã 8516.60.90 có ranh giới kép: Phụ lục I Mục 4.6 (lò nướng đối lưu/bức xạ -> TIỀN KIỂM QCVN 4:2009/BKHCN) hoặc Phụ lục II rủi ro TRUNG BÌNH (nồi áp suất/nấu chậm/hấp -> HẬU KIỂM công bố hợp quy); với nồi chiên không dầu cần đối chiếu theo mô tả kỹ thuật thực tế và phạm vi QCVN 4:2009/BKHCN.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "shtt-oem-xu-phat",
+      "chuDe": "shtt-oem-2026",
+      "tieuDe": "Rủi ro Hải quan và xử phạt SHTT khi đặt OEM gắn logo nổi tiếng chưa ủy quyền",
+      "tuKhoa": ["shtt", "oem", "logo nổi tiếng", "chưa ủy quyền", "giả mạo nhãn hiệu", "xử phạt", "186/2026/NĐ-CP", "99/2013/NĐ-CP", "128/2020/NĐ-CP", "169/2026/NĐ-CP", "06/2026/TT-BTC", "luật shtt", "hải quan trung quốc"],
+      "noiDung": "Đặt OEM hoặc nhập khẩu hàng gắn logo thương hiệu nổi tiếng chưa có ủy quyền là xâm phạm quyền/giả mạo nhãn hiệu theo Luật SHTT (Đ.124.5.c, Đ.213.2, Đ.216–218). Hải quan kiểm tra, tạm dừng thông quan theo Luật HQ Đ.73.2 và 06/2026/TT-BTC Đ.10a. NĐ 128/2020/NĐ-CP đã HẾT hiệu lực từ 01/07/2026 (thay bằng NĐ 169/2026/NĐ-CP); xử phạt SHTT áp dụng NĐ 99/2013/NĐ-CP sửa bởi NĐ 186/2026/NĐ-CP (hiệu lực 15/07/2026: phạt nhập khẩu 1,2 lần, tối đa 500 triệu đ đối với tổ chức, buộc tiêu hủy/tịch thu/loại bỏ yếu tố vi phạm), đồng thời có nguy cơ bị Hải quan Trung Quốc chặn tịch thu tại cửa khẩu xuất nếu đã đăng ký bảo hộ tại HQ Trung Quốc.",
+      "nguon": "oz-phap-ly-2026"
+    },
+    {
+      "id": "lcl-phu-phi-tri-gia-hq",
+      "chuDe": "tri-gia-hq-lcl",
+      "tieuDe": "Trị giá tính thuế hải quan hàng LCL: phụ phí THC, CFS, D/O, CIC và cước âm",
+      "tuKhoa": ["lcl", "local charge", "thc", "cfs", "d/o", "cic", "cước âm", "trị giá tính thuế", "trị giá hải quan", "39/2015/TT-BTC", "167/2025/NĐ-CP", "169/2026/NĐ-CP", "vat 8%", "tham vấn"],
+      "noiDung": "Theo NĐ 167/2025/NĐ-CP Đ.1.8, cửa khẩu nhập đầu tiên là cảng dỡ ghi trên vận đơn. Theo 39/2015/TT-BTC: CFS, D/O và chi phí phát sinh sau khi hàng đến cảng dỡ đầu tiên KHÔNG cộng vào trị giá tính thuế (Đ.5.1, Đ.15.2.b); THC bốc dỡ xuống cảng đầu tiên không cộng/được trừ theo Đ.13.2.g nếu đáp ứng đủ 3 điều kiện Đ.15.1 (số liệu khách quan, định lượng được, phù hợp chuẩn mực kế toán/hóa đơn chứng từ tách riêng). Bẫy CIC và cước biển âm (vd -50 USD/CBM): Hải quan có quyền bác trị giá giao dịch (Đ.13.2.g.2), tham vấn, cộng lại CIC/cước quốc tế ẩn và phạt 20% thiếu thuế (NĐ 169/2026/NĐ-CP Đ.10.3). VAT local charges đầu VN là 8% (174/2025/NĐ-CP).",
+      "nguon": "oz-phap-ly-2026"
     }
   ]
 }
