@@ -16,7 +16,7 @@ export const DEFAULT_COMPANY_PHONES = Object.freeze(new Set(['0972433318']));
 
 const EXT_KW_PATTERN = '(?:(?:ext|m[aá]y\\s+(?:nh[aá]nh|l[eẻ])|nh[aá]nh|l[eẻ]|line)[:.\\-]?|#)';
 export const EXT_KEYWORD_RE = new RegExp(`(?:\\(\\s*${EXT_KW_PATTERN}\\s*\\d{1,4}\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))`, 'giu');
-const EXT_TAIL_RE = new RegExp(`(?:\\(\\s*(?:${EXT_KW_PATTERN}\\s*\\d{1,4}|\\d{1,3})\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))[\\s.,;]*$`, 'giu');
+const EXT_TAIL_RE = new RegExp(`(?<=\\d[\\d\\s.()-]{7,})(?:\\(\\s*(?:${EXT_KW_PATTERN}\\s*\\d{1,4}|\\d{1,3})\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))[\\s\\S]*$`, 'iu');
 export const INTL_ZERO_PAREN_RE = /(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)\s*/gi;
 
 /** Chuẩn hoá SĐT về chỉ chữ số; chuẩn hoá đầu 0084 (13/14 số), 840 (12/13 số), 84 (11/12 số) -> 0 + 9/10 số. */
@@ -70,6 +70,18 @@ export const isDomestic = (d) => d.length === 10 && d[0] === '0' && '35789'.incl
  */
 export const isInternational = (d) => d.length === 11 && d.startsWith('84') && '35789'.includes(d[2]);
 
+/** Chuẩn hoá dãy chữ số thành SĐT `0...` nếu hợp lệ (nội địa 10/11 số hoặc quốc tế 84/840/0084); ngược lại null. */
+export function matchPhoneDigits(d, coMaHs = false) {
+  if (isDomestic(d) || (d.length === 11 && d.startsWith('02'))) return d;
+  if (isInternational(d)) return '0' + d.slice(2);
+  if (!coMaHs && d.length === 12 && d.startsWith('842')) return '0' + d.slice(2);
+  if (!coMaHs && d.length === 12 && d.startsWith('840') && '35789'.includes(d[3])) return '0' + d.slice(3);
+  if (!coMaHs && d.length === 13 && d.startsWith('8402')) return '0' + d.slice(3);
+  if (d.length === 13 && d.startsWith('0084') && '35789'.includes(d[4])) return '0' + d.slice(4);
+  if (d.length === 14 && d.startsWith('00842')) return '0' + d.slice(4);
+  return null;
+}
+
 // Dấu phân tách giữa các nhóm số. Lõi (core/customers.js) dùng `[.\-\s]`;
 // ở đây RỘNG HƠN (thêm ngoặc) vì để che thì phải an toàn hơn lõi, không được
 // hẹp hơn: cái lõi nhận thì ở đây phải che hết.
@@ -86,9 +98,10 @@ const CHAY = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
  * VD lát `84137090 912` → tiền tố `84137090` là mã HS ⇒ lát này KHÔNG phải SĐT.
  * @param {Array<{d: string}>} nhom các nhóm số của lát cắt
  */
-function batDauBangMaHs(nhom, i, j) {
+export function batDauBangMaHs(nhom, i, j) {
   for (let k = i; k <= j; k += 1) {
-    if (looksLikeHsCode(nhom.slice(i, k + 1).map((g) => g.d).join('.'))) return true;
+    const seg = nhom.slice(i, k + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('.');
+    if (looksLikeHsCode(seg)) return true;
   }
   return false;
 }

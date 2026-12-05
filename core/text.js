@@ -18,8 +18,8 @@ export function jaccard(a, b) {
 // Số: 25.650 | 25,650 | 1,5 | 800. Chỉ `.` và `,` ngăn nghìn/thập phân; dấu cách KHÔNG ngăn nghìn
 // (giới hạn đã biết: "25 650đ" ra [650], đổi lại "mua 3 250.000đ" ra [250000]).
 const NUM = String.raw`\d+(?:[.,]\d+)*`;
-const PFX = String.raw`[¥$₫€£₩]|(?<![\p{L}\p{N}])(?:chf|vnđ|vnd|aud|cad|sgd|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb)(?![\p{L}])`;
-const UNIT = String.raw`nhân dân tệ|triệu|nghìn|ngàn|tỷ|tr|tệ|vnđ|vnd|đồng|đ|₫|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb|k|\$|¥|€|£|₩`;
+const PFX = String.raw`[¥$₫€£₩]|(?<![\p{L}\p{N}])(?:chf|vnđ|vnd|aud|cad|sgd|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb|twd|myr|aed)(?![\p{L}])`;
+const UNIT = String.raw`nhân dân tệ|triệu|nghìn|ngàn|tỷ|tr|tệ|vnđ|vnd|đồng|đ|₫|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb|chf|aud|cad|sgd|twd|myr|aed|k|\$|¥|€|£|₩`;
 const MONEY_RE = new RegExp(
   String.raw`(?<![\p{N}.,])(?:(${PFX})\s*(${NUM})|(${NUM})\s*(${UNIT})(?![\p{L}\p{N}])|(?<![\p{L}])(\d{1,3}(?:[.,]\d{3})+|\d{2,})\s*d(?![\p{L}\p{N}]))`,
   'giu',
@@ -44,8 +44,8 @@ export function extractMoney(s) {
   for (const m of str.matchAll(MONEY_RE)) {
     const raw = m[2] ?? m[3] ?? m[5];
     if (m[5] !== undefined) {
-      const before = str.slice(Math.max(0, m.index - 24), m.index);
-      if (!m[0].endsWith('d') || /(?:^|[^\p{L}\p{N}])(?:vải|sợi|nylon|polyester|in)\s*$/iu.test(before)) continue;
+      const before = str.slice(Math.max(0, m.index - 36), m.index);
+      if (!m[0].endsWith('d') || /(?:^|[^\p{L}\p{N}])(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier)(?:\s+(?!(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|cọc|coc|mua|bán|ban|thu|trả|tra|công|cong)(?![\p{L}\p{N}]))[\p{L}\p{N}-]+){0,2}\s*$/iu.test(before)) continue;
     }
     if ((m[4] ?? '').toLowerCase() === 'đồng') {
       if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng)(?![\p{L}\p{N}])/iu.test(str.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;

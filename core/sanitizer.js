@@ -4,10 +4,10 @@
 const LOP_DAU = '.\\-\\s()';
 const CHAY_SO = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
 const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+khoản|tai\\s+khoan|tk|chuy[eể]n\\s*(?:kho[aả]n|ti[eề]n)|chuy[eể]n\\s+(?:qua\\s+)?(?:nh|ng[aâ]n\\s*h[aà]ng)|ck|nh|ngân\\s+hàng|ngan\\s+hang|bank|vietcombank|vcb|techcombank|tcb|mbbank|mb\\s+bank|mb|acb|bidv|agribank|tpbank|vpbank|sacombank|vietinbank|ctg|vib|ocb|shb|msb|hdbank|eximbank|scb|lienvietpostbank|lpbank|bac\\s*a\\s*bank|baoviet\\s*bank|pvcombank|kienlongbank|nam\\s*a\\s*bank|seabank|pg\\s*bank|saigonbank|shinhan(?:\\s*bank)?|woori(?:\\s*bank)?)';
-const SO_STK = '((?<![\\p{L}\\p{N}])(?!(?:un|tt)(?![A-Za-z])|(?:tk|nh|ck|mb|hs|ty|so|ma|la|va|co|de|id|no)\\s+)[A-Za-z]{1,2}\\s*(?:\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})|\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
+const SO_STK = '((?:(?<![\\p{L}\\p{N}])|(?<=\\\\[nrt]))(?!(?:un|tt|iso|qcvn|tcvn)(?![A-Za-z])|(?:tk|nh|ck|mb|hs|ty|so|ma|la|va|co|de|id|no|stk|bank|vcb|tcb|acb|bidv|ctg|vib|ocb|shb|msb|scb|cua|tai|vao|cho|toi|den)\\s+)[A-Za-z]{1,4}\\s*(?:\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})|\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
 // Nhóm 1 = từ khoá, nhóm 2 = dãy số (STK_SAU); nhóm 1 = dãy số, nhóm 2 = từ khoá (STK_TRUOC)
-const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:[^\\S\\n]+(?:[\\p{N}().,-]*\\p{L}[\\p{L}\\p{N}().,-]*|\\p{N}{1,4})){0,8}?(?:["']?\\s*[:#=-]\\s*["']?|[^\\S\\n]+["']?)${SO_STK}(?!\\d)`, 'giu');
-const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}(?:\\s*[:#-]?\\s*\\(\\s*|\\s*[:#-]\\s*|\\s+(?:tại|tai|của|cua)\\s+|\\s+)(?:(?:ngân\\s+hàng|ngan\\s+hang)\\s+)?(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s*\\))?`, 'giu');
+const STK_SAU = new RegExp(`(?:(?<![\\p{L}\\p{N}])|(?<=\\\\[nrt]))(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:[^\\S\\n]+(?:[\\p{N}().,-]*\\p{L}[\\p{L}\\p{N}().,-]*|\\p{N}{1,4})){0,8}?(?:["']?\\s*[:#=-]\\s*["']?|[^\\S\\n]+["']?)${SO_STK}(?!\\d)`, 'giu');
+const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}(?:\\s*[:#-]?\\s*\\(\\s*|\\s*[:#-]\\s*|\\s+(?:tại|tai|của|cua)\\s+|\\s+)(?:(?:ngân\\s+hàng|ngan\\s+hang)\\s+)?(?:(?<![\\p{L}\\p{N}])|(?<=\\\\[nrt]))(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s*\\))?`, 'giu');
 // Mã HS viết có dấu chấm (8437.10.99) không bao giờ là số tài khoản
 const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 // Ngữ cảnh nghiệp vụ hải quan ngay trước dãy số: tờ khai, mã HS, mã hàng...
@@ -15,8 +15,8 @@ const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 const RE_NGHIEP_VU = /(?:tờ\s*khai|to\s*khai|mã\s*hs|ma\s*hs|hs\s*code|nhóm\s*hs|nhom\s*hs|mã\s*hàng|ma\s*hang)(?:\s*tk)?\s*[:#-]?\s*$/i;
 // 'tk', 'nh' đứng một mình là từ khoá yếu (trùng tờ khai / nhãn hiệu), đòi >= 9 chữ số; 'ck' và chuyển khoản đòi >= 8 chữ số
 const RE_TU_KHOA_YEU = /^(?:tk|nh)$/i;
-const RE_TIEN_TO_CHU_CAM = /^(?:UN|TT)(?![A-Za-z])/i;
-const RE_MA_CHUAN_TRUOC = /(?:^|[^\p{L}\p{N}])(?:ISO|QCVN|TT|UN)\s*[:#=-]?\s*$/iu;
+const RE_TIEN_TO_CHU_CAM = /^(?:UN|TT|ISO|QCVN|TCVN)(?![A-Za-z])/i;
+const RE_MA_CHUAN_TRUOC = /(?:^|[^\p{L}\p{N}])(?:ISO|QCVN|TCVN|TT|UN)\s*[:#=-]?\s*$/iu;
 const RE_CHUYEN_KHOAN = /^(?:chuy[eể]n\s*(?:kho[aả]n|ti[eề]n|qua)|ck)$/iu;
 const RE_NGAY_THANG = /^(?:(?:0?[1-9]|[12]\d|3[01])[.\-](?:0?[1-9]|1[0-2])[.\-](?:19|20)\d{2}|(?:19|20)\d{2}[.\-](?:0?[1-9]|1[0-2])[.\-](?:0?[1-9]|[12]\d|3[01]))$/;
 const RE_TIEN_CHAM = /^\d{1,3}(?:\.\d{3})+$/;

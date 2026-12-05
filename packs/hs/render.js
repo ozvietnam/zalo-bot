@@ -122,24 +122,18 @@ const CAU_TAI_KHOAN = 'Công cụ này cần tài khoản OZ — liên hệ qu�
 /** Mã lỗi Cổng OZ: tài khoản chưa đồng ý điều khoản thử nghiệm (OZV-2567). */
 const CHUA_DONG_Y = /CHUA_DONG_Y/i;
 const CHUA_DONG_Y_TB = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
-const hasInternalChuaDongY = (s) => CHUA_DONG_Y_TB.test(normVi(s));
-const CHUA_DONG_Y_CODE_KEYS = new Set(['loi', 'error', 'code']);
-const CHUA_DONG_Y_TEXT_KEYS = new Set(['thongBao', 'message', 'text', 'moTa', 'moTaBanNhap', 'banNhapText', 'customsDescription', 'moTaEcus', 'banNhap']);
-/** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — quét đệ quy tối đa độ sâu 4 qua data/ketQua/moTa/mảng. */
-export function laChuaDongY(r, depth = 0) {
-  if (r == null || depth > 4) return false;
-  if (typeof r === 'string') return depth === 0 && (CHUA_DONG_Y.test(r) || hasInternalChuaDongY(r));
-  if (typeof r !== 'object') return false;
-  if (Array.isArray(r)) {
-    return r.some((x) => (typeof x === 'string' ? CHUA_DONG_Y.test(x) || hasInternalChuaDongY(x) : depth < 4 && laChuaDongY(x, depth + 1)));
-  }
-  for (const [k, v] of Object.entries(r)) {
+const hasInternalChuaDongY = (s) => CHUA_DONG_Y_TB.test(normVi(String(s ?? '').replace(/\\[nrt]/gi, ' ')));
+/** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — quét đệ quy tối đa độ sâu 12 (giới hạn 512 nút) qua mọi chuỗi/mảng/object. */
+export function laChuaDongY(r, depth = 0, seen = { n: 0 }) {
+  if (r == null || depth > 12 || seen.n >= 512) return false;
+  if (typeof r !== 'object') return typeof r === 'string' && (CHUA_DONG_Y.test(r) || hasInternalChuaDongY(r));
+  seen.n += 1;
+  const vals = Array.isArray(r) ? r : Object.values(r);
+  for (const v of vals) {
     if (v == null) continue;
-    if (typeof v !== 'object') {
-      const s = String(v);
-      if (CHUA_DONG_Y_CODE_KEYS.has(k) && CHUA_DONG_Y.test(s)) return true;
-      if (CHUA_DONG_Y_TEXT_KEYS.has(k) && hasInternalChuaDongY(s)) return true;
-    } else if (depth < 4 && laChuaDongY(v, depth + 1)) {
+    if (typeof v === 'string') {
+      if (CHUA_DONG_Y.test(v) || hasInternalChuaDongY(v)) return true;
+    } else if (typeof v === 'object' && depth < 12 && laChuaDongY(v, depth + 1, seen)) {
       return true;
     }
   }
