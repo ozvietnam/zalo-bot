@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-12-05 · commit: 15a99b3
 > Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
@@ -28,6 +29,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-05 — OZV-2567: Lỗi tài khoản `CHUA_DONG_Y` không lộ điều khoản thử nghiệm ra tin khách (nhánh `fix/ozv2567-chua-dong-y`, gốc `b56ea5c`)
+
+- **Vì sao:** Cổng OZ trả lỗi tài khoản `{ loi: 'CHUA_DONG_Y', thongBao: '… điều khoản thử nghiệm (phiên bản m2-2026-10) … đầu mối OZ …' }` khi tài khoản OZ của bot chưa đồng ý điều khoản thử nghiệm. `renderError` (`packs/hs/render.js:138`) trước đây chỉ có HAI nhánh — lỗi tài khoản (`DANG_NHAP|TAI_KHOAN|UNAUTH|401|403`) và lỗi hết điểm (`HET_DIEM|KHONG_DU_DIEM|DIEM`) — nên mã `CHUA_DONG_Y` rơi vào nhánh chung và `businessText()` trả nguyên văn thông báo gốc của Cổng. Thông báo đó chứa nội dung nội bộ (điều khoản thử nghiệm, đầu mối OZ) và bị in thẳng ra tin khách — vi phạm Hiến pháp Điều IX (lỗi API cho khách chỉ được trả bằng câu chung, không được đổ nguyên văn lỗi gốc).
+- **Kết quả:** thêm nhận diện mã lỗi `laChuaDongY` (`packs/hs/render.js:124`) và câu dịch vụ dùng chung cho nhóm lỗi tài khoản (`packs/hs/render.js:120`). `renderError` giờ trả với lỗi `CHUA_DONG_Y` ĐÚNG MỘT câu dịch vụ "Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình." và KHÔNG dùng `thongBao` gốc; nếu gói tự soạn `thongBaoKhach` thì hiện câu của gói kèm câu dịch vụ. Nhánh tài khoản kiểm TRƯỚC nhánh hết điểm (`packs/hs/render.js:138`) để lỗi tài khoản không bao giờ bị gộp vào nhóm hết điểm. Hai cổng `renderResult` (`packs/hs/render.js:401`) và `renderClassify` (`packs/hs/render.js:423`) cũng chuyển mọi kết quả mang mã `CHUA_DONG_Y` (kể cả `ok: true`) về `renderError`, đóng nốt đường lộ thứ hai. Hai nhánh cũ (chưa đăng nhập, hết điểm) giữ nguyên hành vi.
+- **Kiểm thử:** bổ sung `packs/hs/test/render-loi-chua-dong-y.test.mjs:1` (7 ca: lỗi `CHUA_DONG_Y` không lộ "điều khoản thử nghiệm"/"đầu mối OZ", không bị gộp vào nhóm hết điểm, có `thongBaoKhach` thì hiện câu gói + câu dịch vụ, hai ca hồi quy cho nhánh lỗi cũ, và hai cổng `renderResult`/`renderClassify`).
+- **Trang đổi:** `docs/wiki/{an-toan,tien-do,goi-nghiep-vu,kien-truc,kiem-thu,log}.md`.
 
 ## 2026-12-05 — Spec 020 (`T2001`–`T2004`): Ổn định dứt điểm `ZALO-R4-05` & fallback sạch (nhánh `020-on-dinh-agent-vong-5`, gốc `15a99b3`)
 

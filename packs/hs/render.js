@@ -116,6 +116,12 @@ export const LOI_CONG = 'Cổng tra cứu gặp lỗi ở mục này, bạn th�
 // Chữ của lỗi hệ thống/truyền tải lọt vào thongBao: mã HTTP, MCP/JSON-RPC, mạng, stack, đường dẫn tệp mã.
 const SYS_TEXT = /\bHTTP\s|\bMCP\s|JSON-RPC|\bE(?:CONN\w*|TIMEDOUT|NOTFOUND|AI_AGAIN|PIPE)\b|fetch failed|socket hang up|\bat\s+\S+\s+\(|[\w/.-]+\.(?:m?js|cjs|ts|py):\d+/i;
 const DA_HOAN_DIEM = /ho[aà]n\s*[đd]i[eể]m|[đd]i[eể]m\s*[đd][aã]\s*(?:[đd][uư][oợ]c\s*)?ho[aà]n/i;
+/** Câu dịch vụ của nhóm lỗi tài khoản OZ — dùng lại nguyên văn, không tự soạn câu khác. */
+const CAU_TAI_KHOAN = 'Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình.';
+/** Mã lỗi Cổng OZ: tài khoản chưa đồng ý điều khoản thử nghiệm (OZV-2567). */
+const CHUA_DONG_Y = /CHUA_DONG_Y/i;
+/** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — thông báo gốc chứa nội dung nội bộ. */
+const laChuaDongY = (r) => CHUA_DONG_Y.test(String(r?.loi || ''));
 /** Câu nghiệp vụ Cổng trả (gọi công cụ thành công, kể cả ok:false) được hiện cho khách nếu sạch; ngược lại null. */
 export function businessText(s) {
   const t = String(s ?? '').split(' | EN:')[0].trim();
@@ -126,13 +132,24 @@ export function businessText(s) {
 /** Dòng lỗi cho khách từ kết quả {ok:false, loi, thongBao}.
  *  - Lỗi truyền tải (gói bắt ngoại lệ → `transport: true`): câu cố định, chi tiết đã ở audit `tool` của lõi.
  *  - Lỗi nghiệp vụ (Cổng trả về, ví dụ "mã không tồn tại"): hiện như cũ, trừ khi chữ lộ nội bộ (businessText) → câu cố định.
+ *  - Lỗi tài khoản CHUA_DONG_Y: thông báo gốc của Cổng chứa nội dung nội bộ (điều khoản thử nghiệm,
+ *    đầu mối OZ) → KHÔNG hiện cho khách, chỉ trả câu dịch vụ của nhóm lỗi tài khoản (Hiến pháp IX).
  *  - `thongBaoKhach`: câu gói tự soạn, hiện nguyên văn. Hiến pháp IX. */
 export function renderError(r) {
   const msg = String(r?.thongBao || r?.text || '');
-  const shown = r?.thongBaoKhach ? String(r.thongBaoKhach) : (!r?.transport && businessText(msg)) || LOI_CONG;
+  const loi = String(r?.loi || '');
+  const chuaDongY = laChuaDongY(r);
+  const shown = r?.thongBaoKhach ? String(r.thongBaoKhach)
+    : (chuaDongY ? CAU_TAI_KHOAN : (!r?.transport && businessText(msg)) || LOI_CONG);
   const lines = [`⚠️ ${clip(shown, 300)}`];
-  if (/DANG_NHAP|TAI_KHOAN|UNAUTH|401|403/i.test(`${r?.loi} ${msg}`)) lines.push('Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình.');
-  if (/HET_DIEM|KHONG_DU_DIEM|DIEM/i.test(r?.loi || '')) lines.push('Tài khoản OZ của bot đã hết điểm cho công cụ này.');
+  // Nhánh tài khoản kiểm TRƯỚC nhánh hết điểm: mã CHUA_DONG_Y không chứa "DIEM", nhưng chặn cho
+  // chắc để lỗi tài khoản không bao giờ rơi vào nhóm hết điểm.
+  if (chuaDongY) {
+    if (r?.thongBaoKhach) lines.push(CAU_TAI_KHOAN);   // không có thongBaoKhach thì dòng đầu đã là câu dịch vụ
+  } else if (/DANG_NHAP|TAI_KHOAN|UNAUTH|401|403/i.test(`${loi} ${msg}`)) {
+    lines.push(CAU_TAI_KHOAN);
+  }
+  if (!chuaDongY && /HET_DIEM|KHONG_DU_DIEM|DIEM/i.test(loi)) lines.push('Tài khoản OZ của bot đã hết điểm cho công cụ này.');
   if (r?.diemDaHoan && !DA_HOAN_DIEM.test(shown)) lines.push('Điểm đã được hoàn.');
   return lines.join('\n');
 }
@@ -381,7 +398,7 @@ export function renderSearch(d) {
  */
 export function renderResult(r, { title, renderer } = {}) {
   if (!r) return '⚠️ Không có kết quả.';
-  if (r.ok === false || r.isError) return (title ? `{b}${title}{/b}\n` : '') + renderError(r);
+  if (r.ok === false || r.isError || laChuaDongY(r)) return (title ? `{b}${title}{/b}\n` : '') + renderError(r);
   const data = r.data ?? (r.text ? r.text : Object.fromEntries(Object.entries(r).filter(([k]) => !SKIP.has(k) && k !== 'text' && k !== 'data')));
   let body = null;
   if (renderer === 'tax') body = renderTax(data);
@@ -403,7 +420,7 @@ export function renderResult(r, { title, renderer } = {}) {
  */
 export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   if (!r) return '⚠️ Không có kết quả.';
-  if (r.ok === false || r.isError) return (title ? `${title}\n` : '') + renderError(r);
+  if (r.ok === false || r.isError || laChuaDongY(r)) return (title ? `${title}\n` : '') + renderError(r);
   const top = r.data && typeof r.data === 'object' ? r.data : r;
   const kq = top.ketQua && typeof top.ketQua === 'object' ? top.ketQua : top;
   const st = top.trangThai || r.trangThai;

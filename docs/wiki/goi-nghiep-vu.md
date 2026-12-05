@@ -1,4 +1,5 @@
 # Gói nghiệp vụ và Cổng OZ
+> Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-11-24 · commit: 0057d5c
 
 Trang này nói về **gói** (pack) — đơn vị nghiệp vụ của bot — và về **Cổng OZ**, nơi mọi tri thức nghiệp vụ nằm.
@@ -40,7 +41,7 @@ Khi gói 1 thiếu dữ kiện, câu hỏi cho khách đi theo **thứ tự ưu 
 
 Cả hai nguồn đều qua `gomCau` của `packs/hs/ky-luat-hoi.js` → tối đa 3 câu trong MỘT tin, và bỏ câu hỏi về điều khách đã nêu (khoá đã trả lời được đẩy vào `facts` để Cổng không hỏi lại).
 
-Nhánh thứ ba cũ (`cauHoiTuHoSo` đọc `hoSo.ketLuan.cauHoi`, mục 6 của #177) **đã xoá ở OZV-782**: `hoSoRong()` (`packs/hs/ho-so.js:32`) không có khoá `ketLuan` cũng không có `maHs` và không chỗ nào trong repo ghi hai khoá đó vào hồ sơ, nên nhánh này chưa từng chạy. Câu hỏi thật của Cổng tới khách bằng đường khác và đang chạy đúng: `packs/hs/render.js:412` + `:432` đọc `top.hoi` / `kq.nextAction.questions` khi trạng thái là `CAN_DU_KIEN`/`NEED_FACTS`.
+Nhánh thứ ba cũ (`cauHoiTuHoSo` đọc `hoSo.ketLuan.cauHoi`, mục 6 của #177) **đã xoá ở OZV-782**: `hoSoRong()` (`packs/hs/ho-so.js:32`) không có khoá `ketLuan` cũng không có `maHs` và không chỗ nào trong repo ghi hai khoá đó vào hồ sơ, nên nhánh này chưa từng chạy. Câu hỏi thật của Cổng tới khách bằng đường khác và đang chạy đúng: `packs/hs/render.js:431` + `:451` đọc `top.hoi` / `kq.nextAction.questions` khi trạng thái là `CAN_DU_KIEN`/`NEED_FACTS`.
 
 **Cờ `hoiThuocTinh`** do chính nhánh hỏi khai, suy từ **đại lượng** câu đang hỏi (`m.dai` ∩ `DAI_THUOC_TINH` của `packs/hs/cau-hoi-khach.js`), **không** suy từ `loai` của Cổng: `loai` chỉ nhận `DONG_BIEU` | `CONG` | `TT39` — nó nói câu này để chọn dòng biểu / công / Thông tư 39, không nói câu hỏi thuộc tính hay hỏi tên. So `loai === 'thuoc_tinh'` (PR #228) là so với một chữ chỉ có trong fixture test ⇒ trên đường thật cờ luôn `false` ⇒ `packs/hs/doc-tra-loi.js` đọc câu đáp chất liệu thành TÊN MÓN MỚI và tên hàng khách đã gõ rụng khỏi tin gửi Cổng (hồi quy OZV-782, cùng lớp với PR #213).
 

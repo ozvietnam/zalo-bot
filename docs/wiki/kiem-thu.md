@@ -1,5 +1,6 @@
 # Kiểm thử
 
+> Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-11-26 · commit: 4b34b45
 
 Trang này nói: repo có những cổng kiểm nào, chạy lệnh gì, bộ test nằm ở đâu, số liệu kiểm thử thực tế và các công cụ đo lường chất lượng.
@@ -153,8 +154,8 @@ Ca nào văn bản đã nêu rõ mã dễ lẫn thì ghi vào `maLan` (70/100 ca
 
 Bộ đo chạy từng ca qua **đúng đường bot thật** (dùng lại `runSingleScenario` của `scripts/qa-that.mjs:406`, không dựng đường riêng), rồi chấm trên **tin gửi khách** — đúng thứ khách nhìn thấy, không phải dữ liệu thô của Cổng:
 
-- `top1`: mã ở dòng `✅ Mã HS đề xuất` (`packs/hs/render.js:293`) đúng mã của văn bản;
-- `top3`: mã đúng nằm trong mã chốt + mục `🔁 Mã khác cần cân nhắc` (`packs/hs/render.js:329`);
+- `top1`: mã ở dòng `✅ Mã HS đề xuất` (`packs/hs/render.js:333`) đúng mã của văn bản;
+- `top3`: mã đúng nằm trong mã chốt + mục `🔁 Mã khác cần cân nhắc` (`packs/hs/render.js:371`);
 - đo ở **tám số**: đúng 6 số đầu mà lệch 2 số cuối **không** tính là đúng, chỉ ghi cờ `dung6So` để biết lệch ở cấp nào;
 - `roiVaoMaLan`: bot rơi vào đúng mã mà văn bản đã loại trừ — ca trượt đáng lo nhất;
 - `msTrungBinh`: thời gian trung bình một ca.
@@ -163,7 +164,7 @@ Khi một ca vừa `roiVaoMaLan` vừa `dung6So` thì lý do in ra là **"rơi v
 
 Hàm đọc mã (`docMaTuTin`) phải biết **cả hai khuôn tin** bot thật gửi khách, thiếu một khuôn là độ đúng ra thấp giả:
 
-- **form đầy đủ** (`packs/hs/render.js:293,329`): chỉ nhặt mã trong **vùng liệt kê mã**, mỗi dòng một mã — render in `• 2106.10.00 — không phải 2106.90.00 vì…`, nhặt cả hai thì mã bị *loại trừ* trong lý do lại được tính là mã bot đề xuất và đẩy mã thật ra khỏi top-3;
+- **form đầy đủ** (`packs/hs/render.js:333,371`): chỉ nhặt mã trong **vùng liệt kê mã**, mỗi dòng một mã — render in `• 2106.10.00 — không phải 2106.90.00 vì…`, nhặt cả hai thì mã bị *loại trừ* trong lý do lại được tính là mã bot đề xuất và đẩy mã thật ra khỏi top-3;
 - **giọng Quyên** (`packs/hs/giong-quyen.js:67,70`), là khuôn dùng ở chat riêng: `Dạ … thì mã phù hợp nhất là {b}8509.40.00{/b} (…)`. Tin này không có tiêu đề mục nào nên vòng quét theo vùng liệt kê bỏ qua sạch; nhặt được mã ở câu chốt rồi là **đóng vùng** ngay, vì các dòng sau là thuế/chính sách/lưu ý và mã trong đó (số hiệu văn bản) không phải mã bot đề xuất. Từ OZV-2019, gần cuối tin có thêm 1 dòng `MENU_SO_GIONG_QUYEN` (phím `0–3`); dòng đó không chứa mã HS nên `docMaTuTin` vẫn đóng vùng sau câu chốt.
 
 ### Trần chờ mỗi ca và ca hết hạn chờ
