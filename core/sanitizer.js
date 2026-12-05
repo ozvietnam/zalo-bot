@@ -15,6 +15,7 @@ const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 const RE_NGHIEP_VU = /(?:tờ\s*khai|to\s*khai|mã\s*hs|ma\s*hs|hs\s*code|nhóm\s*hs|nhom\s*hs|mã\s*hàng|ma\s*hang)(?:\s*tk)?\s*[:#-]?\s*$/i;
 // 'tk' đứng một mình là từ khoá yếu (còn là viết tắt của "tờ khai"), đòi >= 9 chữ số
 const RE_TU_KHOA_YEU = /^tk$/i;
+const RE_DON_VI_SAU = /^\s*(?:đ|đồng|vn[dđ]|usd|t[eệ]|rmb|triệu|nghìn|ngàn|tỷ|%|kg|g|mm|cm|m3|cbm|t[aấ]n|c[aá]i|chi[eế]c)(?![\p{L}\p{N}])/iu;
 
 /** Mã HS có phải không? Dài 8 hoặc 10 số, không bắt đầu bằng `0`. */
 export function looksLikeHs(raw) {
@@ -123,6 +124,7 @@ export function timKhoangStk(text) {
       const soChuan = soRaw.replace(/\D/g, '');
       if (soChuan.length >= nguong && soChuan.length <= 19) {
         const idx = sau ? m.index + m[0].lastIndexOf(soRaw) : m.index;
+        if (RE_DON_VI_SAU.test(src.slice(idx + soRaw.length, idx + soRaw.length + 14))) continue;
         spans.push([idx, idx + soRaw.length]);
       }
     }

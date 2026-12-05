@@ -8,6 +8,8 @@ import { createReceptionistBrain } from '../../core/receptionist-brain.js';
 import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
 import { verifyGroundedReply, selectAgentTools } from '../../core/quyen-tool-policy.js';
 import { createCskhPack } from '../../packs/cskh/index.js';
+import { classifySpecialXnk } from '../../packs/cskh/router.js';
+import { normVi } from '../../core/text.js';
 import { DEFAULT_COMPANY_PHONES, cheSdt } from '../../core/sdt.js';
 import { redact, redactIdentity, findLeak } from '../../core/redact.js';
 import { createIdentityStitch } from '../../core/identity-stitch.js';
@@ -50,6 +52,7 @@ describe('Spec 017 — Vòng 2 kiểm định toàn diện ZALO-R2-01..08', () =
     const erpCalls = [];
     const ca5Dec = await brain.decide({ text: 'Khách gửi link đồng hồ fake Nike OEM có logo thương hiệu nhờ nhập tiểu ngạch' });
     assert.equal(ca5Dec.intent, 'cskh_rule');
+    assert.equal(classifySpecialXnk(normVi('Đặt giúp anh đôi giày Nike rep 1:1 và làm hàng giả Apple')), 'shtt-prohibited');
     const cskh = createCskhPack({
       enabled: true,
       erpLeadClient: { async createLead(p) { erpCalls.push(p); return { ok: true }; } },
@@ -134,6 +137,7 @@ describe('Spec 017 — Vòng 2 kiểm định toàn diện ZALO-R2-01..08', () =
     assert.ok(redactIdentity('Số mã hàng 123456789012 của khách', { preserveCustomsDoc: true }).includes('123456789012'));
 
     assert.equal(findLeak('Gửi khách khach@oz.vn hoặc cccd 079 090 001234'), 'pii');
+    assert.equal(findLeak('Thanh toán tại ngân hàng phí 500.000 đ'), null);
     const maskedLog = anDanhVanBan('Gửi email/khach@oz.vn và cccd 079 090 001234 https://a.com/#secret=topsecret_99');
     assert.ok(!maskedLog.includes('khach@oz.vn') && !maskedLog.includes('topsecret_99') && !maskedLog.includes('079 090 001234'));
     xoaPhien();
@@ -151,7 +155,7 @@ describe('Spec 017 — Vòng 2 kiểm định toàn diện ZALO-R2-01..08', () =
   });
 
   it('R2-07: Rào ngữ cảnh không tin cậy + giữ năm 2026/UN3480 + ưu tiên công cụ pháp lý', async () => {
-    const v = verifyGroundedReply('Pin UN3480 mã 8507.60 áp dụng năm 2026 và 2027.', { evidence: ['85076000'] });
+    const v = verifyGroundedReply('Pin UN3480 mã 8507.60 áp dụng năm 2026 và 2027, hotline 0972 433 318.', { evidence: ['85076000'] });
     assert.equal(v.ok, true);
     const bad = verifyGroundedReply('Pin mã 8504.40 giả định.', { evidence: ['85076000'] });
     assert.equal(bad.ok, false);

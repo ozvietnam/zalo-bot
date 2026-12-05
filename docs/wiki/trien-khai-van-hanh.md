@@ -388,7 +388,7 @@ Không có gì khác phải làm: **không dependency mới** (repo không khai,
 | Biến | Mặc định Production | Ý nghĩa | Bằng chứng |
 |---|---|---|---|
 | `DEMO_PANEL` | `0` (TẮT) | Đóng `/demo-api/*` (`404`), trả `landing.html` ở `/`, tắt `allowDemoNoAuth` và trả `profile: null` trên WebChat | `services/webchat-demo/server.js:87`, `core/webchat-gateway.js:161` |
-| `WEBCHAT_REQUIRE_TOKEN` | `1` (BẬT) | Bắt buộc HMAC `visitorToken` qua `POST /api/webchat/session` cho `/api/webchat/messages` & `/stream` | `services/webchat-demo/server.js:89`, `services/omnichannel/server.js:154` |
+| `WEBCHAT_REQUIRE_TOKEN` | `1` (BẬT) | Bắt buộc HMAC `visitorToken` qua `POST /api/webchat/session` cho `/api/webchat/messages` & `/stream` | `services/webchat-demo/server.js:89`, `services/omnichannel/server.js:148` |
 | `WEBCHAT_SECRET` | tự sinh & lưu `webchat-session.key` (`0600`) nếu trống | Khoá HMAC ký `visitorToken` WebChat bền qua khởi động lại | `core/webchat-security.js:155` |
 | `WEBCHAT_ALLOWED_ORIGINS` | `DEFAULT_WEBCHAT_ORIGINS` | Danh sách Origin được phép gọi CORS tới `/api/webchat/*` | `core/webchat-security.js:10` |
 | `METRICS_TOKEN` | `""` (chỉ loopback trực tiếp không proxy) | Bearer token bắt buộc cho `GET /metrics` khi truy cập từ ngoài | `core/config.js:89`, `core/webchat-security.js:81` |

@@ -3,7 +3,7 @@ import { createTenantProfile } from './export-tenant-adapter.js';
 import { normVi, extractMoney } from './text.js';
 import { evidenceNumbers } from './gate-decide.js';
 import { redact } from './redact.js';
-import { cheSdt } from './sdt.js';
+import { cheSdt, findPhoneSpans } from './sdt.js';
 import { soHieuList } from '../packs/hs/input.js';
 import { maDaNeu } from '../packs/hs/brain.js';
 
@@ -141,8 +141,11 @@ function buildEvidenceIndex(bundle) {
 
 function extractHsCandidates(text) {
   const out = [];
+  const phoneSpans = findPhoneSpans(text);
   for (const m of text.matchAll(HS_TOKEN_RE)) {
     const raw = m[1];
+    const endIdx = m.index + raw.length;
+    if (phoneSpans.some(([ps, pe]) => m.index < pe && endIdx > ps)) continue;
     const digits = raw.replace(/\D/g, '');
     if (digits.length < 4 || digits.length > 8) continue;
     const before = text.slice(Math.max(0, m.index - 8), m.index);
