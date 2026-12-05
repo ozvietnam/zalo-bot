@@ -8,7 +8,7 @@ import { anDanhVanBan } from '../../scripts/giam-sat/an-danh.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 
-test('ZALO-R5-02: bắt trọn 10/10 mẫu rò rỉ mới (passport, STK/MST JSON & (), CK 8 số, %3Bsecret=, ;refresh_token=, CCCD .jpg)', () => {
+test('ZALO-R5-02: bắt trọn 12/12 mẫu rò rỉ mới (passport, STK/MST JSON & (), CK 8 số, %3Bsecret=..%26, ;refresh_token=, CCCD .jpg)', () => {
   const cases = [
     ['{"passport": "C1234567"}', 'pii', 'C1234567'],
     ['Hộ chiếu B9876543', 'pii', 'B9876543'],
@@ -18,6 +18,8 @@ test('ZALO-R5-02: bắt trọn 10/10 mẫu rò rỉ mới (passport, STK/MST JSO
     ['{"mst": "3701234567"}', 'pii', '3701234567'],
     ['MST Công ty TNHH ABC (Việt Nam) 3701234567', 'pii', '3701234567'],
     ['https://example.com/a%3Bsecret=mytopsecret123456', 'secret', 'mytopsecret123456'],
+    ['https://example.com/a%3Bsecret=mytopsecret123456%26next=1', 'secret', 'mytopsecret123456'],
+    ['https://example.com/?token=secret12345678%26ok=1', 'secret', 'secret12345678'],
     ['https://example.com/a;refresh_token=myrefresh123456', 'secret', 'myrefresh123456'],
     ['https://evil.com/item/079090001234.jpg', 'pii', '079090001234'],
   ];

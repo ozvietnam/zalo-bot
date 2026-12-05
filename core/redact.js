@@ -12,7 +12,7 @@ const INTERNAL_PATH_RE = /(^|[\s@"'(=:])(?:\/(?:home|opt|Users)\/[^\s"'(),;]*|[A
 const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/;
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
 const SECRET_SHAPES = /\bBearer\s+\S+|\bbot\d+:[\w-]+|\bAIza[A-Za-z0-9_-]{30,}|\bsk-[\w-]{16,}|\bxox[baprs]-[A-Za-z0-9-]{10,}|\bgh[pousr]_[A-Za-z0-9_]{16,}|\bglpat-[A-Za-z0-9_-]{12,}|\bEAA[A-Za-z0-9]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/;
-const SECRET_QUERY_RE = /((?:[?&#;]|%(?:3f|26|23|3b))(?:access_token|refresh[_-]?token|id[_-]?token|session[_-]?id|auth[_-]?token|private[_-]?key|token|secret|client[_-]?secret|password|passwd|pwd|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)(?!\*\*\*(?:[&#;\s,;"']|%3b|$))(?:[^%&#;\s,;"']|%(?!3[bf]|26|23))+/gi;
+const SECRET_QUERY_RE = /((?:[?&#;]|%(?:3f|26|23|3b))(?:access_token|refresh[_-]?token|id[_-]?token|session[_-]?id|auth[_-]?token|private[_-]?key|token|secret|client[_-]?secret|password|passwd|pwd|api[_-]?key|signature|sig|x-amz-(?:signature|security-token|credential))=)(?!\*\*\*(?:[&#;\s,;"']|%(?:3[bf]|26|23)|$))(?:[^%&#;\s,;"']|%(?!3[bf]|26|23))+/gi;
 const URL_RE = /https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)[^\s"'<>,;|]*/giu;
 const URL_SPLIT_RE = /(https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)(?:\/|[?#])[^\s"'<>,;|]*)/giu;
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;

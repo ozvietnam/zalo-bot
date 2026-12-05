@@ -10,12 +10,14 @@ import { createKnowledgeHub } from '../../core/knowledge-hub.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 
-test('ZALO-R5-03: chặn 10/10 mẫu lọt verifyGroundedReply & giữ nguyên ngoại lệ kỹ thuật + "12 đồng"', () => {
+test('ZALO-R5-03: chặn 12/12 mẫu lọt verifyGroundedReply & giữ nguyên ngoại lệ kỹ thuật + "12 đồng"', () => {
   const blocked = [
     ['Mã HS là 8507 - 60 - 00 là gợi ý tham khảo', { evidence: ['8507.90.00'] }],
     ['Mã HS là 8507/60/00 là gợi ý tham khảo', { evidence: [] }],
     ['Mã HS là 8507-6000 là gợi ý tham khảo', { evidence: [] }],
     ['Mã HS là 8507.60.00.10 là gợi ý tham khảo', { evidence: [] }],
+    ['Mã HS là 8507-60 W là gợi ý tham khảo', { evidence: [] }],
+    ['Mã HS là 8507/60 W là gợi ý tham khảo', { evidence: [] }],
     ['Mã HS là 85076000 W là gợi ý tham khảo', { evidence: [] }],
     ['Phí EUR 500', { evidence: [] }],
     ['Phí £500', { evidence: [] }],
