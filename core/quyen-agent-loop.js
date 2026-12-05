@@ -25,6 +25,7 @@ const repairHint = (reason, allowPhones, forbidTraThue = false) => {
   const cleanR = sanitizeUntrusted(reason, 80, allowPhones);
   if (reason?.startsWith('hs:') && forbidTraThue) return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì nhắc lại mã bị từ chối/chưa xác thực. KHÔNG gọi tra_thue hay lặp lại mã khách nêu; bỏ mã đó và trả lời theo văn bản pháp lý + Chương gợi ý trong Ghi chú tri thức.`;
   if (reason?.startsWith('hs:')) return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì mã này chưa có trong kết quả công cụ. Hãy gọi ngay tra_thue({ maHs: "${reason.slice(3).replace(/\D/g, '')}" }) / tra_cay_hs / tra_thu_tuc_nhap_khau để xác thực trước khi trả lời, hoặc bỏ mã chưa xác thực.`;
+  if (reason?.startsWith('doc:')) { const d = sanitizeUntrusted(reason.slice(4), 60, allowPhones); return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì văn bản "${d}" chưa có trong công cụ hay Ghi chú tri thức. BỎ HẲN văn bản ${d}; chỉ giữ số hiệu văn bản có nguyên văn trong Ghi chú tri thức hoặc gọi hoi_phap_luat / tra_hieu_luc_van_ban.`; }
   return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì chưa có căn cứ trong công cụ/Ghi chú tri thức. Chỉ nêu số liệu/văn bản đã có căn cứ hoặc gọi thêm công cụ Cổng OZ (viết hoa đầu câu, đúng chính tả).`;
 };
 
