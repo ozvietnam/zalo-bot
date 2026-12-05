@@ -31,6 +31,7 @@ export function extractPhone(text, companyPhones = new Set()) {
   // `null` cũng phải coi như không có số của công ty, không ném lỗi.
   const company = new Set([...(companyPhones ?? new Set())].map(normCompanyPhone).filter(Boolean));
   const src = String(text ?? '')
+    .replace(/\(\s*(\+?\d{2,5})\s*\)(?=\s*(?:\(\s*0\s*\)|\d))/g, '$1 ')
     .replace(INTL_ZERO_PAREN_RE, '$1 ')
     .replace(EXT_KEYWORD_RE, ' ');
   // Mỗi "chạy" là một dãy số, các số trong chạy có thể nối bằng `.` `-` hoặc khoảng trắng.

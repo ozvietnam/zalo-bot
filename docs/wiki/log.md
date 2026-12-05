@@ -1,6 +1,7 @@
 # Nhật ký wiki
 
-> Cập nhật: 2026-12-05 · commit: 7d14071
+> Cập nhật: 2026-12-06 · commit: c40a2b2
+> Cập nhật: 2026-12-05 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: cba82d7
 > Cập nhật: 2026-12-05 · commit: a7f96fd
 > Cập nhật: 2026-12-05 · commit: 79279bf
@@ -34,7 +35,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
-## 2026-12-05 — Spec 032 (`T3201`): Khóa định tuyến bổ sung dữ kiện HS (`choBoSung`) & failover 3 mô hình (nhánh `032-khoa-followup-hs-429`, gốc `7d14071`)
+## 2026-12-06 — Spec 033 (`T3301`–`T3305`): Vá toàn diện Vòng 10 (`ZALO-R9-01..05`), `P0` `XNK-12` & `BTU ≤` (nhánh `033-va-toan-dien-vong-10`, gốc `c40a2b2`)
+
+- **Vì sao:** Báo cáo tái kiểm định Vòng 9 của `oz-kiem-dinh` trên `main @ c40a2b2` (`PR #338`) đạt `18/19 PASS_TIER1` XNK nhưng phát hiện `ZALO-R9-01..05`: `stripAngleAndCtrl` xóa `<`/`>` biến `<= 24.000 BTU` thành `= 24.000 BTU` trên web sống (`P0`), `XNK-12` hàng Đức qua kho ngoại quan Hong Kong thiếu từ chối ngoài khối ACFTA (`P0`), tầng `0-LLM` khi Gemini `429` chọn nhầm thẻ `SpO2` cho câu VAT 8%, rơi fallback rỗng cho `"tỉ giá chợ đen"`, lộ `(KHÔNG gọi tra_thue...)` ở trộn `RF + SpO2` và kéo nhầm thẻ ở câu hỏi sản phẩm ngoài danh mục; `choBoSung` bị `isStrongCskh`/`NON_HS_TOPIC_RE` cướp lượt và `tra_thong_tin_nhap_khau` lọt qua `forbidTraThue`; `packs/cskh/router.js` chặn oan kích thước `3m`, `chưa gắn logo`, `áo khoác công nhân in logo`, `báo giá tệ`/`đánh giá tệ` và sót `đổi cọc sang tệ`/`giá 1 tệ`/`chuyển khoản tệ`/`hàng giả nhái`; `redact`/`sdt`/`customers`/`EXFIL_PROMPT_RE`/`renderPhanLoaiDayDu`/`verifyGroundedReply`/`extractMoney` còn các khe hở Vòng 9.
+- **Kết quả:** Chỉnh sửa đồng bộ 10 tệp lõi/tri thức/gói trong giới hạn dòng Hiến pháp VI (`core/knowledge/oz-tri-thuc-co-so.json` `71` dòng, `core/quyen-tool-policy.js` `228`, `core/text.js` `99`, `core/receptionist-brain.js` `238`, `core/quyen-agent-loop.js` `269`, `packs/cskh/router.js` `217`, `packs/hs/render.js` `518`, `core/redact.js` `183`, `core/sdt.js` `238`, `core/customers.js` `256`), khép Spec 032 (`T3202`) & cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,an-toan,log}.md`.
+- **Kiểm thử:** Thêm 4 bộ TDD mới `test/core/{grounding,brain-loop,router-render,security-redact}-v10-033.test.mjs`, xác minh `19/19 PASS_TIER1` XNK holdouts ở chế độ `0-LLM` trước khi mở PR.
+
+## 2026-12-05 — Spec 032 (`T3201`–`T3202`): Khóa định tuyến bổ sung dữ kiện HS (`choBoSung`) & failover 3 mô hình (`PR #338`, `main @ c40a2b2`)
 
 - **Vì sao:** Khi chạy `scripts/nghiem-thu-cong-that.mjs` trên `7d14071`, Gemini API trả `http-429`/`503` khiến Ca 2 (`"động cơ bước dùng cho máy in 3D"`, khi `hsSession.hasOpenQuestion === true`) bị `isHsFollowUp` bỏ sót (`SPEC_ANSWER_RE` thiếu `dong co`/`buoc`/`dung cho`...) và `createReceptionistBrain` thiếu `'gemini-3.5-flash'`, rơi xuống `offlineFallback`.
 - **Kết quả:** Mở rộng `SPEC_ANSWER_RE` & thêm `'gemini-3.5-flash'` tại `core/receptionist-brain.js:39,129` (`255` dòng `< 260`), đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.

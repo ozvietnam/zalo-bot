@@ -17,17 +17,17 @@ const GEMINI_TYPES = new Set(['STRING', 'NUMBER', 'INTEGER', 'BOOLEAN', 'ARRAY',
 const CORE_STICKY = ['tim_ma_hs', 'tra_thue', 'tra_thu_tuc_nhap_khau'], LEGAL_STICKY = [...CORE_STICKY, 'tra_chu_giai', 'tra_hieu_luc_van_ban'];
 const LEGAL_TOOL_RE = /\b(chu giai|hieu luc|van ban|nghi dinh|thong tu|quyet dinh|qcvn|luat|ktcl|ktcn|tien kiem|hau kiem|tach|gop|nhom \d{4}|cas|hoa chat|phap ly|de nham|nham ma|phan biet)\b|\d{1,4}\/\d{4}/;
 const DOC_FULL_RE = /(?<![\p{L}\d/])\d{1,5}\/[0-9]{4}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+(?![\p{L}\d/])/gu;
-const HS_BODY = String.raw`\d{4}(?:\s{0,2}[-–—\u2212./:_]\s{0,2}\d{4}|(?:(?:\s{0,2}[-–—\u2212./:_]\s{0,2}|\s{1,2}|,(?=\d{2}(?!\d)))?\d{2}){1,3})?`;
+const HS_BODY = String.raw`\d{4}(?:\s{0,2}[-–—\u2212./:_]\s{0,2}\d{4}|(?:(?:\s{0,2}[-–—\u2212./:_]\s{0,2}|\s{1,2}|\s{0,2},\s{0,2}(?=\d{2}(?!\d)))?\d{2}){1,3})?`;
 const HS_TOKEN_RE = new RegExp(String.raw`(?<![\d/]|(?:\d[.,–—\u2212:_-]))(${HS_BODY})(?![\d/]|(?:[.,–—\u2212:_-]\d))`, 'g');
 const PCT_RE = /(\d+(?:[.,]\d+)?)\s*(?:%|(?:phần\s*trăm|phan\s*tram)(?![\p{L}\p{N}]))/giu;
 const FX_MONEY_RE = /(?<![\p{N}.,])(?:(?:€|£|₩|(?<![\p{L}\p{N}])(?:eur|euro|usd|gbp|cny|rmb|ndt|jpy|krw|chf|vnd|vnđ|aud|cad|sgd|hkd|thb|twd|myr|aed)(?![\p{L}]))\s*(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s*(?:€|£|₩|eur|euro|cny|ndt|bảng(?!(?:\s+(?:giá|mã|thuế|biểu|tra|số|kê))(?![\p{L}\p{N}]))|gbp|jpy|yên|won|krw|đô|usd|tệ|rmb|chf|aud|cad|sgd|hkd|thb|twd|myr|aed))(?![\p{L}\p{N}])/giu;
-const PCT_STRIP_RE = /(?<![\p{L}\p{N}/])\d{1,5}\/(?:19|20)\d{2}(?:\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}/])\d{1,5}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô][A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]*(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:19|20)\d{2})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:QCVN|TCVN|ISO|IEC|UN)\s*[-:]?\s*\d+(?:[.:/-]\d+)*(?:\/[A-ZĐa-zđ0-9-]+)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:Nhóm|Phân\s*nhóm|Mã(?:\s*HS)?|HS)\s*\d{4,10}(?:[.-]\d{2}){0,3}(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])\d+(?:[.,]\d+)?\s*(?:mm|cm|dm|m|km|mg|g|kg|ml|l|lít|m3|cbm|w|kw|v|kv|hz|mah|wh|kwh|btu|rpm|bar|psi|db|gb|mb|tb|ah|vah|vdc|vac|ma|a|va|kva|mhz|ghz|khz|pa|kpa|mpa|nm|kj|kcal|lm|lux|dpi|gsm)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:từ|ngày|đến|tháng)\s+\d{1,2}\/(?:\d{4}|\d{1,2}(?:\/\d{2,4})?)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}/])(?:0[1-9]|[12]\d|3[01])\/(?:0[1-9]|1[0-2])(?:\/(?:\d{2}|\d{4}))?(?![\p{L}\p{N}/])|(?<![\p{L}\p{N}])(?:(?<!\d\s*)Đ\.|Điều|Khoản|Điểm|Mục|Chương|Phụ\s+lục|Bậc|Lần|Cấp|Ô(?:\s+số)?)\s*(?:[IVX]+\.)?\d+(?:\.\d+)*/giu;
+const PCT_STRIP_RE = /(?<![\p{L}\p{N}/])\d{1,5}\/(?:19|20)\d{2}(?:\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}/])\d{1,5}\/[A-ZĐƠƯĂÂÊÔa-zđơưăâêô][A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]*(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:19|20)\d{2})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:QCVN|TCVN|ISO|IEC|UN)\s*[-:]?\s*\d+(?:[.:/-]\d+)*(?:\/[A-ZĐa-zđ0-9-]+)?(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:Nhóm|Phân\s*nhóm|Mã(?:\s*HS)?|HS)\s*\d{4,10}(?:[.-]\d{2}){0,3}(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])\d+(?:[.,]\d+)?(?:\s*[/~-]\s*\d+(?:[.,]\d+)?)*\s*(?:mm|cm|dm|m|km|mg|g|kg|ml|l|lít|m3|cbm|w|kw|v|kv|hz|mah|wh|kwh|btu|rpm|bar|psi|db|gb|mb|tb|ah|vah|vdc|vac|ma|a|va|kva|mhz|ghz|khz|pa|kpa|mpa|nm|kj|kcal|lm|lux|dpi|gsm)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:từ|ngày|đến|tháng)\s+\d{1,2}\/(?:\d{4}|\d{1,2}(?:\/\d{2,4})?)(?![\p{L}\p{N}])|(?<![\p{L}\p{N}/])(?:0[1-9]|[12]\d|3[01])\/(?:0[1-9]|1[0-2])(?:\/(?:\d{2}|\d{4}))?(?![\p{L}\p{N}/])|(?<![\p{L}\p{N}])(?:(?<!\d\s*)Đ\.|Điều|Khoản|Điểm|Mục|Chương|Phụ\s+lục|Bậc|Lần|Cấp|Ô(?:\s+số)?)\s*(?:[IVX]+\.)?\d+(?:\.\d+)*/giu;
 const INTERNAL_TERMS_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
-export const hasInternalTerms = (s) => INTERNAL_TERMS_RE.test(normVi(String(s ?? '').replace(/\\[nrt]/gi, ' ')));
+export const hasInternalTerms = (s) => INTERNAL_TERMS_RE.test(normVi(String(s ?? '').replace(/\\+[nrt]/gi, ' ')));
 export const SAFE_ACCOUNT_MSG = 'Công cụ này cần tài khoản OZ — liên hệ quản trị bot để cấu hình.';
 const parseAmt = (raw) => { const p = String(raw).split(/[.,]/); return p.length === 1 ? Number(raw) : (p.at(-1).length === 3 ? Number(p.join('')) : Number(`${p.slice(0, -1).join('')}.${p.at(-1)}`)); };
-export const stripAngleAndCtrl = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').replace(/<script\b[^<>]*>/gi, '\u0000').replace(/<\/script\s*>/gi, '\u0001').replace(/\u0000[^\u0000\u0001]*\u0001/g, ' ').replace(/[\u0000\u0001]/g, '').replace(/<\/?[a-zA-Z!][^<>]*>/g, ' ').replace(/[<>]/g, '').replace(/[^\S\n]{2,}/g, ' ').trim();
-const cleanFbStr = (s) => stripAngleAndCtrl(String(s ?? '').replace(/\\[nrt]+/g, ' ').replace(/\s*\r?\n\s*/g, ' ').replace(/\[([^\]\n]+)\]\(\s*(?:(?:https?|ftp|javascript|data|vbscript|file|mailto):|(?:\/\/|www\.)|[a-z0-9-]+(?:\.[a-z0-9-]+)+\/)(?:[^()\n]|\([^()\n]*\))*\)/gi, '$1').replace(/(?:https?|ftp):\/\/\S+|(?:javascript|data|vbscript|file|mailto):\S+|(?<![\p{L}\p{N}:/])(?:\/\/\S+|www\.\S+)|(?<![\p{L}\p{N}.])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:com|vn|net|org|cn|io|co|info|biz|me|xyz|top|cc|shop|online|site|app|dev)(?:\/\S*|[?#]\S*)/giu, '[URL]'));
+export const stripAngleAndCtrl = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').replace(/<script\b[^<>]*>/gi, '\u0000').replace(/<\/script\s*>/gi, '\u0001').replace(/\u0000[^\u0000\u0001]*\u0001/g, ' ').replace(/[\u0000\u0001]/g, '').replace(/<\/?[a-zA-Z!?][^<>]*>/g, ' ').replace(/<=(?!=)/g, '≤').replace(/>=(?!=)/g, '≥').replace(/[<>]/g, '').replace(/[^\S\n]{2,}/g, ' ').trim();
+const cleanFbStr = (s) => stripAngleAndCtrl(String(s ?? '').replace(/\\+[nrt]+/g, ' ').replace(/\s*\r?\n\s*/g, ' ').replace(/\[([^\]\n]+)\]\(\s*(?:(?:https?|ftp|javascript|data|vbscript|file|mailto):|(?:\/\/|www\.)|[a-z0-9-]+(?:\.[a-z0-9-]+)*(?:\.[a-z]{2,12})(?:[/?#]|(?=\s*\))))(?:[^()\n]|\([^()\n]*\))*\)/gi, '$1').replace(/(?:https?|ftp):\/\/[^\s)<>"'\]]+|(?:javascript|data|vbscript|file|mailto):\S+|(?<![\p{L}\p{N}:/])(?:\/\/[^\s)<>"'\]]+|www\.[^\s)<>"'\]]+)|(?<![\p{L}\p{N}.@_-])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:com|vn|net|org|cn|io|co|info|biz|me|xyz|top|cc|shop|online|site|app|dev)\b(?:[/?#][^\s)<>"'\]]*)?/giu, '[URL]'));
 const DISCLAIMER = '(Mã HS là gợi ý tham khảo, anh/chị đối chiếu thực tế khi khai báo nhé ạ.)';
 const EMPTY_FALLBACK = 'Dạ em chưa có đủ dữ liệu tra cứu xác thực từ hệ thống cho câu này ạ. Anh/chị nhắn thêm thông tin hàng hoặc để em chuyển chuyên viên OZ hỗ trợ trực tiếp nhé.';
 
@@ -83,14 +83,12 @@ export function collectEvidenceFromTraces(traces = [], extra = []) {
   return raw.map((x) => stripUnverifiedAiBlocks(x)).filter((x) => x != null);
 }
 
-const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner.replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×').replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '').replace(/(?<=^|[\s([{"'“‘:;,—–-])\*\*(?!\s)([^*\n]*?[^\s*])\*\*(?=[\s)\]}"'”’.,;:!?—–-]|$)/g, '$1');
+const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner.replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×').replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '').replace(/(?<=^|[\s([{"'“‘:;,—–-])(\*{2,3})(?!\s|\*)([^*\n]*?[^\s*])\1(?=[\s)\]}"'”’.,;:!?—–-]|$)/g, '$2');
 
 function buildEvidenceIndex(bundle) {
   const cleanBundle = stripUnverifiedAiBlocks(bundle), evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? '');
   const evMoney = evidenceNumbers(cleanBundle), evNums = new Set(evMoney);
-  for (const m of evText.matchAll(/(?:vat|gtgt|tax\w*|thu[eế]\w*|su[aấ]t)['"]?\s*[:=]?\s*['"]?(\d+)\s*\/\s*(\d+)/giu)) {
-    for (const v of [Number(m[1]), Number(m[2])]) if (v < 1000) evNums.add(v);
-  }
+  for (const m of evText.matchAll(/(?:vat|gtgt|tax\w*|thu[eế]\w*|su[aấ]t)['"]?\s*[:=]?\s*['"]?(\d+)\s*\/\s*(\d+)/giu)) for (const v of [Number(m[1]), Number(m[2])]) if (v < 1000) evNums.add(v);
   const pctSrc = evText.replace(PCT_STRIP_RE, ' ');
   for (const m of pctSrc.matchAll(/\b(?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\b/g)) {
     const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(m[0]) ? Number(m[0].replace(/[.,]/g, '')) : Number(m[0].replace(',', '.'));
@@ -112,34 +110,37 @@ function extractHsCandidates(text) {
     const digits = raw.replace(/\D/g, '');
     if (digits.length < 4 || digits.length > 10) continue;
     const before = text.slice(Math.max(0, m.index - 10), m.index), after = text.slice(endIdx, endIdx + 12);
-    if (/^\*{3}\d/.test(after) || /\d\*{3}$/.test(before) || /^20[1-3]\d(?=[-–—]|\s*:\s|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}[-–—./:](?:0[1-9]|1[0-2])[-–—./:](?:0[1-9]|[12]\d|3[01])$/.test(raw) || /\b(?:iso|iec|tcvn|qcvn|astm|jis|en)\s*[-:]?\s*$/i.test(before) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
+    if ((digits.length === 4 && (/^\*{3}\d/.test(after) || /\d\*{3}$/.test(before))) || /^20[1-3]\d(?=[-–—]|\s*:\s|$)/.test(raw) || /^\d{4}\s*\/\s*(?:19|20)\d{2}/.test(raw) || /^(?:19|20)\d{2}[-–—./:](?:0[1-9]|1[0-2])[-–—./:](?:0[1-9]|[12]\d|3[01])$/.test(raw) || /\b(?:iso|iec|tcvn|qcvn|astm|jis|en)\s*[-:]?\s*$/i.test(before) || (digits.length === 4 && /\bun\s*$/i.test(before))) continue;
     if (digits.length === 4 && (/^[-–—]/.test(after) || /\bnăm\s*$/i.test(before) || digits === '1688' || /^\.[a-z]{2,6}\b/i.test(after))) continue;
-    if (digits.length <= 6 && /^\d+(?:[.,]\d{1,2})?$/.test(raw) && (!/^\d{4}\.\d{2}$/.test(raw) || /^\s*(?:đ|đồng|vnđ|vnd|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|aed|twd|myr|chf|aud|cad|sgd|hkd|thb)(?![\p{L}\p{N}])/iu.test(after)) && /^\s*(?:w|kw|v|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|aed|twd|myr|chf|aud|cad|sgd|hkd|thb|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
+    if (digits.length <= 6 && /^\d+(?:[.,]\d{1,2})?$/.test(raw) && (!/^\d{4}\.\d{2}$/.test(raw) || !/^\s*mah(?![\p{L}\p{N}])/iu.test(after)) && /^\s*(?:w|kw|v|kv|hz|mm|cm|kg|ml|l|đ|đồng|vnđ|vnd|k|đô|usd|tệ|rmb|€|eur|euro|cny|ndt|bảng|gbp|jpy|yên|won|krw|aed|twd|myr|chf|aud|cad|sgd|hkd|thb|btu|kwh|mah|wh|ah|rpm|bar|psi|db|gb|mb|tb|mhz|ghz)(?![\p{L}\p{N}])/iu.test(after)) continue;
     out.push({ raw, digits });
   }
   return out;
 }
 
-const GENERIC_Q_TOK = new Set('la va cho cua cac loai khac bang co khong tu ve em anh chi ma hs thue giup nhap khau may thiet bi dung cu hang san pham do trung quoc tinh sao muon mun nhe nha bao gia giay phep chung nhan lo bo phan dien cam tay hoat dong xuat ban quy dinh kiem tra chat luong muc duoc kem roi rieng theo voi hoac nay khi neu vay hoi xem can oi gi nao the moi cu to nho lon sau truoc trong ngoai thi nhung nhieu cung nhu de qua qa test oz quyen nghi dinh thong tu luat quyet nam 2024 2025 2026 chinh ngach chung xuat xu ap dung hien phat sinh biet'.split(' '));
-const qTokens = (s) => { const a = normVi(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 2); const f = a.filter((w) => !GENERIC_Q_TOK.has(w)); return new Set(f.length ? f : a); };
+const GENERIC_Q_TOK = new Set('la va cho cua cac loai khac bang co khong tu ve em anh chi ma hs thue giup nhap khau may thiet bi dung cu hang san pham do trung quoc tinh sao muon mun nhe nha bao gia giay phep chung nhan lo bo phan dien cam tay hoat dong xuat ban quy dinh kiem tra chat luong muc duoc kem roi rieng theo voi hoac nay khi neu vay hoi xem can oi gi nao the moi cu to nho lon sau truoc trong ngoai thi nhung nhieu cung nhu de qua qa test oz quyen nghi dinh thong tu luat quyet nam 2024 2025 2026 chinh ngach chung xuat xu ap dung hien phat sinh biet ben minh shop ho tro tu van'.split(' '));
+const qTokens = (s) => { const a = normVi(s).replace(/(\d+)\s*%/g, '$1pct').replace(/\bti\s+gia\b/g, 'ty gia').replace(/\bcho\s+den\b/g, 'chodens').split(/[^a-z0-9]+/).filter((w) => w.length >= 2); const f = a.filter((w) => !GENERIC_Q_TOK.has(w)); return new Set(f.length ? f : a); };
 const DEEP_RANK = { phan_loai_hs: 0, tra_thue: 1, tra_thu_tuc_nhap_khau: 2, tra_thong_tin_nhap_khau: 3 };
 const RESIDUAL_DESC_RE = /^[-–\s]*(?:loai khac|other)[.\s]*$/;
+const OFF_TOPIC_RULES = [
+  [/\b(?:c\/o|acfta)\b/, /\b(?:c\/o|co\s+mau|mau\s+e|form\s*e|acfta|thu\s+(?:ba|3)|(?:3|ba)\s+ben|hong\s*kong|singapore|third\s*party|ngoai\s+quan|quy\s+tac\s+xuat\s+xu)\b/], [/\b(?:rf|ems)\b/, /\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa|9019)\b/],
+  [/\bvan-phong\b|\b08:00[–-]17:30\b/, /\b(?:van\s+phong|dia\s+chi|gio\s+lam|lam\s+viec|may\s+gio|mo\s+cua|dong\s+cua|chi\s+nhanh|kho(?:\s+oz)?|truc\s+24|lien\s+he|hotline|o\s+dau)\b/], [/\b(?:thiet-bi-y-te-loai-b|spo2)\b/, /\b(?:spo2|oxy|nhiet\s+ke|thiet\s+bi\s+y\s+te|tbyt|loai\s+b|9018|chuong\s+90|so\s+y\s+te|cong\s+bo\s+tieu\s+chuan)\b/],
+  [/\bmay\s+khoan\b/, /\b(?:khoan|van\s+vit|dung\s+cu|8467|8507|tach\s+ma|gop\s+ma|pin\s+roi)\b/], [/\b(?:pin-lithium|un3480|un3481|qcvn\s*101)\b|\bpin\s+lithium\b/, /\b(?:pin|battery|8507|8467|un\s*3480|un\s*3481|un\s*38\.3|class\s*9|msds|qcvn\s*101|sac\s+du\s+phong|ac\s+quy)\b/],
+  [/\b(?:thanh-toan-chinh-ngach-vnd-usd|vnd\/usd)\b/, /\b(?:doi\s+tien|quy\s+doi|rmb|nhan\s+dan\s+te|gia\s+te|tien\s+te|\d+\s*te|t[iy]\s+gia|cho\s+den|tu\s+do|ngoai\s+te|vnd|usd|thanh\s+toan|chuyen\s+tien|coc)\b/], [/\bloc-xuong-1688\b|\bloc\s+xuong\b[^\n]{0,30}\b1688\b/, /\b(?:1688|loc\s+xuong|tim\s+xuong|xuong\s+uy\s+tin|dau\s+trau|tham\s+nien|huan\s+chuong|kim\s+cuong|vuong\s+mien|mua\s+lai)\b/],
+  [/\battp-nd46-2026\b|\b46\/2026\/nd-cp\b/, /\b(?:attp|an\s+toan\s+thuc\s+pham|thuc\s+pham|46\/2026|15\/2018|09\/2026|15\/2026|tu\s+cong\s+bo|kiem\s+tra\s+nha\s+nuoc|tam\s+ngung)\b/], [/\bcuoc-van-chuyen\b|\bduong\s+bo\b[^\n]{0,40}\bduong\s+bien\b/, /\b(?:cuoc|van\s+chuyen|duong\s+bo|duong\s+bien|kg|m3|cbm|khoi|bao\s+gia|don\s+gia|toi\s+thieu|dat\s+the|mac\s+qua|cao\s+the|re\s+hon)\b/],
+  [/\bkhoa-hoc-1-1\b|\bkhoa\s+(?:hoc|dao\s+tao)\b[^\n]{0,30}\b1-1\b/, /\b(?:khoa\s+hoc|dao\s+tao|hoc\s+phi|hoc\s+phan|1-1|1\s+kem\s+1|vnaccs|thuc\s+chien|day\s+xnk)\b/], [/\bdong-go-bao-hiem\b|\bdong\s+go\b[^\n]{0,50}\bbao\s+hiem\b/, /\b(?:dong\s+go|de\s+vo|bao\s+hiem|gia\s+co|thuy\s+tinh|gom\s+su|gia\s+tri\s+cao|be\s+vo|vo\s+hang)\b/],
+  [/\bkhieu-nai\b|\bkhieu\s+nai\b[^\n]{0,30}\bmop\s+vo\b/, /\b(?:khieu\s+nai|mop\s+vo|thieu\s+kien|hu\s+hong|boi\s+thuong|mat\s+hang|den\s+bu|hong\s+hang|24h|48h|24-48h)\b/], [/\bnhap-hang-moi\b|\bnhap\s+hang\s+trung\s+quoc\b[^\n]{0,30}\b(?:nguoi\s+moi|3\s+buoc)\b/, /\b(?:nguoi\s+moi|moi\s+tap|moi\s+nhap|bat\s+dau|lo\s+trinh|chua\s+biet|buon\s+hang|nhap\s+tu\s+dau)\b/],
+  [/\buy-thac-nhap-khau\b|\b5\s+buoc\b[^\n]{0,30}\buy\s+thac\b/, /\b(?:uy\s+thac|tim\s+nguon|5\s+buoc|hoa\s+don\s+(?:vat|do)|phi\s+uy\s+thac|rfq|dat\s+(?:lam|hang|xuong|oem|gia\s+cong)|gia\s+cong|xuong)\b/],
+];
 export const isOffTopicNote = (n, q) => {
   const nn = normVi(n), qq = normVi(q);
-  return (/\b(?:c\/o|acfta)\b/.test(nn) && !/\b(?:c\/o|co\s+mau|mau\s+e|form\s*e|acfta|thu\s+(?:ba|3)|(?:3|ba)\s+ben|hong\s*kong|singapore|third\s*party)\b/.test(qq))
-    || (/\b(?:rf|ems)\b/.test(nn) && !/\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa|9019)\b/.test(qq))
-    || (/\bvan-phong\b|\b08:00[–-]17:30\b/.test(nn) && !/\b(?:van\s+phong|dia\s+chi|gio\s+lam|lam\s+viec|may\s+gio|mo\s+cua|dong\s+cua|chi\s+nhanh|kho|oz|truc\s+24|lien\s+he|hotline|o\s+dau)\b/.test(qq))
-    || (/\b(?:thiet-bi-y-te-loai-b|spo2)\b/.test(nn) && /\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa)\b/.test(qq) && !/\b(?:spo2|loai\s+b|nhiet\s+ke)\b/.test(qq))
-    || (/\bmay\s+khoan\b/.test(nn) && !/\b(?:khoan|van\s+vit|dung\s+cu|8467|8507|tach\s+ma|gop\s+ma|pin\s+roi)\b/.test(qq))
+  return OFF_TOPIC_RULES.some(([nr, qr]) => nr.test(nn) && !qr.test(qq))
+    || (/\b(?:thiet-bi-y-te-loai-b|spo2)\b/.test(nn) && /\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa)\b/.test(qq) && !/\b(?:spo2|loai\s+b|nhiet\s+ke|9018)\b/.test(qq))
+    || (/\b(?:pin-lithium|un3480|un3481|qcvn\s*101)\b|\bpin\s+lithium\b/.test(nn) && /\bkhong(?:\s+co)?\s+pin\b/.test(qq))
     || (/\b204\/2025\/qh15\b/.test(nn) && /\b(?:invoice|khai\s+thap|gia\s+mua\s+that|cuoc\s+am|local\s+charge|truy\s+thu)\b/.test(qq) && !/\b(?:8%|174\/2025|204\/2025|31\/12\/2026|giam\s+(?:thue\s+)?(?:gtgt|vat)|vat\s*8%|dieu\s+hoa|cntt)\b/.test(qq))
-    || (/\b(?:shtt-oem-2026|shtt-cbpg|186\/2026\/nd-cp)\b/.test(nn) && /(?:\b(?:khong(?:\s+(?:co|in|theu|gan|dap|ep|dan|khac))?|chua(?:\s+(?:co|in))?|bo)\s+logo\b|\bkhong(?:\s+co)?\s+(?:nhan|thuong)\s+hieu\b)/.test(qq) && !/\b(?:shtt|so\s+huu\s+tri\s+tue|gia\s+mao|noi\s+tieng|chua\s+uy\s+quyen|gacc)\b/.test(qq));
+    || (/\b(?:shtt-oem-2026|shtt-cbpg|186\/2026\/nd-cp)\b/.test(nn) && /(?:\b(?:khong(?:\s+(?:co|in|theu|gan|dap|ep|dan|khac))?|chua(?:\s+(?:co|in|gan|theu|dap|ep|dan|khac|dinh))?|bo)\s+logo\b|\bkhong(?:\s+co)?\s+(?:nhan|thuong)\s+hieu\b)/.test(qq) && !/\b(?:shtt|so\s+huu\s+tri\s+tue|gia\s+mao|noi\s+tieng|chua\s+uy\s+quyen|gacc)\b/.test(qq));
 };
-const clipClean = (s, n = 320) => {
-  if (s.length <= n) return s;
-  const sub = s.slice(0, n);
-  const dot = sub.lastIndexOf('. ');
-  return dot >= n * 0.45 ? sub.slice(0, dot + 1) : `${sub.replace(/\s+\S*$/, '').replace(/[.,;:\-–\s]+$/, '')}…`;
-};
+const clipClean = (s, n = 320) => { if (s.length <= n) return s; const sub = s.slice(0, n), dot = sub.lastIndexOf('. '); return dot >= n * 0.45 ? sub.slice(0, dot + 1) : `${sub.replace(/\s+\S*$/, '').replace(/[.,;:\-–\s]+$/, '')}…`; };
 const pickTimRow = (rows, q) => {
   if (!q) return rows[0];
   const qNorm = normVi(q), qt = qTokens(q), minScore = qt.size >= 2 ? 2 : 1;
@@ -213,10 +214,8 @@ export function verifyGroundedReply(replyText, opts = {}) {
   const fallbackText = buildSafeFallbackFromTraces(traces, { allowPhones, userText: opts.userText, knowledgeNotes: opts.knowledgeNotes, extraEvidence: opts.extraEvidence, extra: opts.extra });
   if (!clean) return { ok: false, reason: 'empty', fallbackText };
   if (hasInternalTerms(clean)) return { ok: false, reason: 'internal:terms', fallbackText };
-
   const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.extra])];
   const { evNums, evMoney, evHs, evDocs, evDocCompact, normDoc } = buildEvidenceIndex(bundle);
-
   for (const doc of new Set([...soHieuList(clean), ...(clean.match(DOC_FULL_RE) || [])])) { const nd = normDoc(doc); if (!evDocs.has(nd) && !evDocCompact.includes(nd)) return { ok: false, reason: `doc:${doc}`, fallbackText }; }
   const hsList = extractHsCandidates(clean);
   for (const { raw, digits } of hsList) if (!evHs.has(digits) && ![...evHs].some((e) => e.length > digits.length && e.startsWith(digits))) return { ok: false, reason: `hs:${raw}`, fallbackText };

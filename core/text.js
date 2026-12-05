@@ -1,7 +1,10 @@
 // Văn bản tiếng Việt: chuẩn hoá, độ giống, tách số tiền, nhận tin chào kết, chia tin dài.
 
 export const normVi = (s) =>
-  String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+  String(s ?? '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g, '')
+    .replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
 
 const words = (s) => new Set(normVi(s).split(/[^a-z0-9]+/).filter(Boolean));
 
@@ -36,6 +39,10 @@ function parseNum(raw) {
 }
 
 const MULT = { k: 1_000, nghìn: 1_000, ngàn: 1_000, tr: 1_000_000, 'triệu': 1_000_000, 'tỷ': 1_000_000_000 };
+const DENIER_VOCAB = String.raw`(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier|chống\s*thấm|chong\s*tham|pu|pvc)`;
+const PRICE_KW = String.raw`(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|cọc|coc|mua|bán|ban|thu|trả|tra|công|cong)(?![\p{L}\p{N}])`;
+const DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${DENIER_VOCAB}(?:\s+(?!${PRICE_KW})[\p{L}\p{N}-]+){0,5}\s*$`, 'iu');
+const DENIER_AFTER_RE = new RegExp(String.raw`^\s*(?:(?!${PRICE_KW})[\p{L}\p{N}-]+\s+){0,5}${DENIER_VOCAB}(?![\p{L}\p{N}])`, 'iu');
 
 /** Số tiền (số, theo thứ tự xuất hiện) đi kèm đơn vị tiền. "%" không phải tiền. */
 export function extractMoney(s) {
@@ -44,11 +51,12 @@ export function extractMoney(s) {
   for (const m of str.matchAll(MONEY_RE)) {
     const raw = m[2] ?? m[3] ?? m[5];
     if (m[5] !== undefined) {
-      const before = str.slice(Math.max(0, m.index - 36), m.index);
-      if (!m[0].endsWith('d') || /(?:^|[^\p{L}\p{N}])(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier)(?:\s+(?!(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|cọc|coc|mua|bán|ban|thu|trả|tra|công|cong)(?![\p{L}\p{N}]))[\p{L}\p{N}-]+){0,2}\s*$/iu.test(before)) continue;
+      const before = str.slice(Math.max(0, m.index - 48), m.index);
+      const after = str.slice(m.index + m[0].length, m.index + m[0].length + 36);
+      if (!m[0].endsWith('d') || DENIER_BEFORE_RE.test(before) || DENIER_AFTER_RE.test(after)) continue;
     }
     if ((m[4] ?? '').toLowerCase() === 'đồng') {
-      if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng)(?![\p{L}\p{N}])/iu.test(str.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
+      if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng|nhất|cấu|hành|kiểm|tháp|nai|bằng|loại|cấp|trục|điệu|phẳng|sở|bào)(?![\p{L}\p{N}])/iu.test(str.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
     }
     let v = parseNum(raw);
     const mult = MULT[(m[4] ?? '').toLowerCase()] ?? 1;

@@ -16,8 +16,8 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
-const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_TOOLS_RE = /^(?:tim_ma_hs|tra_thue|tra_thu_tuc_nhap_khau|tra_cay_hs|tra_chu_giai|tra_tien_le|tra_cap_ma_de_nham|tra_y_kien_wco|so_tay_questions)$/;
+const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
+const HS_TOOLS_RE = /^(?:tim_ma_hs|tra_thue|tra_thu_tuc_nhap_khau|tra_cay_hs|tra_chu_giai|tra_tien_le|tra_cap_ma_de_nham|tra_y_kien_wco|so_tay_questions|tra_thong_tin_nhap_khau|tra_truong_khai_chuong|soat_to_khai|tra_ket_qua_lam_ro_shtt)$/;
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
 const pickArgDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{4,8}\b(?![/\d])/g) || []).map((x) => x.replace(/\D/g, ''));
 function buildHsForbidder(knowledgeNotes, userText) {

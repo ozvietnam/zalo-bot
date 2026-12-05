@@ -122,7 +122,7 @@ const CAU_TAI_KHOAN = 'Công cụ này cần tài khoản OZ — liên hệ qu�
 /** Mã lỗi Cổng OZ: tài khoản chưa đồng ý điều khoản thử nghiệm (OZV-2567). */
 const CHUA_DONG_Y = /CHUA_DONG_Y/i;
 const CHUA_DONG_Y_TB = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
-const hasInternalChuaDongY = (s) => CHUA_DONG_Y_TB.test(normVi(String(s ?? '').replace(/\\[nrt]/gi, ' ')));
+const hasInternalChuaDongY = (s) => CHUA_DONG_Y_TB.test(normVi(String(s ?? '').replace(/\\+[nrt]/gi, ' ')));
 /** Cổng báo lỗi tài khoản "chưa đồng ý điều khoản" — quét đệ quy tối đa độ sâu 12 (giới hạn 512 nút) qua mọi chuỗi/mảng/object. */
 export function laChuaDongY(r, depth = 0, seen = { n: 0 }) {
   if (r == null || depth > 12 || seen.n >= 512) return false;
@@ -330,6 +330,7 @@ export function renderPolicy(d) {
 
 /** Dữ liệu một kết quả công cụ thành công ({ok, data}) — lỗi/không có → null. */
 const duLieu = (r) => (r && r.ok !== false && !r.isError && !laChuaDongY(r) ? (r.data ?? r) : null);
+const isSafeText = (s) => Boolean(s) && !hasInternalChuaDongY(s) && !findLeak(s) && !SYS_TEXT.test(s);
 
 /**
  * Form kết quả phân loại đầy đủ (mẫu chủ repo chọn 06/11) — code dựng, không qua AI biên tập:
@@ -338,7 +339,8 @@ const duLieu = (r) => (r && r.ok !== false && !r.isError && !laChuaDongY(r) ? (r
  * @param {{tenHang:string, maHs:string, phanLoai:object, thue?:object, thuTuc?:object, moTa?:object, xuatXu?:string}} o
  */
 export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moTa, xuatXu = 'CN', giaDinhXuatXu = false }) {
-  const top = phanLoai?.data && typeof phanLoai.data === 'object' ? phanLoai.data : phanLoai || {};
+  const cleanPl = duLieu(phanLoai);
+  const top = cleanPl && typeof cleanPl === 'object' ? cleanPl : {};
   const kq = top.ketQua && typeof top.ketQua === 'object' ? top.ketQua : top;
   const list = (Array.isArray(kq.results) && kq.results) || (Array.isArray(kq.suggestions) && kq.suggestions) || [];
   const maCua = (x) => String(x?.hs || x?.hsCode || x?.maHs || '').replace(/\D/g, '');
@@ -354,12 +356,13 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const tx = tx0?.hsCode ? tx0 : null;   // không đúng khuôn biểu thuế → bỏ mục thuế
   if (tx?.nameVi) l.push(`Tên trong biểu: ${clip(String(tx.nameVi).replace(/^[\s\-–]+/, ''), 200)}`);
   if (tx?.unitVi) l.push(`Đơn vị tính: ${tx.unitVi}`);
-  const ly = lyDo(chinh) || lyDo(top) || lyDo(kq);
+  const lyRaw = lyDo(chinh) || lyDo(top) || lyDo(kq);
+  const ly = isSafeText(lyRaw) ? lyRaw : '';
   if (ly) l.push(`Lý do: ${clip(ly, 300)}`);
 
   const mt = laChuaDongY(moTa) ? null : duLieu(moTa);
   const cauRaw = mt && String(mt.customsDescription || mt.moTaEcus || mt.moTa || mt.moTaBanNhap || mt.banNhapText || mt.banNhap || '').trim();
-  const cau = cauRaw && !findLeak(cauRaw) && !SYS_TEXT.test(cauRaw) && !hasInternalChuaDongY(cauRaw) ? cauRaw : '';
+  const cau = isSafeText(cauRaw) ? cauRaw : '';
   if (cau && cau !== 'true') {
     l.push('', '{b}📝 Mô tả khai báo gợi ý{/b}', clip(cau, 400));
     if (mt.banNhap === true) l.push('{orange}(Bản nháp — hồ sơ chưa đủ căn cứ, chưa dùng để khai){/orange}');
@@ -388,11 +391,12 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const khac = list.filter((x) => maCua(x) && maCua(x) !== maHs).slice(0, 3);
   if (khac.length) {
     l.push('', '{b}🔁 Mã khác cần cân nhắc{/b}');
-    for (const x of khac) l.push(`• ${b(fmtHs(maCua(x)))}${lyDo(x) ? ` — ${clip(lyDo(x), 140)}` : ''}`);
+    for (const x of khac) { const r = lyDo(x); l.push(`• ${b(fmtHs(maCua(x)))}${isSafeText(r) ? ` — ${clip(r, 140)}` : ''}`); }
     l.push('Gõ mã 8 số để xem thuế + chính sách của mã đó.');
   }
   const cw = kq.confusionWarning;
-  const cwText = typeof cw === 'string' ? cw : cw?.warningVi || cw?.messageVi || '';
+  const cwRaw = typeof cw === 'string' ? cw : cw?.warningVi || cw?.messageVi || '';
+  const cwText = isSafeText(cwRaw) ? cwRaw : '';
   if (cwText) l.push('', `{orange}⚠️ ${clip(cwText, 240)}{/orange}`);
   return l.join('\n');
 }
