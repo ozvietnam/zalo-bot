@@ -89,32 +89,21 @@ export function stripUnverifiedAiBlocks(val, depth = 0) {
 }
 
 export function collectEvidenceFromTraces(traces = [], extra = []) {
-  const raw = [
-    ...(Array.isArray(traces) ? traces : []).filter((t) => t && t.ok !== false && !t.blocked).map((t) => (t.result !== undefined ? t.result : t)),
-    ...(Array.isArray(extra) ? extra : [extra]).filter((x) => x != null && x !== ''),
-  ];
+  const raw = [...(Array.isArray(traces) ? traces : []).filter((t) => t && t.ok !== false && !t.blocked).map((t) => (t.result !== undefined ? t.result : t)), ...(Array.isArray(extra) ? extra : [extra]).filter((x) => x != null && x !== '')];
   return raw.map((x) => stripUnverifiedAiBlocks(x)).filter((x) => x != null);
 }
 
-const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner
-  .replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×')
-  .replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1')
-  .replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '');
+const cleanLatex = (s) => String(s ?? '').replace(/\$([^$\n]*\\[a-zA-Z%]+[^$\n]*)\$/g, (_, inner) => inner.replace(/\\leq?\b/gi, '≤').replace(/\\geq?\b/gi, '≥').replace(/\\times\b/gi, '×').replace(/\\approx\b/gi, '~').replace(/\\pm\b/gi, '±').replace(/\\text\{([^}]*)\}/g, '$1').replace(/\\%/g, '%').replace(/\\/g, '').trim()).replace(/\{(?:\/?(?:b|i|u|orange|red|green))\}/gi, '');
 
 function buildEvidenceIndex(bundle) {
   const cleanBundle = stripUnverifiedAiBlocks(bundle);
-  const evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? '');
-  const evMoney = evidenceNumbers(cleanBundle);
-  const evNums = new Set(evMoney);
+  const evText = typeof cleanBundle === 'string' ? cleanBundle : JSON.stringify(cleanBundle ?? ''), evMoney = evidenceNumbers(cleanBundle), evNums = new Set(evMoney);
   for (const m of evText.matchAll(/(\d+)\s*\/\s*(\d+)/g)) { evNums.add(Number(m[1])); evNums.add(Number(m[2])); }
   for (const m of evText.matchAll(/\b(?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\b/g)) {
     const n = /^\d{1,3}(?:[.,]\d{3})+$/.test(m[0]) ? Number(m[0].replace(/[.,]/g, '')) : Number(m[0].replace(',', '.'));
     if (Number.isFinite(n)) evNums.add(n);
   }
-  for (const m of evText.normalize('NFC').matchAll(FX_MONEY_RE)) {
-    const n = parseAmt(m[1] ?? m[2]);
-    if (Number.isFinite(n)) { evMoney.add(n); evNums.add(n); }
-  }
+  for (const m of evText.normalize('NFC').matchAll(FX_MONEY_RE)) { const n = parseAmt(m[1] ?? m[2]); if (Number.isFinite(n)) { evMoney.add(n); evNums.add(n); } }
   const evHs = new Set(maDaNeu(evText));
   for (const m of evText.matchAll(/\d{4}(?:(?:[.\s]?\d{2}){1,2}|(?:-\d{2}){1,2}(?!\d))?/g)) { const d = m[0].replace(/\D/g, ''); if (d.length >= 4 && d.length <= 8) evHs.add(d); }
   const normDoc = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, '');
@@ -142,15 +131,28 @@ function extractHsCandidates(text) {
   return out;
 }
 
-const GENERIC_Q_TOK = new Set(['la', 'va', 'cho', 'cua', 'cac', 'loai', 'khac', 'bang', 'co', 'khong', 'tu', 've', 'em', 'anh', 'chi', 'ma', 'hs', 'thue', 'giup', 'nhap', 'khau', 'may', 'thiet', 'bi', 'dung', 'cu', 'hang', 'san', 'pham', 'do', 'trung', 'quoc', 'tinh', 'sao', 'muon', 'nhe', 'bao', 'gia']);
+const GENERIC_Q_TOK = new Set('la va cho cua cac loai khac bang co khong tu ve em anh chi ma hs thue giup nhap khau may thiet bi dung cu hang san pham do trung quoc tinh sao muon mun nhe nha bao gia giay phep chung nhan lo bo phan dien cam tay hoat dong xuat ban quy dinh kiem tra chat luong muc duoc kem roi rieng theo voi hoac nay khi neu vay hoi xem can oi gi nao the moi cu to nho lon sau truoc trong ngoai thi nhung nhieu cung nhu de qua qa test oz quyen'.split(' '));
 const qTokens = (s) => { const a = normVi(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 2); const f = a.filter((w) => !GENERIC_Q_TOK.has(w)); return new Set(f.length ? f : a); };
 const DEEP_RANK = { phan_loai_hs: 0, tra_thue: 1, tra_thu_tuc_nhap_khau: 2, tra_thong_tin_nhap_khau: 3 };
-const pickTimRow = (rows, q) => (!q ? rows[0] : rows.slice(0, 8).map((r) => {
-  const rt = qTokens(`${r?.nameVi || ''} ${r?.tenHang || ''} ${r?.moTa || ''}`);
-  let score = 0;
-  for (const w of qTokens(q)) if (rt.has(w)) score++;
-  return { r, score };
-}).filter((x) => x.score > 0).sort((a, b) => b.score - a.score)[0]?.r || null);
+const RESIDUAL_DESC_RE = /^[-–\s]*(?:loai khac|other)[.\s]*$/;
+const clipClean = (s, n = 320) => {
+  if (s.length <= n) return s;
+  const sub = s.slice(0, n);
+  const dot = sub.lastIndexOf('. ');
+  return dot >= n * 0.45 ? sub.slice(0, dot + 1) : `${sub.replace(/\s+\S*$/, '').replace(/[.,;:\-–\s]+$/, '')}…`;
+};
+const pickTimRow = (rows, q) => {
+  if (!q) return rows[0];
+  const qt = qTokens(q), minScore = qt.size >= 2 ? 2 : 1;
+  return rows.slice(0, 8).map((r) => {
+    const desc = `${r?.nameVi || ''} ${r?.tenHang || ''} ${r?.moTa || ''}`;
+    if (RESIDUAL_DESC_RE.test(normVi(desc))) return { r, score: 0 };
+    const rt = qTokens(desc);
+    let score = 0;
+    for (const w of qt) if (rt.has(w)) score++;
+    return { r, score };
+  }).filter((x) => x.score >= minScore).sort((a, b) => b.score - a.score)[0]?.r || null;
+};
 
 export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   const allowPhones = opts?.allowPhones ?? opts?.companyPhones ?? DEFAULT_COMPANY_PHONES;
@@ -161,9 +163,7 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
     const d = stripUnverifiedAiBlocks(t.result?.data ?? t.result);
     const row = d && typeof d === 'object' ? (Array.isArray(d.results) ? d.results[0] : d) : null;
     if (!row || typeof row !== 'object') continue;
-    const hs = row.hsCode || row.maHs || row.maDeXuat;
-    const nk = row.taxNkPreferential ?? row.mfn;
-    const vat = row.taxVat ?? row.vat;
+    const hs = row.hsCode || row.maHs || row.maDeXuat, nk = row.taxNkPreferential ?? row.mfn, vat = row.taxVat ?? row.vat;
     if (hs) lines.push(`• Mã tham chiếu (${t.name || 'tra cứu'}): ${hs}`);
     if (nk != null) lines.push(`• Thuế NK ưu đãi: ${String(nk).replace(/%+$/, '')}%`);
     if (vat != null) lines.push(`• VAT: ${String(vat).replace(/%+$/, '')}%`);
@@ -171,21 +171,21 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
   }
   if (!lines.length) {
     for (const t of valid.filter((x) => x.name === 'tim_ma_hs')) {
-      const d = stripUnverifiedAiBlocks(t.result?.data ?? t.result);
-      const q = String(opts?.userText || t.args?.tuKhoa || t.args?.tenHang || '').trim();
+      const d = stripUnverifiedAiBlocks(t.result?.data ?? t.result), q = String(opts?.userText || t.args?.tuKhoa || t.args?.tenHang || '').trim();
       const row = d && typeof d === 'object' ? (Array.isArray(d.results) ? pickTimRow(d.results, q) : d) : null;
-      const hs = row && typeof row === 'object' ? (row.hsCode || row.maHs || row.maDeXuat) : null;
-      const desc = String(row?.nameVi || row?.tenHang || row?.moTa || '').trim();
+      const hs = row && typeof row === 'object' ? (row.hsCode || row.maHs || row.maDeXuat) : null, desc = String(row?.nameVi || row?.tenHang || row?.moTa || '').trim();
       if (hs) lines.push(`• Mã gợi ý tìm kiếm sơ bộ (tim_ma_hs): ${hs}${desc ? ` (${desc.slice(0, 70)})` : ''}`);
     }
   }
   const qt = opts?.userText ? qTokens(opts.userText) : null;
   const notesSrc = [opts?.knowledgeNotes, opts?.extraEvidence, opts?.extra].flat(2).filter((x) => typeof x === 'string' && x.trim());
   if (qt?.size && notesSrc.length) {
-    for (const n of notesSrc) {
-      const note = stripAngleAndCtrl(n.replace(/^\[[^\]]+\]\s*/, ''));
-      if (note && [...qTokens(note)].some((w) => qt.has(w))) lines.push(`• Lưu ý pháp lý: ${note.slice(0, 360)}`);
-    }
+    const minNote = Math.min(2, qt.size);
+    const ranked = notesSrc.map((rawN) => {
+      const note = stripAngleAndCtrl(rawN.replace(/^\[[^\]]+\]\s*/, '')), nt = qTokens(note);
+      return { note, hits: [...qt].filter((w) => nt.has(w)).length };
+    }).filter((x) => x.note && x.hits >= minNote).sort((a, b) => b.hits - a.hits).slice(0, 2);
+    for (const x of ranked) lines.push(`• Lưu ý pháp lý: ${clipClean(x.note, 320)}`);
   }
   if (!lines.length) return EMPTY_FALLBACK;
   const body = [...new Set(lines)].slice(0, 5).join('\n');
@@ -202,23 +202,12 @@ export function verifyGroundedReply(replyText, opts = {}) {
   const bundle = [opts.evidence, collectEvidenceFromTraces(traces, [opts.extra])];
   const { evNums, evMoney, evHs, evDocs, evDocCompact, normDoc } = buildEvidenceIndex(bundle);
 
-  for (const doc of new Set([...soHieuList(clean), ...(clean.match(DOC_FULL_RE) || [])])) {
-    const nd = normDoc(doc);
-    if (!evDocs.has(nd) && !evDocCompact.includes(nd)) return { ok: false, reason: `doc:${doc}`, fallbackText };
-  }
+  for (const doc of new Set([...soHieuList(clean), ...(clean.match(DOC_FULL_RE) || [])])) { const nd = normDoc(doc); if (!evDocs.has(nd) && !evDocCompact.includes(nd)) return { ok: false, reason: `doc:${doc}`, fallbackText }; }
   const hsList = extractHsCandidates(clean);
-  for (const { raw, digits } of hsList) {
-    if (!evHs.has(digits) && ![...evHs].some((e) => e.length > digits.length && e.startsWith(digits))) {
-      return { ok: false, reason: `hs:${raw}`, fallbackText };
-    }
-  }
-  for (const m of clean.matchAll(PCT_RE)) {
-    if (!evNums.has(Number(m[1].replace(',', '.')))) return { ok: false, reason: `pct:${m[0]}`, fallbackText };
-  }
+  for (const { raw, digits } of hsList) if (!evHs.has(digits) && ![...evHs].some((e) => e.length > digits.length && e.startsWith(digits))) return { ok: false, reason: `hs:${raw}`, fallbackText };
+  for (const m of clean.matchAll(PCT_RE)) if (!evNums.has(Number(m[1].replace(',', '.')))) return { ok: false, reason: `pct:${m[0]}`, fallbackText };
   const fxMoney = [...clean.matchAll(FX_MONEY_RE)].map((m) => parseAmt(m[1] ?? m[2])).filter(Number.isFinite);
-  for (const amt of [...extractMoney(clean), ...fxMoney]) {
-    if (!evMoney.has(amt)) return { ok: false, reason: `money:${amt}`, fallbackText };
-  }
+  for (const amt of [...extractMoney(clean), ...fxMoney]) if (!evMoney.has(amt)) return { ok: false, reason: `money:${amt}`, fallbackText };
   const normReply = normVi(clean);
   const addedDisclaimer = hsList.length > 0 && !normReply.includes('goi y') && !normReply.includes('tham khao');
   return { ok: true, text: addedDisclaimer ? `${clean}\n${DISCLAIMER}` : clean, reason: null, addedDisclaimer };

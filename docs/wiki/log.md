@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: 15a99b3
 > Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
 > Cập nhật: 2026-12-05 · commit: 8b9d62b
@@ -27,6 +28,12 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-05 — Spec 020 (`T2001`–`T2004`): Ổn định dứt điểm `ZALO-R4-05` & fallback sạch (nhánh `020-on-dinh-agent-vong-5`, gốc `15a99b3`)
+
+- **Vì sao:** khi kiểm thử sống sau PR `#324` trên `typo_may_rua_mat`, mô hình chính gặp `http-503` bị rơi vào `gemini-flash-lite-latest` trước `gemini-3.5-flash`, gọi lặp `tim_ma_hs` không dấu quá vòng rồi tụt về `max-rounds` hoặc trượt `verifyGroundedReply` vòng trễ; đồng thời `pickTimRow` match đơn từ nhiễu (`giay`, `mat`) chọn nhầm mã `49070060`/`84798950`, và `buildSafeFallbackFromTraces` ghép cả thẻ ít liên quan rồi cắt gãy chữ (`từ 0`).
+- **Kết quả:** đổi thứ tự dự phòng ưu tiên `gemini-3.5-flash` trước `gemini-flash-lite-latest`, cảnh báo `tim_ma_hs` nhiều từ không dấu, giới hạn `tim_ma_hs` tối đa `2` lần mỗi lượt và chuyển vòng cuối thành tổng hợp không kèm `tools` (`core/quyen-agent-loop.js:16,23,192-240`, `services/webchat-demo/neural-wiring.js:44-45`); mở rộng `GENERIC_Q_TOK`, siết `pickTimRow` (`score >= 2` với truy vấn `>= 2` từ thực chất, bỏ `- Loại khác`), xếp hạng `knowledgeNotes` theo `overlap >= 2` & cắt đúng ranh giới từ/câu (`core/quyen-tool-policy.js:134-187`).
+- **Kiểm thử:** bổ sung `test/core/bao-mat-kiem-dinh-020.test.mjs:1` cùng `test/core/quyen-agent-loop.test.mjs:1`.
 
 ## 2026-12-05 — Spec 019 (`T1901`–`T1904`): Vá Toàn Diện Vòng 4 → Vòng 5 `ZALO-R4-01..06` (`oz-kiem-dinh`, nhánh `019-va-toan-dien-vong-5`, gốc `65beb7f`)
 
