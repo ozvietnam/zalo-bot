@@ -63,6 +63,11 @@ function loadCards(filePath, cardsArg, log) {
 }
 
 const DOC_RE = /(?<![\d/])(\d{1,5})\/(\d{4})(?:\/([A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+))?/gu;
+const normHub = (s) => normVi(s)
+  .replace(/(\d+)\s*%/g, '$1pct')
+  .replace(/\bc\s*\/\s*o\b/g, 'co_xuat_xu')
+  .replace(/\b(?:mau|form)\s+e\b/g, 'form_e')
+  .replace(/(?<![\d/])(\d{1,4})\/(20\d{2})(?![\d/])/g, '$1_$2 $1 $2');
 
 function buildQueries(query) {
   const raw = String(query ?? '').trim();
@@ -76,7 +81,7 @@ function buildQueries(query) {
   }
   const stripped = docBase.length ? raw.replace(DOC_RE, ' ') : raw;
   const origRaw = [...new Set(stripped.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
-  const normRaw = [...new Set(normVi(stripped).split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
+  const normRaw = [...new Set(normHub(stripped).split(/[^a-z0-9_]+/).filter((t) => t.length >= 2))];
   const origTokens = origRaw.filter((t) => !STOP_WORDS.has(normVi(t)));
   const normTokens = normRaw.filter((t) => !STOP_WORDS.has(t));
   const useOrig = origTokens.length ? origTokens : origRaw;
@@ -109,7 +114,7 @@ export function createKnowledgeHub({ filePath = DEFAULT_PATH, cards, log } = {})
   const insert = db.prepare('INSERT INTO kb_fts (id, tieu_de, tu_khoa, noi_dung, tieu_de_norm, tu_khoa_norm, noi_dung_norm) VALUES (?, ?, ?, ?, ?, ?, ?)');
   for (const c of validCards) {
     const kw = c.tuKhoa.join(' ');
-    insert.run(c.id, c.tieuDe, kw, c.noiDung, normVi(c.tieuDe), normVi(kw), normVi(c.noiDung));
+    insert.run(c.id, c.tieuDe, kw, c.noiDung, normHub(c.tieuDe), normHub(kw), normHub(c.noiDung));
   }
 
   const stmtSearch = db.prepare('SELECT id, bm25(kb_fts, 3.0, 2.5, 1.0, 3.0, 2.5, 1.0) AS score FROM kb_fts WHERE kb_fts MATCH ? ORDER BY score ASC LIMIT ?');

@@ -66,7 +66,7 @@ export function renderPhanLoaiGiongQuyen({
   const giaDinhSach = cleanSafe(giaDinh);
   const tenHien = cleanSafe(tenHang) || 'mặt hàng';
   const maSo = cleanSafe(maHs);
-  const maHsSach = maSo && !maSo.includes('***') ? maSo.replace(/\D/g, '').slice(0, 10) : '';
+  const maHsSach = maSo && !maSo.includes('***') && /^\d{4,10}$/.test(maSo.replace(/[.\s-]/g, '')) ? maSo.replace(/\D/g, '') : '';
   const maHsFmt = maHsSach ? b(fmtHs(maHsSach)) : '—';
   const lines = [giaDinhSach
     ? `Dạ theo giả định ${giaDinhSach} thì ${nhanMa} ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`

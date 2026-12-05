@@ -13,20 +13,20 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_GRP_RE = /(?<![\d/.-])(?!19\d\d\s*[/.-]|20\d\d\s*[/.-])(?:\d{4}(?:(?:\s*[.,/|:\-_]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:\-_]\s*|\s+)\d{2}){1,4})(?![/\d])/g;
-const ARG_HS_RE = /(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_-]\d{2}){1,3}(?![/\d])|(?<![\d/])\b\d{4,10}\b(?![/\d])/g;
+const HS_GRP_RE = /(?<![\d/.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:(?:\s*[.,/|:_–—\u2212;-]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:_–—\u2212;-]\s*|\s+)\d{2}){1,4})(?![/\d])/g;
+const ARG_HS_RE = /(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;-]\d{2}){1,3}(?![/\d])|(?<![\d/])(?!19\d\d\/|20\d\d\/)\d{3,10}(?![\d/])/g;
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
+const leafNums = (v, d = 0) => (d > 8 || v == null ? [] : typeof v !== 'object' ? ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(String(v).trim()) ? [String(v).trim()] : []) : (Array.isArray(v) ? v : Object.values(v)).flatMap((x) => leafNums(x, d + 1)));
+const pushHs = (out, d) => { if (!d) return; out.push(d); if (d[0] === '0' && d.length >= 3) out.push(d.replace(/^0+/, '')); };
 const collectArgHs = (val, key = '', depth = 0, out = []) => {
   if (val == null || depth > 8) return out;
   if (typeof val === 'object') {
-    const vals = Array.isArray(val) ? (val.forEach((x) => collectArgHs(x, key, depth + 1, out)), val) : (Object.entries(val).forEach(([k, v]) => collectArgHs(v, k, depth + 1, out)), Object.values(val));
-    const ps = vals.length >= 2 && vals.every((x) => typeof x === 'string' || typeof x === 'number') ? vals.map((x) => String(x).trim()) : null;
-    const j = ps && ps.every((p) => /^\d{2,6}$/.test(p)) && ps.some((p) => p.length === 2) ? ps.join('') : '';
-    if (j.length >= 4 && j.length <= 10) out.push(j); return out; }
-  const str = String(val), rest = str.replace(HS_GRP_RE, (m) => { out.push(m.replace(/\D/g, '')); return ' '; });
-  if (/(?:chuong|chapter|^(?:ch|ma|hs|code|nhom)$|ma(?:hs|nhom|chuong)|hsc)/i.test(key)) for (const m of rest.matchAll(/\b\d{2}\b/g)) out.push(m[0]);
-  for (const part of str.split(/[,;\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) out.push(m[0].replace(/\D/g, ''));
-  return out;
+    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out)) : Object.entries(val).forEach(([k, v]) => collectArgHs(v, k, depth + 1, out));
+    const ds = leafNums(val), j = ds.length >= 2 && ds.some((p) => p.length <= 2) ? ds.join('') : '';
+    if (j.length >= 3 && j.length <= 10) pushHs(out, j); return out; }
+  const str = String(val), rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
+  if (/(?:chuong|chapter|heading|nhom|group|prefix|hsc|^(?:ch|ma|hs|code|q|query|tukhoa)$|ma[_-]?(?:hs|nhom|chuong)|hs[_-]?code)/i.test(key)) for (const m of rest.matchAll(/(?:(?<![\d/a-z])|(?<=\b(?:ch|hs|ma)))\d{2,3}(?![\d/a-z])/gi)) pushHs(out, m[0]);
+  for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) pushHs(out, m[0].replace(/\D/g, '')); return out;
 };
 function buildHsForbidder(knowledgeNotes, userText) {
   const rawUser = String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, '');
@@ -43,7 +43,7 @@ function buildHsForbidder(knowledgeNotes, userText) {
   const effPfx = pfx === '90' && /\b(?:spo2|loai\s*b|nhiet\s+ke)\b/.test(qNorm) ? '9019' : pfx;
   const userDigits = effPfx ? [] : pickDigits(rawUser);
   const allowDigits = kbList.filter((c) => c !== forbidCard).flatMap(pickDigits).concat(pickDigits(forbidCard));
-  return (d) => (effPfx.length === 2 && d === effPfx) || (d.length >= 4 && !allowDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (effPfx ? d.startsWith(effPfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u))));
+  return (d) => (effPfx.length === 2 && d === effPfx) || (d.length >= (effPfx ? 3 : 4) && !allowDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (effPfx ? d.startsWith(effPfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u))));
 }
 const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
 const BASE_SYSTEM = [
