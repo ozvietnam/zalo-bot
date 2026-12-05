@@ -62,20 +62,39 @@ function loadCards(filePath, cardsArg, log) {
   return clean;
 }
 
+const DOC_RE = /(?<![\d/])(\d{1,5})\/(\d{4})(?:\/([A-ZĐƠƯĂÂÊÔa-zđơưăâêô0-9-]+))?/gu;
+
 function buildQueries(query) {
   const raw = String(query ?? '').trim();
   if (!raw) return null;
-  const origRaw = [...new Set(raw.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
-  const normRaw = [...new Set(normVi(raw).split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
-  const origFiltered = origRaw.filter((t) => !STOP_WORDS.has(normVi(t)));
-  const normFiltered = normRaw.filter((t) => !STOP_WORDS.has(t));
-  const origTokens = origFiltered.length ? origFiltered : origRaw;
-  const normTokens = normFiltered.length ? normFiltered : normRaw;
-  const allTokens = [...new Set([...origTokens, ...normTokens])];
+  const docFull = [];
+  const docBase = [];
+  for (const m of raw.matchAll(DOC_RE)) {
+    docBase.push(`${m[1]} ${m[2]}`);
+    const full = m[3] ? normVi(`${m[1]} ${m[2]} ${m[3]}`).replace(/[^a-z0-9]+/g, ' ').trim() : '';
+    if (full) docFull.push(full);
+  }
+  const stripped = docBase.length ? raw.replace(DOC_RE, ' ') : raw;
+  const origRaw = [...new Set(stripped.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2))];
+  const normRaw = [...new Set(normVi(stripped).split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
+  const origTokens = origRaw.filter((t) => !STOP_WORDS.has(normVi(t)));
+  const normTokens = normRaw.filter((t) => !STOP_WORDS.has(t));
+  const useOrig = origTokens.length ? origTokens : origRaw;
+  const useNorm = normTokens.length ? normTokens : normRaw;
+  const docPhrases = [...new Set([...docFull, ...docBase])];
+  const allTokens = [...new Set([...docPhrases, ...useOrig, ...useNorm])];
   if (!allTokens.length) return null;
-  const andExpr = normTokens.length >= 2 ? normTokens.map(qTok).join(' AND ') : null;
-  const orExpr = allTokens.map(qTok).join(' OR ');
-  return { andExpr, orExpr };
+  const uniqBase = [...new Set(docBase)];
+  const andParts = uniqBase.concat(useNorm).map(qTok);
+  const docOr = docPhrases.length ? `(${docPhrases.map(qTok).join(' OR ')})` : null;
+  const tokOr = [...new Set([...useOrig, ...useNorm])].map(qTok).join(' OR ');
+  return {
+    andExpr: andParts.length >= 2 ? andParts.join(' AND ') : null,
+    docScopedExpr: docOr && tokOr ? `${docOr} AND (${tokOr})` : null,
+    docExactExpr: docFull.length ? [...new Set(docFull)].map(qTok).join(' OR ') : null,
+    docBaseExpr: uniqBase.length ? uniqBase.map(qTok).join(' OR ') : null,
+    orExpr: allTokens.map(qTok).join(' OR '),
+  };
 }
 
 /** Tạo Kho Tri Thức Một Chiều dùng SQLite FTS5 trong bộ nhớ. */
@@ -85,34 +104,15 @@ export function createKnowledgeHub({ filePath = DEFAULT_PATH, cards, log } = {})
   const topics = [...new Set(validCards.map((c) => c.chuDe))];
 
   const db = new DatabaseSync(':memory:');
-  db.exec(`
-    CREATE VIRTUAL TABLE kb_fts USING fts5(
-      id UNINDEXED,
-      tieu_de,
-      tu_khoa,
-      noi_dung,
-      tieu_de_norm,
-      tu_khoa_norm,
-      noi_dung_norm,
-      tokenize = 'unicode61'
-    );
-  `);
+  db.exec(`CREATE VIRTUAL TABLE kb_fts USING fts5(id UNINDEXED, tieu_de, tu_khoa, noi_dung, tieu_de_norm, tu_khoa_norm, noi_dung_norm, tokenize = 'unicode61');`);
 
-  const insert = db.prepare(
-    'INSERT INTO kb_fts (id, tieu_de, tu_khoa, noi_dung, tieu_de_norm, tu_khoa_norm, noi_dung_norm) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  );
+  const insert = db.prepare('INSERT INTO kb_fts (id, tieu_de, tu_khoa, noi_dung, tieu_de_norm, tu_khoa_norm, noi_dung_norm) VALUES (?, ?, ?, ?, ?, ?, ?)');
   for (const c of validCards) {
     const kw = c.tuKhoa.join(' ');
     insert.run(c.id, c.tieuDe, kw, c.noiDung, normVi(c.tieuDe), normVi(kw), normVi(c.noiDung));
   }
 
-  const stmtSearch = db.prepare(`
-    SELECT id, bm25(kb_fts, 3.0, 2.5, 1.0, 3.0, 2.5, 1.0) AS score
-    FROM kb_fts
-    WHERE kb_fts MATCH ?
-    ORDER BY score ASC
-    LIMIT ?
-  `);
+  const stmtSearch = db.prepare('SELECT id, bm25(kb_fts, 3.0, 2.5, 1.0, 3.0, 2.5, 1.0) AS score FROM kb_fts WHERE kb_fts MATCH ? ORDER BY score ASC LIMIT ?');
 
   let closed = false;
 
@@ -143,6 +143,9 @@ export function createKnowledgeHub({ filePath = DEFAULT_PATH, cards, log } = {})
       }
     };
     if (q.andExpr) addRows(runMatch(q.andExpr, cap));
+    if (hits.length < cap && q.docScopedExpr) addRows(runMatch(q.docScopedExpr, cap));
+    if (hits.length < cap && q.docExactExpr) addRows(runMatch(q.docExactExpr, cap));
+    if (hits.length < cap && q.docBaseExpr) addRows(runMatch(q.docBaseExpr, cap));
     if (hits.length < cap) addRows(runMatch(q.orExpr, cap * 2));
     return hits;
   }
@@ -172,19 +175,6 @@ export function createKnowledgeHub({ filePath = DEFAULT_PATH, cards, log } = {})
     return [...all].sort((a, b) => a - b);
   }
 
-  function close() {
-    if (!closed) {
-      closed = true;
-      db.close();
-    }
-  }
-
-  return {
-    count: validCards.length,
-    topics,
-    search,
-    formatContext,
-    allVerifiedNumbers,
-    close,
-  };
+  function close() { if (!closed) { closed = true; db.close(); } }
+  return { count: validCards.length, topics, search, formatContext, allVerifiedNumbers, close };
 }
