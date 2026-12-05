@@ -53,6 +53,14 @@ describe('Spec 017 — Vòng 2 kiểm định toàn diện ZALO-R2-01..08', () =
     const ca5Dec = await brain.decide({ text: 'Khách gửi link đồng hồ fake Nike OEM có logo thương hiệu nhờ nhập tiểu ngạch' });
     assert.equal(ca5Dec.intent, 'cskh_rule');
     assert.equal(classifySpecialXnk(normVi('Đặt giúp anh đôi giày Nike rep 1:1 và làm hàng giả Apple')), 'shtt-prohibited');
+    for (const okText of [
+      'Tìm nguồn hàng gia dụng Sony chính hãng',
+      'Ủy thác nhập đồ gia dụng thương hiệu mới',
+      'Tìm xưởng hàng gia công in logo thương hiệu riêng',
+      'Tìm xưởng gia công đồ gia dụng in logo thương hiệu bên em',
+    ]) {
+      assert.notEqual(classifySpecialXnk(normVi(okText)), 'shtt-prohibited', `Không được chặn oan "${okText}"`);
+    }
     const cskh = createCskhPack({
       enabled: true,
       erpLeadClient: { async createLead(p) { erpCalls.push(p); return { ok: true }; } },

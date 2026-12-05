@@ -231,7 +231,7 @@ Mức thuế MFN/FTA Cổng OZ trả về và dòng mô tả tờ khai (`sinh_mo
 - Chống lộ chứng cứ giả qua câu khách & Prompt Injection đọc ảnh: `core/quyen-agent-loop.js:156` (bỏ tin khách khỏi `extraEvidence`), `core/quyen-tool-policy.js:177`, `packs/hs/vision.js:44` (`pinnedDownloadMedia` + `redirect: 'error'` + cách ly `caption` trong `<ghi_chu_khach_khong_tin_cay>`).
 - Cửa chặn tin rò rỉ: `core/gate-decide.js:170` (`findLeak`).
 - Che số điện thoại cá nhân theo chuẩn quốc gia: `core/sdt.js:189` (`cheSdt` hỗ trợ `allowPhones`), phân biệt rõ mã HS và số điện thoại (`core/sdt.js:40` `looksLikeHsCode`).
-- Mô-đun khử trùng dữ liệu nhạy cảm: `core/sanitizer.js:96` (`cheSdt`), `core/sanitizer.js:134` (`cheSoTaiKhoan`), `core/sanitizer.js:148` (`cheThongTinNhayCam`).
+- Mô-đun khử trùng dữ liệu nhạy cảm: `core/sanitizer.js:96` (`cheSdt`), `core/sanitizer.js:136` (`cheSoTaiKhoan`), `core/sanitizer.js:150` (`cheThongTinNhayCam`).
 - CLI tra cứu audit che trước khi in: `scripts/audit.mjs:29` (kết hợp `cheSdt`, `redact`, regex khoá và đường dẫn nội bộ).
 - Giám sát an toàn 0 rò rỉ dữ liệu (SC-002 của spec 007): `scripts/giam-sat/sc-002.js:47` (`kiemTraSc002` quét 0 rò rỉ SĐT, STK, token, tên khách thật).
 - Lỗi API không kèm thông báo lỗi gốc: `packs/hs/index.js:91`, `packs/hs/vision.js:28-35`, bảo chứng bởi test `test/core/loi-goc-khach.test.mjs:101-135` và `test/core/bao-mat-kiem-dinh-016.test.mjs:1`.
