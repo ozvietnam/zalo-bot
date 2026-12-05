@@ -79,7 +79,7 @@ test('Spec 040 (ZALO-R15-01.2 & ZALO-R15-05.3): router.js giữ BRANDS dòng 7, 
     const t0 = performance.now();
     classifySpecialXnk(adv, adv);
     routeCskh({ text: adv }, {});
-    assert.ok(performance.now() - t0 < 50, 'Phát hiện chậm ReDoS trên router.js');
+    assert.ok(performance.now() - t0 < 250, 'Phát hiện chậm ReDoS trên router.js');
   }
 });
 

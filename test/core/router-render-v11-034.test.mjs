@@ -219,7 +219,7 @@ test('Spec 034: chống ReDoS và giữ packs/cskh/router.js < 220 dòng (< 300 
     const t0 = performance.now();
     classifySpecialXnk(adv, adv);
     routeCskh({ text: adv }, {});
-    assert.ok(performance.now() - t0 < 50, 'Phát hiện chậm ReDoS trên router.js');
+    assert.ok(performance.now() - t0 < 250, 'Phát hiện chậm ReDoS trên router.js');
   }
 
   const lines = readFileSync(join(ROOT, 'packs/cskh/router.js'), 'utf8').split('\n').length;

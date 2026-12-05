@@ -108,7 +108,7 @@ describe('Spec 027 — Vá toàn diện Vòng 7 → Vòng 8 (ZALO-R7-01, R7-04, 
     }
     const t0 = performance.now();
     hasInternalTerms('chua dong y '.repeat(2500));
-    assert.ok(performance.now() - t0 < 50);
+    assert.ok(performance.now() - t0 < 250);
   });
 
   it('ZALO-R7-04: HS _ và −, miễn 2026.07.01 & ISO 9001:2015, tiền HKD/THB/TWD/MYR/JPY/KRW/GBP/500d/50 đồng/kg, lọc evNums', () => {

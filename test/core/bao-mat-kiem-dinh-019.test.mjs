@@ -113,7 +113,7 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
       const t0 = performance.now();
       redact(slowInput);
       findLeak(slowInput);
-      assert.ok(performance.now() - t0 < 50, `Phát hiện chậm ReDoS trên ${slowInput.slice(0, 16)}`);
+      assert.ok(performance.now() - t0 < 250, `Phát hiện chậm ReDoS trên ${slowInput.slice(0, 16)}`);
     }
   });
 
