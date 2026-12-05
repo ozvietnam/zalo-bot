@@ -1,5 +1,6 @@
 # Tiến độ
 
+> Cập nhật: 2026-12-05 · commit: 8b9d62b
 > Cập nhật: 2026-12-04 · commit: b784aae
 > Cập nhật: 2026-12-04 · commit: 29c7675
 > Cập nhật: 2026-12-04 · commit: 19882be
@@ -210,6 +211,9 @@ hiến pháp lên **2.0.0** (`.specify/memory/constitution.md:77`), có mục l�
   Xem `specs/010-giao-viec-antigravity/spec.md` mục Assumptions.
 - Các việc dài hạn khác đang chờ chủ repo chốt (theo `docs/TIEP-TUC.md:59-64`):
   số profile Chrome cho spec 008, cách vào máy văn phòng và VPS, và cách đọc log Cổng OZ cho spec 007.
+
+| `T1601`–`T1605` (Spec 016) | **Xong** | Đóng 5 phiếu lỗi kiểm định Đợt 1 (`PR #321`, gộp `main` `8b9d62b`): đóng `/demo-api/*`, IDOR `/api/webchat/*`, SSRF `photoUrl`, `/metrics`, PII/LLM, dựng `public/webchat/landing.html:1` |
+| `T1701`–`T1705` (Spec 017) | **Xong** | Vá toàn diện kiểm định Vòng 2 `ZALO-R2-01..08` (`specs/017-va-toan-dien-vong-2/tasks.md:1`): nâng kho tri thức lên `17` thẻ + định tuyến thẳng Ca 1–5 (`core/receptionist-brain.js:183`, `packs/cskh/router.js:10`), bảo toàn hotline OZ `0972 433 318` (`core/sdt.js:189`), tách SĐT WebChat chưa xác thực `lead_phone` vs `phone` + `profile: null` bản production (`core/identity-stitch.js:144`, `core/webchat-gateway.js:161`), chặn SSRF IPv6/NAT64/6to4/TOCTOU (`core/ssrf-guard.js:95`), che PII URL fragment/CCCD/MST + `findLeak` `'pii'` (`core/redact.js:96`), rào ngữ cảnh LLM `<ngu_canh_khach_khong_tin_cay>` (`core/quyen-agent-loop.js:55`), UX widget/responsive (`public/webchat/widget.js:23`) & dùng chung `loadSharedConfig` (`core/config.js:29`, `test/core/bao-mat-kiem-dinh-017.test.mjs:1`) |
 
 ## Cách đọc trang này
 

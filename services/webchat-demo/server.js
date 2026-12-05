@@ -26,11 +26,13 @@ import { createCskhPack } from '../../packs/cskh/index.js';
 import { createVision } from '../../packs/hs/vision.js';
 import { createBrain } from '../../packs/hs/brain.js';
 import { createEditor } from '../../packs/hs/editor.js';
+import { loadSharedConfig } from '../../core/config.js';
 import { redact } from '../../core/redact.js';
 import { cheSdt } from '../../core/sdt.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const WIDGET_FILE = join(ROOT, 'public', 'webchat', 'widget.js');
+const LANDING_FILE = join(ROOT, 'public', 'webchat', 'landing.html');
 const DEMO_HTML_FILE = join(ROOT, 'public', 'webchat', 'demo.html');
 const RECEPTION_HTML_FILE = join(ROOT, 'public', 'reception', 'index.html');
 const RECEPTION_JS_FILE = join(ROOT, 'public', 'reception', 'app.js');
@@ -57,9 +59,26 @@ export async function createWebchatDemoApp(opts = {}) {
 
   const now = opts.now ?? (() => new Date());
   const log = opts.log ?? console;
+  const sharedCfg = loadSharedConfig(env);
+  const config = {
+    ...sharedCfg,
+    staffUsers: new Set(),
+    botNames: ['Lễ tân OZ', 'OZ Bot'],
+    capChatDay: opts.capChatDay ?? 200,
+    capGroupDay: 500,
+    capAllDay: opts.capAllDay ?? 5000,
+    capVoiceDay: 0,
+    voiceReplies: 'off',
+    dataDir,
+    rateLimitPerMin: 30,
+    dangTraSauMs: 1500,
+    cauTamSauMs: 60_000,
+    ...(opts.companyPhones ? { companyPhones: opts.companyPhones } : {}),
+    ...(opts.bannedPatterns ? { bannedPatterns: opts.bannedPatterns } : {}),
+  };
   const store = openStore(dbPath);
-  const identityStitch = createIdentityStitch({ dbPath: stitchPath, store, now });
-  const memorySummary = createMemorySummary({ maxRecentTurns: opts.summaryThreshold ?? 4 });
+  const identityStitch = createIdentityStitch({ dbPath: stitchPath, store, companyPhones: config.companyPhones, now });
+  const memorySummary = createMemorySummary({ maxRecentTurns: opts.summaryThreshold ?? 4, companyPhones: config.companyPhones });
   const debouncer = createDebouncer({ windowMs: opts.debounceMs ?? Number(env.WEBCHAT_DEBOUNCE_MS || 1200) });
   const queue = createQueue();
   const erpLeads = [];
@@ -77,28 +96,9 @@ export async function createWebchatDemoApp(opts = {}) {
     secret: env.WEBCHAT_SECRET || 'demo-webchat-secret',
     onDeliver(entry) {
       gateway?.notifyDeliver?.(entry, pendingStaffChats.has(entry.chatId) ? 'nhan-vien' : null);
-      reception?.publishEvent?.({ type: 'bot-reply', convId: entry.chatId, text: cheSdt(redact(entry.text)), at: entry.at });
+      reception?.publishEvent?.({ type: 'bot-reply', convId: entry.chatId, text: cheSdt(redact(entry.text), { allowPhones: config.companyPhones }), at: entry.at });
     },
   });
-
-  const config = {
-    staffChatId: env.STAFF_CHAT_ID || '',
-    staffUsers: new Set(),
-    botNames: ['Lễ tân OZ', 'OZ Bot'],
-    hotline: env.HOTLINE || '0972 433 318',
-    capChatDay: opts.capChatDay ?? 200,
-    capGroupDay: 500,
-    capAllDay: opts.capAllDay ?? 5000,
-    capVoiceDay: 0,
-    voiceReplies: 'off',
-    dataDir,
-    bannedPatterns: [],
-    humanIdleMs: 7_200_000,
-    sessionTtlMs: 7_200_000,
-    rateLimitPerMin: 30,
-    dangTraSauMs: 1500,
-    cauTamSauMs: 60_000,
-  };
 
   const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : createDemoMcpFallback());
   const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
@@ -116,7 +116,7 @@ export async function createWebchatDemoApp(opts = {}) {
     store,
     channel: adapters.multiChannel,
     now,
-    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
+    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
     log: (...a) => log.error?.('[demo-gate]', ...a),
   });
@@ -129,6 +129,7 @@ export async function createWebchatDemoApp(opts = {}) {
     agentLoop: neural.agentLoop,
     freightAdapter: neural.freightAdapter,
     neuralContext: neural.neuralContext,
+    companyPhones: config.companyPhones,
   });
   neural.setCskhPack(cskhPack);
 
@@ -165,6 +166,8 @@ export async function createWebchatDemoApp(opts = {}) {
     allowedOrigins: opts.allowedOrigins ?? (env.WEBCHAT_ALLOWED_ORIGINS || DEFAULT_WEBCHAT_ORIGINS),
     sessionSecret,
     requireVisitorToken,
+    exposeProfile: demoPanel,
+    companyPhones: config.companyPhones,
     ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
     ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
     publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
@@ -186,11 +189,12 @@ export async function createWebchatDemoApp(opts = {}) {
     now,
     log,
   });
-  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, now, log });
+  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, companyPhones: config.companyPhones, now, log });
 
   const widgetJs = readFileSync(WIDGET_FILE, 'utf8');
+  const landingHtml = existsSync(LANDING_FILE) ? readFileSync(LANDING_FILE, 'utf8').replaceAll('{{WEBCHAT_ORIGIN}}', '') : '';
   const rawDemoHtml = readFileSync(DEMO_HTML_FILE, 'utf8');
-  const demoHtml = demoPanel ? rawDemoHtml.replace('<html ', '<html data-demo="1" ') : rawDemoHtml;
+  const homeHtml = demoPanel ? rawDemoHtml.replace('<html ', '<html data-demo="1" ') : (landingHtml || rawDemoHtml);
   const rawReceptionHtml = existsSync(RECEPTION_HTML_FILE) ? readFileSync(RECEPTION_HTML_FILE, 'utf8') : '';
   const receptionHtml = demoPanel ? rawReceptionHtml.replace('<html ', '<html data-demo="1" ') : rawReceptionHtml;
   const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
@@ -203,14 +207,14 @@ export async function createWebchatDemoApp(opts = {}) {
       return;
     }
     if (req.method === 'GET' && pathName === '/metrics') {
-      if (!canReadMetrics(req, opts.metricsToken ?? env.METRICS_TOKEN ?? '')) {
+      if (!canReadMetrics(req, opts.metricsToken ?? config.metricsToken ?? '')) {
         res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'unauthorized' })); return;
       }
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, service: 'oz-webchat-demo' })); return;
     }
     if (req.method === 'GET' && (pathName === '/' || pathName === '/demo' || pathName === '/webchat' || pathName === '/chat')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(demoHtml);
+      res.end(homeHtml);
       return;
     }
     if (req.method === 'GET' && (pathName === '/ban-le-tan' || pathName === '/ban-le-tan/' || pathName === '/reception')) {

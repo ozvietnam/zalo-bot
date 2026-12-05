@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: 8b9d62b
 > Cập nhật: 2026-12-04 · commit: b784aae
 > Cập nhật: 2026-12-04 · commit: 29c7675
 > Cập nhật: 2026-12-04 · commit: 19882be
@@ -24,6 +25,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-05 — Spec 017 (`T1701`–`T1705`): Vá Toàn Diện Vòng 2 Kiểm Định Độc Lập `ZALO-R2-01..08` (`oz-kiem-dinh`, nhánh `017-va-toan-dien-vong-2`, gốc `8b9d62b`)
+
+- **Vì sao:** đợt tái kiểm định Vòng 2 từ `oz/oz-kiem-dinh` (`8b9d62b`) ghi nhận 8 nhóm lỗi `ZALO-R2-01..08`: ca XNK gộp/SHTT/thuế 2026–2027 trượt định tuyến hoặc thiếu tri thức, hotline OZ bị `cheSdt` xóa nhầm, SĐT WebChat chưa xác thực chiếm quyền ghép `identity-stitch` của Zalo thật & `profile` lộ dữ liệu ở `/api/webchat/messages`, kẽ hở SSRF IPv6/NAT64/6to4/TOCTOU DNS Rebinding, `redact`/`findLeak` sót email có tiền tố dấu gạch / URL fragment / CCCD giãn cách / MST và chưa chặn `pii` qua cửa `gate`, prompt injection + năm `2026–2027`/`UN3480` bị hiểu nhầm mã HS, UX widget `403`/lỗi mạng/typing/mobile và cấu hình `BANNED_PATTERNS`/`COMPANY_PHONES` chưa hợp nhất.
+- **Kết quả:** tách mới `core/ssrf-guard.js:1` (152 dòng); nâng `core/sdt.js:1` (198 dòng), `core/redact.js:1` (121 dòng), `core/sanitizer.js:1` (244 dòng), `core/config.js:29` (`loadSharedConfig`, 104 dòng), `core/webchat-security.js:1` (169 dòng), `core/identity-stitch.js:1` (`lead_phone` & `verifyPhone`, 232 dòng), `core/webchat-gateway.js:1` (`exposeProfile = false`, 289 dòng), `core/knowledge/oz-tri-thuc-co-so.json:1` (`17` thẻ), `core/knowledge-hub.js:1` (190 dòng), `core/receptionist-brain.js:1` (210 dòng), `core/quyen-agent-loop.js:1` (258 dòng), `core/quyen-tool-policy.js:1` (210 dòng), `packs/cskh/{router,index,neural-hook}.js`, `packs/hs/{render,flow-photo,vision}.js`, `scripts/giam-sat/an-danh.js`, `gateway/anonymizer.js`, `public/webchat/{widget.js,demo.html,landing.html}` và nối dây `services/webchat-demo/{server,neural-wiring}.js` + `services/omnichannel/server.js`.
+- **Kiểm thử:** bổ sung `test/core/bao-mat-kiem-dinh-017.test.mjs:1` bao phủ trọn vẹn `ZALO-R2-01..08`; cập nhật kiểm chứng `wc -l` thực tế trên `docs/wiki/an-toan.md:139` & `docs/wiki/trien-khai-van-hanh.md:385`.
+- **Trang đổi:** `specs/017-va-toan-dien-vong-2/{spec.md,plan.md,tasks.md}`, `docs/ROADMAP.md`, `docs/wiki/{an-toan,kien-truc,tien-do,trien-khai-van-hanh,log}.md`.
 
 ## 2026-12-04 — Spec 016 (`T1601`–`T1605`): Vá trọn gói 5 Phiếu Lỗi QA & Bảo mật Mũ Trắng Đợt 1 (`oz-kiem-dinh`, nhánh `016-va-bao-mat-kiem-dinh-dot-1`, gốc `b784aae`)
 

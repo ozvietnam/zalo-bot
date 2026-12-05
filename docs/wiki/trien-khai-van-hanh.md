@@ -1,5 +1,6 @@
 # Triển khai và vận hành
 
+> Cập nhật: 2026-12-05 · commit: 8b9d62b
 > Cập nhật: 2026-12-04 · commit: b784aae
 > Cập nhật: 2026-12-04 · commit: 19882be
 > Cập nhật: 2026-12-04 · commit: e80ab2f
@@ -335,12 +336,12 @@ khi chuyển đường tin; mọi số PR trong khoảng đều có mặt.
 | PR | Việc | Khi chuyển đường tin |
 |---|---|---|
 | #236 (OZV-804) | `Dockerfile` thêm `RUN apk add --no-cache ffmpeg` (`Dockerfile:5`) | **Build lại ảnh Docker**, không chỉ restart container cũ. Không có ffmpeg thì mỗi tin thoại lỗi `spawn ffmpeg ENOENT`, khách chỉ nhận tin chữ |
-| #254 (OZV-1703) | Mặc định `PUBLIC_BASE_URL` đổi từ `zalo-bot.` sang `chatbot.uythacnhapkhau.com` (`core/config.js:72`) | Kiểm tra biến này trong env máy chủ. Chưa đặt thì URL tệp giọng nói (`core/giong-noi.js:144`) đổi sang tên miền mới — phải chắc tên miền đó phục vụ được `/am-thanh/` từ Internet. Đang đặt sẵn thì không đổi gì |
+| #254 (OZV-1703) | Mặc định `PUBLIC_BASE_URL` đổi từ `zalo-bot.` sang `chatbot.uythacnhapkhau.com` (`core/config.js:65`) | Kiểm tra biến này trong env máy chủ. Chưa đặt thì URL tệp giọng nói (`core/giong-noi.js:144`) đổi sang tên miền mới — phải chắc tên miền đó phục vụ được `/am-thanh/` từ Internet. Đang đặt sẵn thì không đổi gì |
 | #225 (OZV-709) | Thêm `GEMINI_TTS_TIMEOUT_MS`, `FFMPEG_TIMEOUT_MS` | Không bắt buộc đặt — đã có mặc định (mục 3) |
 | #226 (OZV-763) | Thêm `SEND_TIMEOUT_MS` | Không bắt buộc đặt — đã có mặc định (mục 3) |
 | #215 (OZV-496) | Thêm `CAU_TAM_SAU_MS` — câu tạm "Cổng đang bận" sau 2 phút | Không bắt buộc đặt — mặc định 120000 (mục 3) |
 | #228, #245 (OZV-770, OZV-868) | Động cơ hỏi lại theo `so_tay_questions`/`cauHoi` hồ sơ, cờ `HS_HO_SO` | Hành vi mới **bật sẵn** sau khi chuyển (`packs/hs/so-tay-hoi.js:10`); hiện pctx không mang `env` nên chưa tắt được qua biến — biết trước là bot hỏi lại theo sổ tay Cổng |
-| #256–#259 (Phương án 1 OZV-1527) | Menu số `0–3` cuối tin Giọng Quyên, nhận phím `0–3`, câu hỏi tách mã card mạng, cảnh báo giấy phép kèm số hiệu + thời gian cấp | **Mặc định TẮT từ OZV-2326** — dòng menu chỉ render khi cờ `MENU_SO_0_3` bật (`packs/hs/giong-quyen.js:118`, khai báo field `menuSo03` ở `core/config.js:95`); set `MENU_SO_0_3=1` trên bot thật chỉ sau khi CEO duyệt Phương án 1. Nhận phím `0–3` dựa phiên (`packs/hs/luong-chu.js:138`) nên vẫn chạy kể cả khi cờ TẮT |
+| #256–#259 (Phương án 1 OZV-1527) | Menu số `0–3` cuối tin Giọng Quyên, nhận phím `0–3`, câu hỏi tách mã card mạng, cảnh báo giấy phép kèm số hiệu + thời gian cấp | **Mặc định TẮT từ OZV-2326** — dòng menu chỉ render khi cờ `MENU_SO_0_3` bật (`packs/hs/giong-quyen.js:118`, khai báo field `menuSo03` ở `core/config.js:88`); set `MENU_SO_0_3=1` trên bot thật chỉ sau khi CEO duyệt Phương án 1. Nhận phím `0–3` dựa phiên (`packs/hs/luong-chu.js:138`) nên vẫn chạy kể cả khi cờ TẮT |
 | #222 (OZV-686) | `npm test` chạy thêm `test/gateway/**/*.test.mjs` | Không đụng máy chủ — chỉ máy tính và CI |
 
 Không có gì khác phải làm: **không dependency mới** (repo không khai, `package.json:1-21`;
@@ -382,17 +383,17 @@ Không có gì khác phải làm: **không dependency mới** (repo không khai,
 - **Script nghiệm thu bắt buộc sau deploy:** `scripts/nghiem-thu-cong-that.mjs:1` (khai báo tại `package.json`, lệnh `npm run qa:cong-that`) khởi chạy `createWebchatDemoApp` ở chế độ mặc định production (`DEMO_PANEL=0`, `WEBCHAT_REQUIRE_TOKEN=1`) gắn DB bộ nhớ và gọi **Cổng OZ thật (`OZ_MCP_TOKEN`) + Gemini thật (`GEMINI_API_KEY`)** qua 5 kịch bản thực địa (phân loại động cơ DC 24V 2.2W khóa ở `8501.10` không rò `8501.31.60` hay hỏi lại công suất/số pha, bổ sung `"động cơ bước dùng cho máy in 3D"` cùng phiên, chốt mã 8 số `8509.40.00` cho máy xay sinh tố 350W 220V, hỏi đáp tri thức `C/O mẫu E` không gọi nhầm tra HS, kiểm tra `/demo-api/leads` 404, IDOR `/api/webchat/messages` 403, và nhân viên tiếp quản trên `/api/staff/convs/.../reply` thì bot im 100%).
 - **Kỷ luật chạy khi thiếu khóa:** nếu thiếu `OZ_MCP_TOKEN` hoặc `GEMINI_API_KEY`, script thoát ngay với mã lỗi khác 0 (`scripts/nghiem-thu-cong-that.mjs:11`), không giả lập thay thế. Chạy trực tiếp bên trong container livesite sau mỗi lần triển khai ảnh mới.
 
-## 13. Cấu hình bảo mật WebChat & Webhook mặc định Production (Spec 016)
+## 13. Cấu hình bảo mật WebChat & Webhook mặc định Production (Spec 016/017)
 
 | Biến | Mặc định Production | Ý nghĩa | Bằng chứng |
 |---|---|---|---|
-| `DEMO_PANEL` | `0` (TẮT) | Đóng `/demo-api/*` (`404`) và tắt `allowDemoNoAuth` của `/api/brain/ai-live-v1`; chỉ đặt `1` ở môi trường demo nội bộ | `services/webchat-demo/server.js:68` |
-| `WEBCHAT_REQUIRE_TOKEN` | `1` (BẬT) | Bắt buộc HMAC `visitorToken` qua `POST /api/webchat/session` cho `/api/webchat/messages` & `/stream` | `services/webchat-demo/server.js:70`, `services/omnichannel/server.js:148` |
-| `WEBCHAT_SECRET` | tự sinh & lưu `webchat-session.key` (`0600`) nếu trống | Khoá HMAC ký `visitorToken` WebChat bền qua khởi động lại | `core/webchat-security.js:197` |
-| `WEBCHAT_ALLOWED_ORIGINS` | `DEFAULT_WEBCHAT_ORIGINS` | Danh sách Origin được phép gọi CORS tới `/api/webchat/*` | `core/webchat-security.js:8` |
-| `METRICS_TOKEN` | `""` (chỉ loopback trực tiếp không proxy) | Bearer token bắt buộc cho `GET /metrics` khi truy cập từ ngoài | `core/config.js:96`, `core/webchat-security.js:106` |
-| `WEBCHAT_PUBLIC_URL` | `https://letan-web.uythacnhapkhau.com` | Origin gắn widget WebChat trên trang đích HTML của `core/webhook.js` | `core/config.js:97`, `core/webhook.js:63` |
-| `PUBLIC_BASE_URL` | `""` (dự phòng host tin cậy) | Origin công khai dựng URL ảnh upload WebChat, bỏ qua `x-forwarded-host` trần | `core/webchat-security.js:115` |
+| `DEMO_PANEL` | `0` (TẮT) | Đóng `/demo-api/*` (`404`), trả `landing.html` ở `/`, tắt `allowDemoNoAuth` và trả `profile: null` trên WebChat | `services/webchat-demo/server.js:87`, `core/webchat-gateway.js:161` |
+| `WEBCHAT_REQUIRE_TOKEN` | `1` (BẬT) | Bắt buộc HMAC `visitorToken` qua `POST /api/webchat/session` cho `/api/webchat/messages` & `/stream` | `services/webchat-demo/server.js:89`, `services/omnichannel/server.js:154` |
+| `WEBCHAT_SECRET` | tự sinh & lưu `webchat-session.key` (`0600`) nếu trống | Khoá HMAC ký `visitorToken` WebChat bền qua khởi động lại | `core/webchat-security.js:155` |
+| `WEBCHAT_ALLOWED_ORIGINS` | `DEFAULT_WEBCHAT_ORIGINS` | Danh sách Origin được phép gọi CORS tới `/api/webchat/*` | `core/webchat-security.js:10` |
+| `METRICS_TOKEN` | `""` (chỉ loopback trực tiếp không proxy) | Bearer token bắt buộc cho `GET /metrics` khi truy cập từ ngoài | `core/config.js:89`, `core/webchat-security.js:81` |
+| `WEBCHAT_PUBLIC_URL` | `https://letan-web.uythacnhapkhau.com` | Origin gắn widget WebChat trên trang đích HTML của `core/webhook.js` | `core/config.js:90`, `core/webhook.js:63` |
+| `PUBLIC_BASE_URL` | `""` (dự phòng host tin cậy) | Origin công khai dựng URL ảnh upload WebChat, bỏ qua `x-forwarded-host` trần & ghim DNS `ssrf-guard` | `core/webchat-security.js:90`, `core/ssrf-guard.js:95` |
 
 ## Trang liên quan
 

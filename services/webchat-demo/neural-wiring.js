@@ -8,9 +8,9 @@ import { createReceptionistBrain, VERIFIED_OZ_EVIDENCE } from '../../core/recept
 import { QUYEN_PERSONA, buildQuyenSystemHeader } from '../../core/quyen-persona.js';
 import { classifyTool } from '../../core/quyen-tool-policy.js';
 import { redact } from '../../core/redact.js';
-import { cheSdt } from '../../core/sdt.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
 
-export function createErpLeadClient({ env, opts, erpLeads, now, log }) {
+export function createErpLeadClient({ env, opts, erpLeads, now, log, companyPhones = DEFAULT_COMPANY_PHONES }) {
   const hookUrl = (opts.erpWebhookUrl ?? env.ERP_LEAD_WEBHOOK_URL ?? '').trim();
   const hookToken = (opts.erpWebhookToken ?? env.ERP_LEAD_WEBHOOK_TOKEN ?? '').trim();
   const fetchFn = opts.erpFetch ?? fetch;
@@ -36,12 +36,14 @@ export function createErpLeadClient({ env, opts, erpLeads, now, log }) {
 }
 
 export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel }) {
+  const companyPhones = config?.companyPhones?.size ? config.companyPhones : DEFAULT_COMPANY_PHONES;
   const knowledgeHub = createKnowledgeHub({ log });
   const neuralContext = createNeuralContext({ store, identityStitch, sessionTtlMs: config.sessionTtlMs, now });
   const agentLoop = createQuyenAgentLoop({
     apiKey: geminiKey,
     models: ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'],
     fetchImpl: opts.agentFetch ?? opts.brainFetch ?? fetch,
+    companyPhones,
     log,
   });
   const freightAdapter = createFreightNeuralAdapter({
@@ -55,9 +57,10 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     fetchImpl: opts.brainFetch,
     knowledgeHub,
     agentEnabled: opts.agentEnabled !== undefined ? Boolean(opts.agentEnabled) : Boolean(geminiKey),
+    companyPhones,
     log,
   });
-  const erpLeadClient = createErpLeadClient({ env, opts, erpLeads, now, log });
+  const erpLeadClient = createErpLeadClient({ env, opts, erpLeads, now, log, companyPhones });
   const engineRef = { current: null };
   const cskhRef = { current: null };
 
@@ -80,10 +83,12 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
       neuralSnapshot: snap,
       contextText,
       channel: 'kenh11',
+      companyPhones,
     });
     if (brainDecisions.size > 500) brainDecisions.clear();
     brainDecisions.set(merged.updateKey, {
       ...dec,
+      companyPhones,
       enrichedText,
       contextText,
       recentMessages: snap.recentMessages,
@@ -95,6 +100,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
   const aiLiveBridge = createAiLiveBridge({
     apiKey: aiLiveKey,
     allowDemoNoAuth: opts.allowDemoAiLive ?? (demoPanel && !aiLiveKey),
+    companyPhones,
     now,
     log,
     async onAsk({ kenh, cauHoi, phienKey, lichSuPhien }) {

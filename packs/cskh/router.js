@@ -7,7 +7,7 @@ import { BIEU_CUOC, HOTLINE, TU_KHOA_NGANH } from './data.js';
 const COMPANY_PHONES = new Set([HOTLINE]);
 
 const RE_PROHIBITED = /\b(vu khi|sung dan|sung hoi|chat no|thuoc no|phao hoa|phao no|ma tuy|chat cam|nga voi|te giac|dong vat quy hiem|hang quoc cam)\b/;
-const RE_SHTT_COUNTERFEIT = /(?:chua|khong)[^\n]{0,25}\b(?:giay\s+)?uy quyen\b|\bhang (?:fake|gia mao|nhai|rep ?1:?1|super fake)\b|\bgia mao nhan hieu\b|\bnhai (?:thuong hieu|nhan hieu|logo)\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|\bgan logo\b[^\n]{0,30}\b(?:gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|noi tieng)\b/;
+const RE_SHTT_COUNTERFEIT = /(?:chua|khong)[^\n]{0,25}\b(?:giay\s+)?uy quyen\b|\b(?:hang|dong ho|tui|giay|dep|ao|quan|kinh|vi|phu kien|my pham|nuoc hoa|loa|tai nghe|san pham|do)\s+(?:fake|gia mao|nhai|rep ?1:?1|super ?fake)\b|\b(?:fake|super ?fake|rep ?1:?1)\s+(?:gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|oem)\b|\bgia mao nhan hieu\b|\bnhai (?:thuong hieu|nhan hieu|logo)\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|\b(?:gan|in|dinh|co)\s+logo\b[^\n]{0,30}\b(?:thuong hieu|gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|noi tieng)\b/;
 const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
   String.raw`\b(?:tach\s*(?:ma|lo|rieng)|gop\s*(?:ma|chung)|ap\s*ma|nhom\s+\d{4}|chu\s*giai\s*(?:phan|chuong|\d))\b`,
   String.raw`\btach\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b|\bgop\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b`,
@@ -70,7 +70,7 @@ export function parseFreightParams(rawText) {
 
   const itemMatch = /(?:nhap|chuyen|bao gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tan|m3|khoi)\s+)?([a-z0-9\s]{3,40}?)(?=\s+(?:tu|ve|di|bao nhieu|gia|chinh ngach|$))/i.exec(t);
   const rawItem = itemMatch ? itemMatch[1].trim() : null;
-  const itemName = rawItem ? (cheSdt(rawItem).replace(/\s*\*+$/, '').trim() || null) : null;
+  const itemName = rawItem ? (cheSdt(rawItem, { allowPhones: COMPANY_PHONES }).replace(/\s*\*+$/, '').trim() || null) : null;
 
   return {
     weightKg,
@@ -126,10 +126,10 @@ export function extractRfqItem(rawText) {
   const start = m ? m.index + m[0].indexOf(m[1]) : 0;
   const end = m ? start + m[1].length : Math.min(nfc.length, 80);
   const rawProd = nfc.slice(start, end).replace(/^(?:lô này|lô hàng|lo nay|lo hang)\s+/i, '').trim().slice(0, 80);
-  const productName = cheSdt(rawProd).replace(/[\s,;-]*\*+\s*$/, '').trim() || 'Lô hàng ủy thác';
+  const productName = cheSdt(rawProd, { allowPhones: COMPANY_PHONES }).replace(/[\s,;-]*\*+\s*$/, '').trim() || 'Lô hàng ủy thác';
   const qtyM = /(\d+(?:[.,]\d+)?)\s*(?:cai|chiec|bo|sp|san pham|kg|tan)\b/i.exec(ascii);
   const qty = qtyM ? nfc.slice(qtyM.index, qtyM.index + qtyM[0].length) : null;
-  const mon = cheSdt(qty ? `${productName} (${qty})` : productName);
+  const mon = cheSdt(qty ? `${productName} (${qty})` : productName, { allowPhones: COMPANY_PHONES });
   return { productName, qty, mon };
 }
 

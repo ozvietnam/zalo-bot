@@ -2,7 +2,7 @@
 // Tuân thủ Điều I (không gọi gửi tin) & Điều IX (che SĐT + bí mật tuyệt đối ở mọi đầu ra ngữ cảnh).
 import { normVi } from './text.js';
 import { redact } from './redact.js';
-import { cheSdt, looksLikeHsCode } from './sdt.js';
+import { cheSdt, looksLikeHsCode, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { createMemorySummary } from './memory-summary.js';
 import { countryCode, findCountryInText, tenNuoc } from '../packs/hs/input.js';
 
@@ -31,7 +31,7 @@ const STOP_WORDS = new Set((
   + 'kg kilo ky tan cbm m3 khoi kien thung cont container pallet'
 ).split(' '));
 
-const mask = (s) => cheSdt(redact(String(s ?? '')).replace(/\bBearer\s+\*+/gi, '***').replace(EXTRA_SECRETS, '***'));
+const mask = (s) => cheSdt(redact(String(s ?? '')), { allowPhones: DEFAULT_COMPANY_PHONES }).replace(/\bBearer\s+\*+/gi, '***').replace(EXTRA_SECRETS, '***');
 const clean = (s) => mask(s).replace(/\s+/g, ' ').trim();
 const parseNum = (s) => Number(String(s).replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.'));
 const normPlace = (s) => PLACE_MAP[normVi(String(s ?? '').replace(/\./g, ' '))] || clean(s);
