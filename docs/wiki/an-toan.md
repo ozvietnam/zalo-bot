@@ -140,12 +140,12 @@ Repo hoàn toàn không lưu trữ tệp dữ liệu biểu thuế hay mã HS c�
 
 - Khai báo phiên bản Node: `package.json:8` (`>=22.13`).
 - Không có `dependencies` trong `package.json`: toàn bộ hệ thống sử dụng thư viện chuẩn của Node.js (bao gồm `node:sqlite` mở ở `core/store.js:9`).
-- Giới hạn độ dài tệp: các tệp trong `core/` phần lớn dưới 300 dòng (ví dụ `core/gate.js`: 232 dòng, `core/handoff.js`: 297 dòng, `core/sanitizer.js`: 246 dòng, `core/sdt.js`: 212 dòng); ngoại lệ đang mở được ghi ở mục "Điểm cần lưu ý" bên dưới.
+- Giới hạn độ dài tệp: các tệp trong `core/` phần lớn dưới 300 dòng (ví dụ `core/gate.js`: 232 dòng, `core/handoff.js`: 297 dòng, `core/sanitizer.js`: 252 dòng, `core/sdt.js`: 219 dòng); ngoại lệ đang mở được ghi ở mục "Điểm cần lưu ý" bên dưới.
 - CLI tra cứu audit cũng dưới 300 dòng: `scripts/audit.mjs` (249 dòng).
 - CI chạy test và eval trên Node 22: `.github/workflows/ci.yml:17` và `.github/workflows/ci.yml:18`.
 
 **Điểm cần lưu ý.**
-Hiện tại có bốn tệp vượt quá 300 dòng: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (495 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) — đo bằng `wc -l` ngày 2026-12-05 (giờ VN) trên nhánh `023-va-toan-dien-vong-7` (`packs/hs/render.js` xuất `laChuaDongY` tại `:125` để `packs/hs/render-shtt.js:168` chặn mã lỗi `CHUA_DONG_Y`, giữ ranh giới `CAN_DU_KIEN`, `locCauHoiCong` và `cheSdt` từ `core/sdt.js:203`).
+Hiện tại có bốn tệp vượt quá 300 dòng: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (520 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) — đo bằng `wc -l` ngày 2026-12-05 (giờ VN) trên nhánh `027-va-toan-dien-vong-8` (`packs/hs/render.js` xuất `laChuaDongY` tại `:128` để `packs/hs/render-shtt.js:168` chặn mã lỗi `CHUA_DONG_Y` qua quét đệ quy sâu `4` tầng, giữ ranh giới `CAN_DU_KIEN`, `locCauHoiCong` và `cheSdt` từ `core/sdt.js:211`).
 
 `packs/hs/dien-cho-thieu.js` hai lần chạm trần rồi được cắt theo đúng ranh trách nhiệm, nên không thành tệp vượt mốc thứ tư:
 
@@ -318,7 +318,7 @@ Cơ chế hộp thư riêng cho bản tin giám sát (`scripts/giam-sat/digest.j
 ## Điểm cần lưu ý / Rủi ro đang mở
 
 1. **Cờ kiểm số tiền chưa bật trong gói hải quan**: `moneyCheck: false` tại `packs/hs/index.js:24`. Luật ở lớp cửa `core/gate-decide.js:140` và não biên tập `packs/hs/editor.js:45` đã sẵn sàng, sẽ bật khi biểu thuế có schema chặt chẽ.
-2. **Bốn tệp vượt 300 dòng**: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (495 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) cần được chia nhỏ theo Điều VI trong các spec nghiệp vụ kế tiếp.
+2. **Bốn tệp vượt 300 dòng**: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (520 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) cần được chia nhỏ theo Điều VI trong các spec nghiệp vụ kế tiếp.
 3. **Nghiệm thu thực địa 7 ngày**: Tiêu chí SC-002 (bot im trong phòng human) và SC-007 (mọi tin ra có `turn_id` trong audit) đã đạt 100% trong lab và chờ đo 7 ngày thực tế bằng lệnh `npm run do-sc` khi bot mở lại cho khách thật.
 
 ---

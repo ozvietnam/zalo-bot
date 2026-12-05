@@ -162,7 +162,7 @@ describe('Spec 023 — Vá toàn diện Vòng 6 → Vòng 7 (R6-01, R6-04, R6-05
     for (const ctx of ['phí', 'giá', 'cước', 'tiền', 'phạt', 'chi phí', 'lệ phí', 'trị giá', 'tổng']) {
       assert.deepEqual(extractMoney(`${ctx} 99 đồng`), [99], `Phải bắt 99 đồng sau "${ctx}"`);
     }
-    assert.deepEqual(extractMoney('12 đồng'), []);
+    assert.deepEqual(extractMoney('12 đồng'), [12]);
     assert.deepEqual(extractMoney('giá 2 đồng hồ'), []);
 
     // 3. Lọc 1810/TB-TCHQ, ngày ISO/VN, Khoản/Điều/Chương/Phụ lục/Bậc/Lần/Cấp/Ô số khỏi evNums (giữ 8/10)
@@ -237,7 +237,7 @@ describe('Spec 023 — Vá toàn diện Vòng 6 → Vòng 7 (R6-01, R6-04, R6-05
 
     const data = JSON.parse(raw);
     const byId = new Map(data.theTriThuc.map((c) => [c.id, c]));
-    assert.equal(data.theTriThuc.length, 21);
+    assert.equal(data.theTriThuc.length, 22);
 
     // XNK-13: ktcn-nd-37-2026
     const ktcn = byId.get('ktcn-nd-37-2026');

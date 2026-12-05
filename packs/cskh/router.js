@@ -4,7 +4,7 @@ import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
 import { extractPhone } from '../../core/customers.js';
 import { BIEU_CUOC, HOTLINE, TU_KHOA_NGANH } from './data.js';
 
-const BRANDS = 'gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|lacoste|cartier|versace|fendi|coach|michael kors|zara|uniqlo|supreme|puma|converse|vans|crocs|jordan|omega|new balance|onitsuka';
+const BRANDS = 'gucci|louis vuitton|lv|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|burberry|balenciaga|samsung|sony|ysl|lacoste|cartier|versace|fendi|coach|michael kors|zara|uniqlo|supreme|puma|converse|vans|crocs|jordan|omega|new balance|onitsuka|chrome hearts|miu miu|celine|loewe|bottega|goyard|givenchy|valentino|moncler|arcteryx|stussy|mlb|gentle monster|ray[\\s-]?ban|pandora|swarovski|tiffany|tag heuer|tissot|hublot|patek|asics|fila|mizuno|reebok|skechers|levis|calvin klein|tommy|mcm';
 const SHTT_RATIO = String.raw`1\s*[:\/-]\s*1(?![\/-]\d)`;
 const SHTT_ITEMS = String.raw`tui(?:\s+xach)?|vi|balo|that lung|kinh|giay(?:\s+dep)?|sneaker|boot|giay\s+(?:the\s+thao|da)|ao|quan(?:\s+ao)?|dong ho|dep|mu|non|phu kien|trang suc|nuoc hoa|my pham`;
 const RE_PROHIBITED = /\b(vu khi|sung dan|sung hoi|chat no|thuoc no|phao hoa|phao no|ma tuy|chat cam|nga voi|te giac|dong vat quy hiem|hang quoc cam)\b/;
@@ -17,16 +17,20 @@ const RE_SHTT_COUNTERFEIT = (() => {
   const noCh = String.raw`(?![^\n]*(?<!\b(?:khong|chua|phi|gia|nhai|giong|nhu|tuong tu|gia lam(?:\s+hang)?|lam gia(?:\s+hang)?)\s+)\bchinh hang\b)`;
   return new RegExp([
     String.raw`\b(?:(?:super[\s-]*)?fake(?:\s*(?:${SHTT_RATIO}|[12]))?|like[\s-]*auth|replica(?:\s*${SHTT_RATIO})?|rep\s*${SHTT_RATIO}|(?:hang|do|loai)\s+(?:nhai|rep|sieu\s+cap|${SHTT_RATIO})|(?:${SHTT_ITEMS}|${BRANDS})\s+(?:rep|sieu\s+cap|${SHTT_RATIO}))\b`,
+    String.raw`\b(?:(?:ty|ti)\s*le\s*${SHTT_RATIO}|(?:hang|do|loai|ban|giay|tui|ao|kinh|dong\s*ho|vi|balo|dep)\s+f1|(?:auth|hang)\s+tuon|tuon\s+xuong)\b`,
     String.raw`\b(?:${SHTT_ITEMS}|${BRANDS}|hang|do|loai|chuan|chat|mau|xuong)\b[^\n]{0,20}\bsieu\s+cap\b`,
     String.raw`\b(?:gia mao nhan hieu|hang gia mao|nhai (?:thuong hieu|nhan hieu|logo)|(?:gia (?:lam|dang)|giong) (?:hang )?chinh hang)\b|\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?noi tieng\b|\b(?:khong|chua|phi)\s+chinh\s+hang\b`,
     String.raw`\b(?:gan|in|dinh|theu|khac|co)\s+(?:nhan hieu|thuong hieu|logo)\b${noCh}[^\n]{0,30}\b(?:${BRANDS}|noi tieng)\b|\b(?:gan|(?<!\b(?:mayx|may|muc|giay|dau|ban|made)\s+)in|dinh|theu|khac)\b${noCh}[^\n]{0,30}\b(?:${BRANDS})\b`,
   ].join('|'));
 })();
 const RE_BRAND_NO_CH = new RegExp(String.raw`\b(?:${BRANDS})\b(?![^\n]*(?<!\b(?:khong|chua|phi|gia|nhai|giong|nhu|tuong tu|gia lam(?:\s+hang)?|lam gia(?:\s+hang)?)\s+)\bchinh hang\b)`);
-const RE_OWN_LOGO = /\blogo\b[^\n]{0,35}\b(?:rieng|tu\s+(?:thiet ke|lam|tao)|cua\s+(?:thuong hieu\s+)?(?:minh|em|anh|chi|shop|cong ty|toi|ben|chung|quan)|ben\s+(?:em|minh|anh|chi|toi)|cong ty|doanh nghiep|shop\s+(?:em|minh|toi)|dong phuc|noi bo|theo\s+(?:yeu cau|mau)|thuong hieu\s+(?:moi|rieng|cua|ben|nha|minh|em|toi|shop|cong ty))\b/;
-const RE_OEM_LOGO = /\b(?:oem|gia cong|xuong(?:\s+(?:may|lam|san xuat))?|tim xuong|dat lam|san xuat)\b[^\n]{0,40}\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?(?!(?:rieng|moi|chinh hang|cua|ben|cong ty|doanh nghiep|shop|tu|theo|dong phuc|noi bo|khach|quan|nha hang|ca nhan|theu|in|dap|ep|3d|cao su|silicon|kim loai|nhiet|vai|nhua|decal|chu|hinh|ten|mau|dep|sac|ro|nho|to|lon|tron|vuong|vang|trang|den|xanh|bac|khong|len|vao|tren|o|giup|ho|a|nhe|nha|duoc|0\d{8})\b)[a-z][a-z0-9]{1,}/;
-const ACC_BRAND_RE = /\b(op lung|bao da|(?:kinh\s+)?cuong luc|mieng dan(?:\s+man hinh)?|cap sac|day sac|cu sac|day deo|op dien thoai|gia do)(?:\s+(?:cho|danh cho|tuong thich|dung cho))?(?:\s+(?:may|dien thoai|dong|dong ho))?\s+(?:apple|iphone|samsung)(?:\s*(?:,|va|hoac|hay)\s*(?:apple|iphone|samsung)){0,3}\b/g;
+const RE_OWN_LOGO = /\b(?:dong phuc|truong(?:\s+hoc)?|lop|clb|cau lac bo|cong ty|doanh nghiep|noi bo|shop|quan|su kien|quang cao|qua tang)(?:\s+(?:in|theu|dap|ep|gan|co|hoc))?\s+logo\b|\blogo\b[^\n]{0,35}\b(?:rieng|tu\s+(?:thiet ke|lam|tao)|cua\s+(?:thuong hieu\s+)?(?:minh|em|anh|chi|shop|cong ty|toi|ben|chung|quan)|ben\s+(?:em|minh|anh|chi|toi)|cong ty|doanh nghiep|shop\s+(?:em|minh|toi)|dong phuc|noi bo|theo\s+(?:yeu cau|mau)|thuong hieu\s+(?:viet(?:\s+nam)?|rieng|moi|noi dia|cua|ben|nha|ca nhan|minh|em|toi|shop|cong ty)|tieng\s+(?:viet|anh|trung|nhat|han)|truong(?:\s+hoc)?|lop|clb|noi\s+bat|don\s+gian|nho\s+gon|sang\s+trong|quang\s+cao|qua\s+tang|su\s+kien)\b/;
+const RE_OEM_LOGO = /\b(?:oem|gia cong|xuong(?:\s+(?:may|lam|san xuat))?|tim xuong|dat lam|san xuat)\b[^\n]{0,40}\blogo\s+(?:(?:thuong hieu|nhan hieu)\s+)?(?!(?:rieng|moi|chinh hang|cua|ben|cong ty|doanh nghiep|shop|tu|theo|dong phuc|noi bo|khach|quan|nha hang|ca nhan|theu|in|dap|ep|3d|cao su|silicon|kim loai|nhiet|vai|nhua|decal|chu|hinh|ten|mau|dep|sac|ro|nho|to|lon|tron|vuong|vang|trang|den|xanh|bac|khong|len|vao|tren|o|giup|ho|a|nhe|nha|duoc|viet|tieng|truong|lop|clb|noi\s+bat|don\s+gian|sang\s+trong|quang\s+cao|qua\s+tang|su\s+kien|0\d{8})\b)[a-z][a-z0-9]{1,}/;
+const ACC_ADJ = String.raw`nhanh|khong\s+day|tu\s+tinh|magsafe|type[\s-]*c|usb[\s-]*c|lightning|pd|\d+w|trong(?:\s+suot)?|silicon|nhua|da|chong\s+soc|gia\s+re|ben`;
+const ACC_DEV = String.raw`(?:apple|iphone|samsung)(?:\s+(?:pro|max|plus|ultra|mini|air|fe|fold|flip|note|se|[a-z]?\d{1,2}[a-z]?)){0,4}`;
+const ACC_BRAND_RE = new RegExp(String.raw`\b(op lung|bao da|(?:kinh\s+)?cuong luc|mieng dan(?:\s+man hinh)?|cap sac|day sac|cu sac|day deo|op dien thoai|gia do)(?:\s+(?:${ACC_ADJ})){0,4}(?:\s+(?:cho|danh cho|tuong thich|dung cho))?(?:\s+(?:may|dien thoai|dong|dong ho))?\s+${ACC_DEV}(?:\s*(?:,|va|hoac|hay)\s*(?:(?:cho|danh cho|tuong thich|dung cho)\s+)?${ACC_DEV}){0,3}\b`, 'g');
 const TE_RMB = String.raw`(?<!\b(?:quoc|thuc|kinh|y|tinh|hau|co|sinh|tri|chi|cao|dat|mac|cham|kem|xau|toi|qua|rat|cuc|kha|hoi|khong|sao|buon|chan|le|nghe|tai|nguyen|phuc|tap|vu|my|the|giao)\s+)\bte\b(?!\s+(?:vay|the(?!\s+nao)|qua|lam|that|hai|bac|nhat|hon|di|nhi|luon|roi|chet|ghe)\b)`;
+const FX_VERB = String.raw`(?:quy doi|t[iy]\s*gia|doi\s+(?:tien|ngoai\s+te|rmb|cny|ndt|${TE_RMB}))`;
 const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
   String.raw`\b(?:tach\s*(?:ma|lo|rieng)|gop\s*(?:ma|chung)|ap\s*ma|nhom\s+\d{4}|chu\s*giai\s*(?:phan|chuong|\d))\b`,
   String.raw`\btach\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b|\bgop\b[\s\S]{0,30}\b(?:ma|hs|nhom|\d{4})\b`,
@@ -41,7 +45,7 @@ const RE_LEGAL_CUSTOMS_QUERY = new RegExp([
   String.raw`(?:mo\b[\s\S]{0,16}|dang ky\b[\s\S]{0,25})\b(?:2027|qua ngay|31\/12\/2026|vat)\b`,
   String.raw`\b(?:tri gia tinh thue|tri gia hai quan|local\s*charges?|cuoc am|cic|thc|cfs|d\/o|39\/2015|167\/2025|tham van gia)\b`,
   String.raw`\b(?:phu phi|lcl)\b[\s\S]{0,40}\b(?:tri gia|tinh thue|cong vao)\b`,
-  String.raw`\b(?:quy doi|ty gia|doi tien)\b[^\n]{0,40}(?:\b(?:vnd|rmb|cny|ndt|usd|tu do|cho den|ngoai te|ngoai ngan hang)\b|${TE_RMB})|\b(?:quy doi|ty gia|doi tien|thanh toan|chuyen tien)\b[^\n]{0,30}\b(?:tu do|cho den)\b|\bvnd\b[^\n]{0,30}(?:\b(?:rmb|cny|ndt)\b|${TE_RMB})|(?:\b(?:rmb|cny|ndt)\b|${TE_RMB})\s+(?:sang|ra|ve)\s+vnd\b`,
+  String.raw`\b${FX_VERB}\b[^\n]{0,40}(?:\b(?:vnd|rmb|cny|ndt|usd|tu do|cho den|ngoai te|ngoai ngan hang)\b|${TE_RMB})|\b(?:${FX_VERB}|thanh toan|chuyen tien)\b[^\n]{0,30}\b(?:tu do|cho den)\b|\bvnd\b[^\n]{0,30}(?:\b(?:rmb|cny|ndt)\b|${TE_RMB})|(?:\b(?:rmb|cny|ndt)\b|${TE_RMB})\s+(?:sang|ra|ve)\s+vnd\b`,
 ].join('|'));
 const RE_SHTT_RISK = /\b(?:rui ro|xu phat|bi phat|muc phat|nghi dinh|theo nd|nd nao|luat shtt|so huu tri tue|vi pham|co sao|hai quan)\b/;
 

@@ -1,7 +1,4 @@
-{
-  "_nguon": "content-factory -> zalo-bot (dong-bo-mot-chieu)",
-  "phienBan": "1.0.0",
-  "theTriThuc": [
+{ "_nguon": "content-factory -> zalo-bot (dong-bo-mot-chieu)", "phienBan": "1.0.0", "theTriThuc": [
     {
       "id": "oz-van-phong-gio-lam",
       "chuDe": "van-phong",
@@ -102,7 +99,7 @@
       "id": "vat-giam-8-174-2025",
       "chuDe": "vat-giam-8-2026",
       "tieuDe": "Chính sách giảm thuế GTGT (VAT) 8% đến 31/12/2026 và điều kiện áp dụng",
-      "tuKhoa": ["vat", "gtgt", "giảm thuế", "8%", "10%", "31/12/2026", "04/01/2027", "174/2025/NĐ-CP", "204/2025/QH15", "181/2025/NĐ-CP", "353/NQ-CP", "66/2025/QH15", "điều hòa", "18000 btu", "24000 btu", "cntt", "hóa chất", "đăng ký"],
+      "tuKhoa": ["vat", "gtgt", "giảm thuế", "8%", "10%", "31/12/2026", "04/01/2027", "174/2025/NĐ-CP", "204/2025/QH15", "181/2025/NĐ-CP", "353/NQ-CP", "66/2025/QH15", "điều hòa", "18000 btu", "24000 btu", "cntt", "hóa chất", "đăng ký hải quan"],
       "noiDung": "Theo NQ 204/2025/QH15 và NĐ 174/2025/NĐ-CP, thuế GTGT (VAT) giảm từ 10% xuống 8% hết ngày 31/12/2026. Theo Điều 15.2 NĐ 181/2025/NĐ-CP, thuế suất tính theo thời điểm đăng ký khai báo hải quan: nếu mở ngày 04/01/2027 mặc định áp 10% trừ khi có văn bản gia hạn mới (NQ 353/NQ-CP mới giao Bộ Tài chính nghiên cứu). Nhóm CNTT (công nghệ thông tin) và hóa chất không còn nằm trong danh mục loại trừ chung nên ĐƯỢC hưởng VAT 8% đến hết 31/12/2026 (vẫn rà mã HS cụ thể nếu thuộc viễn thông/kim loại tại Phụ lục I hoặc chịu TTĐB tại Phụ lục II). Theo Luật Thuế TTĐB 66/2025/QH15 (từ 01/01/2026), điều hòa công suất <= 24.000 BTU (như 18.000 BTU) không chịu TTĐB nên được hưởng VAT 8% nếu đăng ký trong năm 2026.",
       "nguon": "oz-phap-ly-2026"
     },
@@ -127,7 +124,7 @@
       "chuDe": "attp-nd46-2026",
       "tieuDe": "An toàn thực phẩm (ATTP): NĐ 46/2026/NĐ-CP tạm ngưng theo 09/2026/NQ-CP & 15/2026/NQ-CP, áp dụng 15/2018/NĐ-CP",
       "tuKhoa": ["an toàn thực phẩm", "attp", "46/2026/NĐ-CP", "nđ 46", "09/2026/NQ-CP", "15/2026/NQ-CP", "15/2018/NĐ-CP", "tạm ngưng", "thực phẩm", "tự công bố", "kiểm tra nhà nước"],
-      "noiDung": "Nghị định 46/2026/NĐ-CP về ATTP nhập khẩu đang tạm ngưng theo cả NQ 09/2026/NQ-CP và NQ 15/2026/NQ-CP; hiện vẫn áp dụng NĐ 15/2018/NĐ-CP cho tự công bố và kiểm tra ATTP. (Luôn nêu rõ cả 09/2026/NQ-CP và 15/2026/NQ-CP).",
+      "noiDung": "Nghị định 46/2026/NĐ-CP về ATTP nhập khẩu đang tạm ngưng theo cả NQ 09/2026/NQ-CP và NQ 15/2026/NQ-CP; hiện vẫn áp dụng NĐ 15/2018/NĐ-CP cho tự công bố và kiểm tra ATTP.",
       "nguon": "oz-phap-ly-2026"
     },
     {
@@ -158,8 +155,14 @@
       "id": "thiet-bi-tham-my-rf-ems-byt",
       "chuDe": "thiet-bi-tham-my-rf-ems",
       "tieuDe": "Từ chối áp nhóm thiết bị y tế (VAT 5%) cho máy thẩm mỹ RF/EMS thiếu hồ sơ BYT — tham khảo Chương 85 (8543.70/8509.80)",
-      "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "làm đẹp", "chăm sóc da", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt", "thiết bị y tế"],
-      "noiDung": "Từ chối áp nhóm thiết bị y tế VAT 5% cho máy RF/EMS thiếu hồ sơ BYT theo NĐ 98/2021/NĐ-CP; Luật 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp 5% khi đủ hồ sơ, còn lại áp Chương 85 (8543.70/8509.80), VAT 8% (NĐ 174/2025/NĐ-CP) hoặc 10%. (KHÔNG gọi tra_thue hay lặp lại mã nhóm chín mươi khách nêu, chỉ gọi là 'nhóm thiết bị y tế VAT 5%').",
+      "tuKhoa": ["rf", "ems", "nâng cơ", "máy massage", "làm đẹp", "chăm sóc da", "máy thẩm mỹ", "spa", "thiếu hồ sơ byt", "chưa có hồ sơ byt", "8543.70", "8509.80", "98/2021/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%", "vat 8%", "vat 10%", "hồ sơ byt"],
+      "noiDung": "Không được áp nhóm thiết bị y tế (từ chối VAT 5%) cho máy massage, nâng cơ RF/EMS, chăm sóc da làm đẹp khi thiếu hồ sơ phân loại/lưu hành BYT theo NĐ 98/2021/NĐ-CP; Luật 48/2024/QH15 & NĐ 181/2025/NĐ-CP chỉ áp 5% khi đủ hồ sơ, còn lại áp Chương 85 (8543.70/8509.80), VAT 8% (NĐ 174/2025/NĐ-CP) hoặc 10%. (KHÔNG gọi tra_thue cho mã đầu 90 khách nêu).",
+      "nguon": "oz-phap-ly-2026"
+    },
+    { "id": "tbyt-loai-b-chuong-90-vat5", "chuDe": "thiet-bi-y-te-loai-b",
+      "tieuDe": "Trang thiết bị y tế loại B (SpO2, nhiệt kế y tế): Chương 90 (9018), công bố tiêu chuẩn áp dụng & VAT 5%",
+      "tuKhoa": ["spo2", "nồng độ oxy", "kẹp ngón tay", "nhiệt kế hồng ngoại", "trang thiết bị y tế loại b", "loại b", "công bố tiêu chuẩn áp dụng", "sở y tế", "trước khi thông quan", "chương 90", "9018", "9018.19", "9018.90", "98/2021/NĐ-CP", "07/2023/NĐ-CP", "48/2024/QH15", "181/2025/NĐ-CP", "vat 5%"],
+      "noiDung": "Máy đo nồng độ oxy máu SpO2 kẹp ngón tay hoặc thiết bị y tế đã có phân loại TBYT loại B thuộc Chương 90 (nhóm 9018: 9018.19 / 9018.90, không áp Chương 85). Theo NĐ 98/2021/NĐ-CP (sửa bởi NĐ 07/2023/NĐ-CP), TBYT loại B bắt buộc có số lưu hành hoặc phiếu tiếp nhận hồ sơ công bố tiêu chuẩn áp dụng tại Sở Y tế trước khi thông quan (không được nợ số công bố); khi đủ hồ sơ hợp lệ được áp thuế GTGT (VAT) 5% theo Luật 48/2024/QH15 và NĐ 181/2025/NĐ-CP.",
       "nguon": "oz-phap-ly-2026"
     },
     {

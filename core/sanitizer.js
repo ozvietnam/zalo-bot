@@ -4,7 +4,7 @@
 const LOP_DAU = '.\\-\\s()';
 const CHAY_SO = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
 const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+khoản|tai\\s+khoan|tk|chuy[eể]n\\s*(?:kho[aả]n|ti[eề]n)|chuy[eể]n\\s+(?:qua\\s+)?(?:nh|ng[aâ]n\\s*h[aà]ng)|ck|nh|ngân\\s+hàng|ngan\\s+hang|bank|vietcombank|vcb|techcombank|tcb|mbbank|mb\\s+bank|mb|acb|bidv|agribank|tpbank|vpbank|sacombank|vietinbank|ctg|vib|ocb|shb|msb|hdbank|eximbank|scb|lienvietpostbank|lpbank|bac\\s*a\\s*bank|baoviet\\s*bank|pvcombank|kienlongbank|nam\\s*a\\s*bank|seabank|pg\\s*bank|saigonbank|shinhan(?:\\s*bank)?|woori(?:\\s*bank)?)';
-const SO_STK = '(\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
+const SO_STK = '((?<![\\p{L}\\p{N}])(?!(?:un|tt)(?![A-Za-z])|(?:tk|nh|ck|mb|hs|ty|so|ma|la|va|co|de|id|no)\\s+)[A-Za-z]{1,2}\\s*(?:\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})|\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
 // Nhóm 1 = từ khoá, nhóm 2 = dãy số (STK_SAU); nhóm 1 = dãy số, nhóm 2 = từ khoá (STK_TRUOC)
 const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:[^\\S\\n]+(?:[\\p{N}().,-]*\\p{L}[\\p{L}\\p{N}().,-]*|\\p{N}{1,4})){0,8}?(?:["']?\\s*[:#=-]\\s*["']?|[^\\S\\n]+["']?)${SO_STK}(?!\\d)`, 'giu');
 const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}(?:\\s*[:#-]?\\s*\\(\\s*|\\s*[:#-]\\s*|\\s+(?:tại|tai|của|cua)\\s+|\\s+)(?:(?:ngân\\s+hàng|ngan\\s+hang)\\s+)?(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s*\\))?`, 'giu');
@@ -15,6 +15,8 @@ const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 const RE_NGHIEP_VU = /(?:tờ\s*khai|to\s*khai|mã\s*hs|ma\s*hs|hs\s*code|nhóm\s*hs|nhom\s*hs|mã\s*hàng|ma\s*hang)(?:\s*tk)?\s*[:#-]?\s*$/i;
 // 'tk', 'nh' đứng một mình là từ khoá yếu (trùng tờ khai / nhãn hiệu), đòi >= 9 chữ số; 'ck' và chuyển khoản đòi >= 8 chữ số
 const RE_TU_KHOA_YEU = /^(?:tk|nh)$/i;
+const RE_TIEN_TO_CHU_CAM = /^(?:UN|TT)(?![A-Za-z])/i;
+const RE_MA_CHUAN_TRUOC = /(?:^|[^\p{L}\p{N}])(?:ISO|QCVN|TT|UN)\s*[:#=-]?\s*$/iu;
 const RE_CHUYEN_KHOAN = /^(?:chuy[eể]n\s*(?:kho[aả]n|ti[eề]n|qua)|ck)$/iu;
 const RE_NGAY_THANG = /^(?:(?:0?[1-9]|[12]\d|3[01])[.\-](?:0?[1-9]|1[0-2])[.\-](?:19|20)\d{2}|(?:19|20)\d{2}[.\-](?:0?[1-9]|1[0-2])[.\-](?:0?[1-9]|[12]\d|3[01]))$/;
 const RE_TIEN_CHAM = /^\d{1,3}(?:\.\d{3})+$/;
@@ -40,7 +42,8 @@ const laSdtVn = (d, coMaHs) => {
     return true;
   }
   if (d.length === 12 && d.startsWith('84')) return !coMaHs;
-  if (d.length === 13 && d.startsWith('0084')) return true;
+  if (d.length === 13 && (d.startsWith('0084') || d.startsWith('840'))) return true;
+  if (d.length === 14 && d.startsWith('0084')) return true;
   return false;
 };
 
@@ -72,7 +75,7 @@ export function timKhoangSdt(text) {
       for (let j = i; j < nhom.length; j += 1) {
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
-        if (d.length > 13) break;
+        if (d.length > 14) break;
         const coMaHs = (d.length === 11 || d.length === 12) && d.startsWith('84')
           && looksLikeHs(nhom.slice(i, j + 1).map((g) => g.d).join('.'));
         if (laSdtVn(d, coMaHs)) {
@@ -129,6 +132,9 @@ export function timKhoangStk(text) {
       // Ngữ cảnh nghiệp vụ hải quan ngay trước từ khóa hoặc ngay trước dãy số (cửa sổ 30 ký tự nhìn lui)
       const pre = src.slice(Math.max(0, m.index - 30), m.index);
       if (RE_NGHIEP_VU.test(pre) || (sau && RE_NGHIEP_VU.test(src.slice(Math.max(0, idx - 30), idx)))) continue;
+      // Tiền tố chữ cái không dùng với từ khóa yếu (`tk`/`nh`) hay mã chuẩn (`UN`/`TT`/`ISO`/`QCVN`)
+      if (/^[A-Za-z]/.test(soRaw) && (RE_TU_KHOA_YEU.test(tuKhoa) || RE_TIEN_TO_CHU_CAM.test(soRaw))) continue;
+      if (RE_MA_CHUAN_TRUOC.test(src.slice(Math.max(0, idx - 12), idx))) continue;
       // Từ khoá yếu (`tk`/`nh`, hoặc `hàng CK <HS>`) đòi >= 9 chữ số; `chuyển khoản`/`ck` còn lại đòi >= 8 chữ số
       const nguong = (RE_TU_KHOA_YEU.test(tuKhoa) || (sau && /^ck$/i.test(tuKhoa) && /(?:^|[^\p{L}\p{N}])h[aà]ng\s+$/iu.test(pre) && !/(?:kh[aá]ch|ti[eề]n|c[oọ]c|tr[aả]|ng[aâ]n|nh[aà]|thanh\s+to[aá]n)\s+h[aà]ng\s+$/iu.test(pre))) ? 9 : (RE_CHUYEN_KHOAN.test(tuKhoa) ? Math.max(min, 8) : min);
       const soChuan = soRaw.replace(/\D/g, '');
