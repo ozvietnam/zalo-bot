@@ -50,6 +50,14 @@ describe('Spec 037 — Vá biên Vòng 14 (brain + agent-loop)', () => {
       assert.match(r.knowledgeNotes.join('\n'), re, `Câu ngắn "${q}" phải ra đúng thẻ KB`);
     }
 
+    // Spec 038: "Thanh toán quốc tế tự do không qua ngân hàng" (0-LLM) nạp đúng thẻ RMB & "hàng giá bán lẻ" / "logo trẻ trung" không kéo nhầm thẻ SHTT
+    const rNoBank = await brain.decide({ text: 'Thanh toán quốc tế tự do không qua ngân hàng' });
+    assert.match(rNoBank.knowledgeNotes.join('\n'), /thanh-toan-chinh-ngach-vnd-usd/);
+    for (const safeShopQ of ['Đặt làm bàn hàng giá bán lẻ', 'Đặt làm ghế đồ giả mây', 'Đặt làm áo thun in logo trẻ trung cho shop']) {
+      const rSafe = await brain.decide({ text: safeShopQ });
+      assert.equal(rSafe.knowledgeNotes.some((n) => /shtt-(?:cbpg|oem-2026)/.test(n)), false, `Không được kéo thẻ SHTT/CBPG cho "${safeShopQ}": ${rSafe.reply}`);
+    }
+
     for (const noBlack of ['cho đến', 'cho den nay']) {
       const r = await brain.decide({ text: noBlack });
       assert.equal(r.knowledgeNotes.some((n) => /thanh-toan-chinh-ngach-vnd-usd/.test(n)), false, `Không được nhầm "${noBlack}" là chợ đen`);

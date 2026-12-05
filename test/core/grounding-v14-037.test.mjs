@@ -65,8 +65,20 @@ describe('Spec 037 — Vá Vòng 14 (knowledge-hub, quyen-tool-policy, text)', (
     }
 
     // Thanh toán tự do không qua / ngoài ngân hàng vẫn dính thẻ từ chối RMB
-    for (const badBankQ of ['Thanh toán tự do không qua ngân hàng', 'Thanh toán tự do ngoài ngân hàng', 'Đổi tệ qua ngân hàng']) {
+    for (const badBankQ of ['Thanh toán tự do không qua ngân hàng', 'Thanh toán quốc tế tự do không qua ngân hàng', 'Thanh toán tự do ngoài ngân hàng', 'Đổi tệ qua ngân hàng']) {
       assert.equal(isOffTopicNote(fxNote, badBankQ), false, `Phải giữ fxNote cho: ${badBankQ}`);
+    }
+    assert.match(buildSafeFallbackFromTraces([], { userText: 'Thanh toán quốc tế tự do không qua ngân hàng', knowledgeNotes: ALL_KB_NOTES }), /VND\/USD|RMB/);
+
+    // Spec 038: chặn kéo nhầm thẻ SHTT/CBPG cho "hàng giá bán lẻ", "đồ giả mây", "logo trẻ trung" mà vẫn giữ hàng giả / thương hiệu nổi tiếng
+    const shttCbpg = ALL_KB_NOTES.find((n) => n.startsWith('[shtt-cbpg]'));
+    const shttOem = ALL_KB_NOTES.find((n) => n.startsWith('[shtt-oem-2026]'));
+    for (const okQ of ['Đặt làm bàn hàng giá bán lẻ', 'Đặt làm bàn hang gia ban le', 'Đặt làm ghế đồ giả mây', 'Đặt làm áo thun in logo trẻ trung cho shop']) {
+      assert.equal(isOffTopicNote(shttCbpg, okQ), true, `Không được kéo shtt-cbpg cho: ${okQ}`);
+      assert.equal(isOffTopicNote(shttOem, okQ), true, `Không được kéo shtt-oem-2026 cho: ${okQ}`);
+    }
+    for (const badQ of ['Đặt làm kính mắt hang gia', 'Đặt làm áo thun in logo Dior cho shop', 'Đặt làm áo thun in logo LV cho shop', 'Đặt làm áo khoác công nhân in logo Nike cho xưởng']) {
+      assert.equal(isOffTopicNote(shttOem, badQ), false, `Phải giữ shtt-oem-2026 cho: ${badQ}`);
     }
 
     // Câu ngắn KB trong buildSafeFallbackFromTraces
