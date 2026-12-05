@@ -173,7 +173,7 @@ function spansTrong(src, allow = null) {
         if (matchedPrev && j > i) {
           const sep = scanSrc.slice(nhom[j - 1].e, nhom[j].s);
           const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(scanSrc.slice(nhom[j].e));
-          if (isTrailingParen || (allow && allow.has(normPhoneDigits(dPrev)) && sep.includes('('))) break;
+          if (isTrailingParen || (allow && allow.has(normPhoneDigits(dPrev)))) break;
         }
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
