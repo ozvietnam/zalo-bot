@@ -106,7 +106,8 @@ test('nhánh chạy gói: lỗi gốc của Cổng OZ không lọt ra tin khách
   assertKhongLoLoiGoc(zalo.sent, MANH_LOI_GOC);
   assert.equal(zalo.sent.length, 1, `chỉ được gửi 1 tin, thực tế: ${JSON.stringify(zalo.sent.map(([, t]) => t))}`);
   assert.equal(zalo.sent[0][1], TIN_LOI_CHUAN, 'tin khách phải đúng câu chuẩn + hướng dẫn thử lại');
-  assertLogCoLoiGoc(log, LOI_GOC);
+  assertLogCoLoiGoc(log, 'tra_thue failed');
+  assert.equal(log.lines.some((l) => l.includes('/home/oz/.env')), false, 'redactedLog phải che đường dẫn /home/... trong log');
 });
 
 test('nhánh mở lại lượt (ket-qua): lỗi gốc của Cổng OZ không lọt ra tin khách', async () => {
@@ -119,7 +120,8 @@ test('nhánh mở lại lượt (ket-qua): lỗi gốc của Cổng OZ không l�
   assertKhongLoLoiGoc(zalo.sent, MANH_LOI_GOC);
   assert.equal(zalo.sent.length, 1, `chỉ được gửi 1 tin, thực tế: ${JSON.stringify(zalo.sent.map(([, t]) => t))}`);
   assert.equal(zalo.sent[0][1], TIN_LOI_CHUAN, 'tin khách phải đúng câu chuẩn + hướng dẫn thử lại');
-  assertLogCoLoiGoc(log, LOI_GOC);
+  assertLogCoLoiGoc(log, 'tra_thue failed');
+  assert.equal(log.lines.some((l) => l.includes('/home/oz/.env')), false, 'redactedLog phải che đường dẫn /home/... trong log');
 });
 
 test('nhánh ảnh: lỗi gốc khi đọc ảnh không lọt ra tin khách', async () => {
@@ -131,5 +133,6 @@ test('nhánh ảnh: lỗi gốc khi đọc ảnh không lọt ra tin khách', as
   assertKhongLoLoiGoc(zalo.sent, MANH_LOI_GOC_ANH);
   assert.equal(zalo.sent.length, 1, `chỉ được gửi 1 tin, thực tế: ${JSON.stringify(zalo.sent.map(([, t]) => t))}`);
   assert.equal(zalo.sent[0][1], TIN_ANH_LOI, 'tin khách phải đúng câu báo lỗi ảnh (không kèm lỗi gốc)');
-  assertLogCoLoiGoc(log, LOI_GOC_ANH);
+  assertLogCoLoiGoc(log, 'read_specs');
+  assert.equal(log.lines.some((l) => l.includes('/home/oz/.env')), false, 'redactedLog phải che đường dẫn /home/... trong log ảnh');
 });

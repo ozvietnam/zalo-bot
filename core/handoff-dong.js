@@ -26,7 +26,13 @@ export function taoDong({ banned = [] } = {}) {
    * dòng này.
    */
   function dongSach(s, nhan = 'dòng') {
-    const raw = redact(String(s ?? '')).replace(/\s+/g, ' ').trim();
+    const clean = String(s ?? '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    const preLeak = findLeak(clean, banned);
+    if (preLeak && preLeak !== 'pii' && preLeak !== 'secret') {
+      return `(${nhan} bị che: có dấu hiệu lộ thông tin nội bộ)`;
+    }
+    const raw = redact(clean).replace(/\s+/g, ' ').trim();
     if (!raw) return '';
     return findLeak(raw, banned) ? `(${nhan} bị che: có dấu hiệu lộ thông tin nội bộ)` : raw;
   }
