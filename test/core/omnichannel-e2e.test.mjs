@@ -270,7 +270,7 @@ test('E2E 5: Cross-channel identity stitch + ZALO_BOT_NAO_KEY ai-live-v1 + Lives
   await new Promise((r) => demoApp.server.listen(0, '127.0.0.1', r));
   const demoBase = `http://127.0.0.1:${demoApp.server.address().port}`;
   try {
-    // Khâu nối SĐT giữa WebChat và Nick Zalo cá nhân
+    // Khâu nối SĐT giữa WebChat và Nick Zalo cá nhân (ZALO-R2-03: WebChat chưa xác thực chỉ lưu leadPhone an toàn)
     await fetch(`${base}/api/webchat/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -289,10 +289,22 @@ test('E2E 5: Cross-channel identity stitch + ZALO_BOT_NAO_KEY ai-live-v1 + Lives
     });
     await wait(80);
 
+    const pWebBefore = app.identityStitch.getProfileByConv('web:vis_stitch_01');
+    const pZaloBefore = app.identityStitch.getProfileByConv('zalo_personal:nick-a:thread-stitch');
+    assert.ok(pWebBefore?.personId && pZaloBefore?.personId);
+    assert.notEqual(pWebBefore.personId, pZaloBefore.personId, 'WebChat chưa xác thực không được tự gộp sang Zalo cá nhân');
+    assert.equal(pWebBefore.phoneVerified, false);
+    assert.equal(app.identityStitch.getRawPhoneForLead('web:vis_stitch_01'), SAMPLE_PHONE);
+
+    const wcGet = await (await fetch(`${base}/api/webchat/messages?visitorId=vis_stitch_01`)).json();
+    assert.equal(wcGet.profile, null, 'GET /api/webchat/messages mặc định phải trả profile: null');
+
+    // Sau bước xác thực OTP / Bàn Lễ Tân mới gộp chung personId đa kênh
+    app.identityStitch.verifyPhone('web:vis_stitch_01', SAMPLE_PHONE);
     const pWeb = app.identityStitch.getProfileByConv('web:vis_stitch_01');
     const pZalo = app.identityStitch.getProfileByConv('zalo_personal:nick-a:thread-stitch');
-    assert.ok(pWeb?.personId && pZalo?.personId);
-    assert.equal(pWeb.personId, pZalo.personId, 'cùng SĐT phải gộp chung 1 personId đa kênh');
+    assert.equal(pWeb.personId, pZalo.personId, 'sau verifyPhone phải gộp chung 1 personId đa kênh');
+    assert.equal(pWeb.phoneVerified, true);
     assert.ok(!JSON.stringify(pWeb).includes(SAMPLE_PHONE), 'hồ sơ trả ra phải che SĐT thô');
 
     // /api/brain/ai-live-v1 nhận ZALO_BOT_NAO_KEY

@@ -1,10 +1,15 @@
 // Test đỏ-trước cho WebChat Gateway, Shadow-DOM Widget & Demo Server (T1209, Spec 012).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { mkdtempSync, readFileSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fakeMcp } from '../helpers/fakes.mjs';
+import { openStore } from '../../core/store.js';
+import { createIdentityStitch } from '../../core/identity-stitch.js';
+import { createWebchatGateway } from '../../core/webchat-gateway.js';
+import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const TINY_PNG_DATA_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -138,7 +143,8 @@ test('T1209: CSKH 4 nấc — thẻ VietQR, Đơn nháp erp-xnk & khâu nối ch
 
   assert.equal(leadHist.leads.items[0].source, 'zalo-bot');
   assert.equal(leadHist.leads.items[0].kind, 'draft_order');
-  assert.equal(leadHist.r.profile.hasPhone, true);
+  assert.equal(app.identityStitch.getProfileByConv(`web:${vid}`).hasPhone, true);
+  if (leadHist.r.profile !== null) assert.equal(leadHist.r.profile.hasPhone, true);
   assert.equal(JSON.stringify(leadHist.r).includes(fakePhone), false);
 
   const staffConvs = await fetch(`${base}/demo-api/staff/convs`).then((x) => x.json());
@@ -255,4 +261,65 @@ test('T1209: vệ sinh mã nguồn (Điều VI < 300 dòng, 0 dependency, Điề
   }
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   assert.equal(Object.keys(pkg.dependencies || {}).length, 0);
+});
+
+test('ZALO-R2-03 & ZALO-R2-08 #3: mặc định ẩn profile (exposeProfile=false), truyền phoneVerified=false & siết ranh giới MEDIA_URL_PART_RE', async (t) => {
+  const store = openStore(':memory:');
+  const stitch = createIdentityStitch({ store });
+  t.after(() => { stitch.close(); store.close(); });
+
+  const victim = stitch.observeTurn({
+    convId: 'zb_vic_r203',
+    channel: 'zalo-bot',
+    displayName: 'Nạn Nhân VIP',
+    text: 'Số chị 0912345678',
+    labels: ['vip-noi-bo'],
+  });
+  const ch = createWebChatChannel({ secret: 'sec' });
+  const engine = { async process() {} };
+
+  const mkSrv = async (exposeProfile) => {
+    const gw = createWebchatGateway({
+      webChatChannel: ch,
+      engine,
+      store,
+      handoff: { stateOf: () => 'bot' },
+      debouncer: null,
+      identityStitch: stitch,
+      requireVisitorToken: false,
+      ...(exposeProfile !== undefined ? { exposeProfile } : {}),
+      log: { info() {}, warn() {}, error() {} },
+    });
+    const srv = http.createServer((req, res) => { if (!gw.handler(req, res)) { res.writeHead(404); res.end(); } });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    t.after(async () => { gw.closeStreams(); await new Promise((r) => srv.close(r)); });
+    return `http://127.0.0.1:${srv.address().port}`;
+  };
+
+  const baseProd = await mkSrv(undefined);
+  await postMsg(baseProd, { visitorId: 'vis_att_r203', text: 'Số em 0912345678' });
+  await new Promise((r) => setTimeout(r, 30));
+
+  const prodGet = await fetch(`${baseProd}/api/webchat/messages?visitorId=vis_att_r203`).then((r) => r.json());
+  assert.equal(prodGet.profile, null, 'mặc định production phải trả profile: null');
+  const attProf = stitch.getProfileByConv('web:vis_att_r203');
+  assert.notEqual(attProf.personId, victim.personId, 'WebChat gateway phải truyền phoneVerified: false');
+  assert.equal(attProf.phoneVerified, false);
+
+  // Kiểm tra siết MEDIA_URL_PART_RE: giữ nguyên link media nội bộ hợp lệ nhưng vẫn che secret/SĐT trong URL bị ghép giả
+  const hex24 = '0123456789abcdef01234567';
+  const legitUrl = `http://127.0.0.1:3000/api/webchat/media/${hex24}.png`;
+  const evilWrapped = `https://evil.com/steal?access_token=Zx9aB3c4D5e6F7g8Zx9aB3c4D5e6F7g8&p=0912345678&next=/api/webchat/media/${hex24}.png`;
+  const evilQuery = `https://letan-web.uythacnhapkhau.com/api/webchat/media/${hex24}.png?p=0912345678`;
+  store.messages.add({ conv_id: 'web:vis_att_r203', chat_id: 'web:vis_att_r203', speaker: 'bot', text: `[ảnh] ${legitUrl}`, at: new Date().toISOString() });
+  store.messages.add({ conv_id: 'web:vis_att_r203', chat_id: 'web:vis_att_r203', speaker: 'bot', text: evilWrapped, at: new Date().toISOString() });
+  store.messages.add({ conv_id: 'web:vis_att_r203', chat_id: 'web:vis_att_r203', speaker: 'bot', text: evilQuery, at: new Date().toISOString() });
+
+  const baseDemo = await mkSrv(true);
+  const demoGet = await fetch(`${baseDemo}/api/webchat/messages?visitorId=vis_att_r203`).then((r) => r.json());
+  assert.ok(demoGet.profile && demoGet.profile.personId === attProf.personId, 'exposeProfile: true mới trả profile');
+  assert.equal(JSON.stringify(demoGet.profile).includes('0912345678'), false);
+  assert.equal(demoGet.messages.some((m) => m.text === `[ảnh] ${legitUrl}`), true, 'link media chuẩn phải được giữ nguyên');
+  assert.equal(JSON.stringify(demoGet.messages).includes('0912345678'), false, 'URL ghép giả không được vượt qua maskOut');
+  assert.equal(JSON.stringify(demoGet.messages).includes('Zx9aB3c4D5e6F7g8'), false, 'secret trong URL ghép giả phải bị che');
 });

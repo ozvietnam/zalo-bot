@@ -1,9 +1,11 @@
-// core/webchat-security.js — Bảo mật WebChat, chống IDOR/CSRF/SSRF & bảo vệ /metrics (Spec 016).
+// core/webchat-security.js — Bảo mật WebChat, chống IDOR/CSRF/SSRF & bảo vệ /metrics (Spec 016/017).
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
+import { isPrivateIpv4Octets, isPrivateOrReservedIp, pinnedDownloadMedia, validateExternalMediaUrl } from './ssrf-guard.js';
+
+export { isPrivateIpv4Octets, isPrivateOrReservedIp, pinnedDownloadMedia, validateExternalMediaUrl };
 
 export const DEFAULT_WEBCHAT_ORIGINS = 'https://uythacnhapkhau.com,https://www.uythacnhapkhau.com,https://thutucxuatnhapkhau.com,https://chatbot.uythacnhapkhau.com,https://letan-web.uythacnhapkhau.com';
 const SAFE_HOST_RE = /^(?:127\.0\.0\.1|localhost|(?:[a-z0-9-]+\.)*uythacnhapkhau\.com)(?::\d{1,5})?$/i;
@@ -55,33 +57,6 @@ export function buildVisitorCookie(visitorId, token, isSecure = false) {
   return `oz_wc_tok=${encodeURIComponent(`${visitorId}.${token}`)}; Path=/api/webchat; HttpOnly; SameSite=Lax; Max-Age=2592000${isSecure ? '; Secure' : ''}`;
 }
 
-export function isPrivateIpv4Octets(o) {
-  if (!Array.isArray(o) || o.length !== 4 || o.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
-  if (o[0] === 0 || o[0] === 10 || o[0] === 127) return true;
-  if (o[0] === 169 && o[1] === 254) return true;
-  if (o[0] === 172 && o[1] >= 16 && o[1] <= 31) return true;
-  if (o[0] === 192 && o[1] === 168) return true;
-  if (o[0] === 100 && o[1] >= 64 && o[1] <= 127) return true;
-  return o[0] >= 224;
-}
-
-export function isPrivateOrReservedIp(ip) {
-  const clean = String(ip || '').trim().replace(/^\[|\]$/g, '').split('%')[0].toLowerCase();
-  const kind = isIP(clean);
-  if (kind === 4) return isPrivateIpv4Octets(clean.split('.').map(Number));
-  if (kind !== 6) return true;
-  if (clean === '::' || clean === '::1') return true;
-  const v4Dot = clean.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (v4Dot) return isPrivateIpv4Octets(v4Dot[1].split('.').map(Number));
-  const v4Hex = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (v4Hex) {
-    const hi = parseInt(v4Hex[1], 16), lo = parseInt(v4Hex[2], 16);
-    return isPrivateIpv4Octets([(hi >> 8) & 255, hi & 255, (lo >> 8) & 255, lo & 255]);
-  }
-  const head = clean.split(':')[0];
-  return head.startsWith('fc') || head.startsWith('fd') || /^fe[89ab]/.test(head) || head.startsWith('ff');
-}
-
 export function resolveClientIp(req, { trustCf = /^(1|true|yes)$/i.test(process.env.TRUST_CF || '0') } = {}) {
   const remote = String(req?.socket?.remoteAddress || req?.connection?.remoteAddress || '').trim();
   if (remote && isPrivateOrReservedIp(remote)) {
@@ -91,7 +66,7 @@ export function resolveClientIp(req, { trustCf = /^(1|true|yes)$/i.test(process.
     for (let i = xffList.length - 1; i >= 0; i--) {
       if (isIP(xffList[i]) && !isPrivateOrReservedIp(xffList[i])) return xffList[i];
     }
-    if (xffList[0]) return xffList[0];
+    return xffList.find((ip) => isIP(ip)) || remote || 'unknown';
   }
   return remote || 'unknown';
 }
@@ -121,23 +96,6 @@ export function resolveSafeMediaBaseOrigin(req, publicBaseUrl = '') {
     return `${isLocal ? 'http' : 'https'}://${host}`;
   }
   return `http://127.0.0.1:${req?.socket?.localPort || 3000}`;
-}
-
-export async function validateExternalMediaUrl(rawUrl, { resolveDns = false } = {}) {
-  let u;
-  try { u = new URL(String(rawUrl || '').trim()); } catch { return { ok: false, reason: 'invalid-url' }; }
-  if (u.protocol !== 'https:' || u.username || u.password) return { ok: false, reason: 'protocol-or-auth' };
-  const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.nip.io')) {
-    return { ok: false, reason: 'blocked-host' };
-  }
-  if (isIP(host)) return isPrivateOrReservedIp(host) ? { ok: false, reason: 'private-ip' } : { ok: true, url: u.href };
-  if (resolveDns) {
-    let addrs = [];
-    try { addrs = await lookup(host, { all: true }); } catch { return { ok: false, reason: 'dns-failed' }; }
-    if (!addrs.length || addrs.some((a) => isPrivateOrReservedIp(a.address))) return { ok: false, reason: 'dns-private-ip' };
-  }
-  return { ok: true, url: u.href };
 }
 
 export function sendJson(res, code, body, extraHeaders = {}) {
