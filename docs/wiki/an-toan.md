@@ -1,5 +1,6 @@
 # An toàn
 
+> Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
 > Cập nhật: 2026-12-05 · commit: 8b9d62b
@@ -144,7 +145,7 @@ Repo hoàn toàn không lưu trữ tệp dữ liệu biểu thuế hay mã HS c�
 - CI chạy test và eval trên Node 22: `.github/workflows/ci.yml:17` và `.github/workflows/ci.yml:18`.
 
 **Điểm cần lưu ý.**
-Hiện tại có bốn tệp vượt quá 300 dòng: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (474 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) — đo bằng `wc -l` ngày 2026-12-05 (giờ VN) trên nhánh `017-va-toan-dien-vong-2` (gốc `main` `8b9d62b`); `packs/hs/packages.js` và `packs/hs/render.js` cập nhật giữ ranh giới `CAN_DU_KIEN`, cổng duyệt câu hỏi `locCauHoiCong` và dùng chung `DEFAULT_COMPANY_PHONES` / `cheSdt(..., { allowPhones })` từ `core/sdt.js:189`.
+Hiện tại có bốn tệp vượt quá 300 dòng: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (491 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) — đo bằng `wc -l` ngày 2026-12-05 (giờ VN) trên nhánh `fix/ozv2567-chua-dong-y` (gốc `main` `b56ea5c`); `packs/hs/packages.js` và `packs/hs/render.js` cập nhật giữ ranh giới `CAN_DU_KIEN`, cổng duyệt câu hỏi `locCauHoiCong` và dùng chung `DEFAULT_COMPANY_PHONES` / `cheSdt(..., { allowPhones })` từ `core/sdt.js:189`.
 
 `packs/hs/dien-cho-thieu.js` hai lần chạm trần rồi được cắt theo đúng ranh trách nhiệm, nên không thành tệp vượt mốc thứ tư:
 
@@ -188,7 +189,7 @@ Nay cả năm tệp của lớp hỏi lại đều dưới trần: `packs/hs/die
 - Mã HS luôn kèm thông báo pháp lý: `packs/hs/packages.js:196`.
 - So khớp logo chỉ mang tính tham khảo: `packs/hs/flow-photo.js:14`.
 - Chưa rõ ý thì hỏi lại một câu thay vì phỏng đoán: `packs/hs/brain.js:70`.
-- Không tự bịa xuất xứ khi khách chưa nói: `packs/hs/input.js:686` (`xuatXuCua`) trả `{ ma: 'CN', giaDinh: true }` để tin gửi khách nói rõ `"giả định xuất xứ Trung Quốc"` (`packs/hs/render.js:143`).
+- Không tự bịa xuất xứ khi khách chưa nói: `packs/hs/input.js:686` (`xuatXuCua`) trả `{ ma: 'CN', giaDinh: true }` để tin gửi khách nói rõ `"giả định xuất xứ Trung Quốc"` (`packs/hs/render.js:174`).
 - Bảo chứng bằng kịch bản eval: `eval/fixtures/is-bot.jsonl`, `eval/chung/04-hoi-nguoi-hay-may.json`.
 
 ### Luật đọc xuất xứ chống bịa mã nước (Điều III & Điều VIII)
@@ -197,7 +198,7 @@ Mức thuế MFN/FTA Cổng OZ trả về và dòng mô tả tờ khai (`sinh_mo
 
 1. **Một cửa quyết định xuất xứ (`xuatXuCua`):**
    - Mọi gói hải quan lấy xuất xứ qua đúng một hàm `xuatXuCua` (`packs/hs/input.js:686-695`), kết hợp chữ của hồ sơ mạch ở các lượt trước qua `chuHoSoChoXuatXu` (`packs/hs/input.js:709-713`) — gồm cả ô `thongSo` (OZV-2285: khách khai nhãn "thông số: 350W hàng Nhật" thì nước phải tính là đã nêu, lượt sau không hỏi lại).
-   - Khi khách chưa nêu nước nào, hàm trả `{ ma: 'CN', giaDinh: true }` (`packs/hs/input.js:658`, `packs/hs/input.js:694`) để lớp dựng tin (`packs/hs/render.js:143`, `packs/hs/giong-quyen.js:100`) ghi rõ `"giả định xuất xứ Trung Quốc"` và mời khách sửa lại nếu khác.
+   - Khi khách chưa nêu nước nào, hàm trả `{ ma: 'CN', giaDinh: true }` (`packs/hs/input.js:658`, `packs/hs/input.js:694`) để lớp dựng tin (`packs/hs/render.js:174`, `packs/hs/giong-quyen.js:100`) ghi rõ `"giả định xuất xứ Trung Quốc"` và mời khách sửa lại nếu khác.
    - Tách bạch hai đường đọc (`packs/hs/input.js:688-691`):
      - **Ô có nhãn** (`{ nhan }` → `countryCode` tại `packs/hs/input.js:538-570`): khi khách khai riêng một mã không dấu (`coDau` ở `packs/hs/input.js:18`, kiểm token cuối ở `packs/hs/input.js:555`), bot chấp bảng ISO-3166-1 alpha-2 đầy đủ 249 mã (`MA_ISO2` ở `packs/hs/input.js:212-228`) và bảng `ALIAS` chỉ dành cho ô có nhãn (`UK → GB`, `ANH → GB` ở `packs/hs/input.js:161`; không map `XK` hay `VD`), trước khi tra từ điển `NUOC` (`packs/hs/input.js:99-101`), `TEN_NUOC_ANH` (`packs/hs/input.js:121-128`) hoặc quét câu qua `maNuocTrongCau` (`packs/hs/input.js:485-523`).
      - **Câu tự do** (chuỗi → `findCountryInText` tại `packs/hs/input.js:586-655`): quét theo ưu tiên khoá dài 3 → 2 → 1 từ (`NHOM_KHOA_ANH` ở `packs/hs/input.js:132-136`, `NHOM_KHOA` ở `packs/hs/input.js:173-177`); phân biệt `"Mỹ"`/`"mỹ"`/`"my"` (Hoa Kỳ `US`) với `"MY"` in hoa (Malaysia `MY`) tại `packs/hs/input.js:618-621`; tuyệt đối không mở bảng 249 mã ISO trơ cho câu tự do để tránh bắt nhầm ký hiệu kỹ thuật trong mô tả hàng.
@@ -237,6 +238,7 @@ Mức thuế MFN/FTA Cổng OZ trả về và dòng mô tả tờ khai (`sinh_mo
 - CLI tra cứu audit che trước khi in: `scripts/audit.mjs:29` (kết hợp `cheSdt`, `redact`, regex khoá và đường dẫn nội bộ).
 - Giám sát an toàn 0 rò rỉ dữ liệu (SC-002 của spec 007): `scripts/giam-sat/sc-002.js:47` (`kiemTraSc002`) và `scripts/giam-sat/an-danh.js:148` (`anDanhVanBan`, bật `includeMstStk: true`, đường dẫn `/Users/` và tên khách 1 âm tiết).
 - Lỗi API không kèm thông báo lỗi gốc: `packs/hs/index.js:91`, `packs/hs/vision.js:57-64`, bảo chứng bởi `test/core/loi-goc-khach.test.mjs:101-135`, `test/core/bao-mat-kiem-dinh-016.test.mjs:1`, `test/core/bao-mat-kiem-dinh-017.test.mjs:1`, `test/core/bao-mat-kiem-dinh-018.test.mjs:1`, `test/core/bao-mat-kiem-dinh-019.test.mjs:1`, `test/core/bao-mat-kiem-dinh-020.test.mjs:1`, `test/core/redact-021.test.mjs:1`, `test/core/grounding-xnk-021.test.mjs:1`, `test/core/hotline-media-021.test.mjs:1` và `packs/cskh/test/router-shtt-021.test.mjs:1`.
+- Lỗi tài khoản `CHUA_DONG_Y` (tài khoản OZ chưa đồng ý điều khoản) không được lộ thông báo gốc của Cổng cho khách — thông báo gốc có nội dung nội bộ (điều khoản thử nghiệm, đầu mối OZ). `renderError` chỉ trả MỘT câu dịch vụ của nhóm lỗi tài khoản (`packs/hs/render.js:120`), nhận diện mã lỗi bằng `laChuaDongY` (`packs/hs/render.js:122`, `packs/hs/render.js:124`) và kiểm nhánh tài khoản TRƯỚC nhánh hết điểm (`packs/hs/render.js:138`); hai cổng `renderResult` (`packs/hs/render.js:401`) và `renderClassify` (`packs/hs/render.js:423`) cũng chuyển mọi kết quả mang mã này về `renderError`. Bảo chứng bởi `packs/hs/test/render-loi-chua-dong-y.test.mjs:1`.
 
 ---
 
@@ -316,7 +318,7 @@ Cơ chế hộp thư riêng cho bản tin giám sát (`scripts/giam-sat/digest.j
 ## Điểm cần lưu ý / Rủi ro đang mở
 
 1. **Cờ kiểm số tiền chưa bật trong gói hải quan**: `moneyCheck: false` tại `packs/hs/index.js:24`. Luật ở lớp cửa `core/gate-decide.js:140` và não biên tập `packs/hs/editor.js:45` đã sẵn sàng, sẽ bật khi biểu thuế có schema chặt chẽ.
-2. **Bốn tệp vượt 300 dòng**: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (474 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) cần được chia nhỏ theo Điều VI trong các spec nghiệp vụ kế tiếp.
+2. **Bốn tệp vượt 300 dòng**: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (491 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) cần được chia nhỏ theo Điều VI trong các spec nghiệp vụ kế tiếp.
 3. **Nghiệm thu thực địa 7 ngày**: Tiêu chí SC-002 (bot im trong phòng human) và SC-007 (mọi tin ra có `turn_id` trong audit) đã đạt 100% trong lab và chờ đo 7 ngày thực tế bằng lệnh `npm run do-sc` khi bot mở lại cho khách thật.
 
 ---
