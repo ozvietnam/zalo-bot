@@ -22,7 +22,7 @@ export function jaccard(a, b) {
 // (giới hạn đã biết: "25 650đ" ra [650], đổi lại "mua 3 250.000đ" ra [250000]).
 const NUM = String.raw`\d+(?:[.,]\d+)*`;
 const PFX = String.raw`[¥$₫€£₩]|(?<![\p{L}\p{N}])(?:chf|vnđ|vnd|aud|cad|sgd|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb|twd|myr|aed)(?![\p{L}])`;
-const UNIT = String.raw`nhân dân tệ|triệu|nghìn|ngàn|tỷ|tr|tệ|vnđ|vnd|đồng|đ|₫|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb|chf|aud|cad|sgd|twd|myr|aed|k|\$|¥|€|£|₩`;
+const UNIT = String.raw`(?:tỷ|tỉ|triệu|nghìn|ngàn)(?:\s*(?:đồng|vnđ|vnd|đ|₫))?|nhân dân tệ|tr|tệ|vnđ|vnd|đồng|đ|₫|euro|eur|usd|gbp|jpy|krw|cny|rmb|ndt|hkd|thb|chf|aud|cad|sgd|twd|myr|aed|k|\$|¥|€|£|₩`;
 const MONEY_RE = new RegExp(
   String.raw`(?<![\p{N}.,])(?:(${PFX})\s*(${NUM})|(${NUM})\s*(${UNIT})(?![\p{L}\p{N}])|(?<![\p{L}])(\d{1,3}(?:[.,]\d{3})+|\d{2,})\s*d(?![\p{L}\p{N}]))`,
   'giu',
@@ -38,11 +38,13 @@ function parseNum(raw) {
   return Number(parts.slice(0, -1).join('') + '.' + last);
 }
 
-const MULT = { k: 1_000, nghìn: 1_000, ngàn: 1_000, tr: 1_000_000, 'triệu': 1_000_000, 'tỷ': 1_000_000_000 };
+const MULT = { k: 1_000, nghìn: 1_000, ngàn: 1_000, tr: 1_000_000, 'triệu': 1_000_000, 'tỷ': 1_000_000_000, 'tỉ': 1_000_000_000 };
 const DENIER_VOCAB = String.raw`(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier|chống\s*thấm|chong\s*tham|pu|pvc)`;
 const PRICE_KW = String.raw`(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|cọc|coc|mua|bán|ban|thu|trả|tra|công|cong)(?![\p{L}\p{N}])`;
-const DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${DENIER_VOCAB}(?:\s+(?!${PRICE_KW})[\p{L}\p{N}-]+){0,5}\s*$`, 'iu');
-const DENIER_AFTER_RE = new RegExp(String.raw`^\s*(?:(?!${PRICE_KW})[\p{L}\p{N}-]+\s+){0,5}${DENIER_VOCAB}(?![\p{L}\p{N}])`, 'iu');
+const DENIER_SEP = String.raw`[\s,.;:()\[\]/–—-]`;
+const DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${DENIER_VOCAB}(?:${DENIER_SEP}+(?!${PRICE_KW})[\p{L}\p{N}]+){0,5}${DENIER_SEP}*$`, 'iu');
+const DENIER_AFTER_RE = new RegExp(String.raw`^${DENIER_SEP}*(?:(?!${PRICE_KW})[\p{L}\p{N}]+${DENIER_SEP}+){0,5}${DENIER_VOCAB}(?![\p{L}\p{N}])`, 'iu');
+const PRICE_TAIL_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${PRICE_KW}${DENIER_SEP}*$`, 'iu');
 
 /** Số tiền (số, theo thứ tự xuất hiện) đi kèm đơn vị tiền. "%" không phải tiền. */
 export function extractMoney(s) {
@@ -53,13 +55,14 @@ export function extractMoney(s) {
     if (m[5] !== undefined) {
       const before = str.slice(Math.max(0, m.index - 48), m.index);
       const after = str.slice(m.index + m[0].length, m.index + m[0].length + 36);
-      if (!m[0].endsWith('d') || DENIER_BEFORE_RE.test(before) || DENIER_AFTER_RE.test(after)) continue;
+      if (!m[0].endsWith('d') || DENIER_BEFORE_RE.test(before) || (!PRICE_TAIL_RE.test(before) && DENIER_AFTER_RE.test(after))) continue;
     }
     if ((m[4] ?? '').toLowerCase() === 'đồng') {
       if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng|nhất|cấu|hành|kiểm|tháp|nai|bằng|loại|cấp|trục|điệu|phẳng|sở|bào)(?![\p{L}\p{N}])/iu.test(str.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
     }
     let v = parseNum(raw);
-    const mult = MULT[(m[4] ?? '').toLowerCase()] ?? 1;
+    const u4 = (m[4] ?? '').toLowerCase();
+    const mult = MULT[u4] ?? MULT[/^(tỷ|tỉ|triệu|nghìn|ngàn)/.exec(u4)?.[1]] ?? 1;
     if (mult > 1) v = Math.round(v * mult);
     if (Number.isFinite(v)) out.push(v);
   }

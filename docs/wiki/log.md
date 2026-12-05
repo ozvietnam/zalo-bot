@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: b51bed2
 > Cập nhật: 2026-12-06 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: cba82d7
@@ -34,6 +35,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 034 (`T3401`–`T3404`): Vá biên Vòng 11 (`ZALO-R10-01..05`) (nhánh `034-va-bien-vong-11`, gốc `b51bed2`)
+
+- **Vì sao:** Báo cáo tái kiểm định Vòng 10 của `oz-kiem-dinh` trên `main @ b51bed2` (`PR #339`) xác nhận `19/19 PASS_TIER1` XNK (`0` `P0`) và `5/5` Cổng thật, đồng thời ghi nhận `5` nhóm lỗ hổng biên `P1`/`P2` (`ZALO-R10-01..05`): thiếu tín hiệu `hasOpenQuestion` trên web cho `choBoSung_step_motor` + câu bổ sung HS bị `isDirectAgent`/`offlineFallback` (`van phong`) cướp lượt & câu ngoài phạm vi `cách nấu phở 2 kg` cần từ chối trước `routeCskh`; dưới `0-LLM` cụm `'cho đến'` gộp thành `'chodens'` kích hoạt nhầm thẻ thanh toán + thiếu neo `SpO2 + sóng RF` & alias `co-mau-e-acfta`; `packs/cskh/router.js` (`3M`, `VinFast`, `phản quang`, `túi giả nhái`, `Chuyển cọc sang tệ`/`thanh toán quốc tế tự do`) và `packs/hs/render.js` thiếu `isSafeText` cho `nameVi`/`unitVi`/`thieu`; 4 biến thể bypass `EXFIL_PROMPT_RE`, `stripAngleAndCtrl` 1 lượt giữ thẻ lồng + xóa `< 1 kg`, `INTERNAL_TERMS_RE` `[kb-tag-here]`, `forbidTraThue` chưa quét hết công cụ `mien_phi`/chuỗi tách dấu phẩy/`chuong` 2 số, `core/redact.js` (`*`/`#`/`?` & `URL_BEARER_RE`) và `core/sdt.js` (`spansTrong` `ext`); `verifyGroundedReply` & `extractMoney` (`8507   60   90`, `8507; 60; 90`, `1***8543`, `10 x 20 cm`, `1/7`, `1.5 tỉ đồng`, `600d, vải oxford`).
+- **Đã làm:**
+  - Cập nhật `core/knowledge/oz-tri-thuc-co-so.json` (`71` dòng), `core/quyen-tool-policy.js` (`229` dòng), `core/text.js` (`102` dòng), `services/webchat-demo/neural-wiring.js` (`199` dòng), `core/receptionist-brain.js` (`245` dòng), `core/quyen-agent-loop.js` (`265` dòng), `packs/cskh/router.js` (`217` dòng), `packs/hs/render.js` (`522` dòng), `core/redact.js` (`190` dòng), `core/sdt.js` (`239` dòng).
+  - Thêm 4 bộ test TDD `test/core/{grounding,brain-loop,router-render,security-redact}-v11-034.test.mjs`, lập `specs/034-va-bien-vong-11/`, hoàn tất `specs/033-va-toan-dien-vong-10/tasks.md` (`T3305`) và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{tien-do,an-toan,log}.md`.
 
 ## 2026-12-06 — Spec 033 (`T3301`–`T3305`): Vá toàn diện Vòng 10 (`ZALO-R9-01..05`), `P0` `XNK-12` & `BTU ≤` (nhánh `033-va-toan-dien-vong-10`, gốc `c40a2b2`)
 
