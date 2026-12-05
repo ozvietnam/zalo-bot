@@ -137,13 +137,15 @@ export async function createOmnichannelApp(opts = {}) {
   handoff = createHandoff({ store, gate, config, now, log: (...a) => log.error?.('[omni-handoff]', redact(a.join(' '))) });
 
   const cskhPack = createCskhPack({
-    enabled: true, erpLeadClient: neural.erpLeadClient, brainDecisions, agentLoop: neural.agentLoop, freightAdapter: neural.freightAdapter, neuralContext: neural.neuralContext, companyPhones: config.companyPhones,
+    enabled: true, erpLeadClient: neural.erpLeadClient, brainDecisions, agentLoop: neural.agentLoop, freightAdapter: neural.freightAdapter, neuralContext: neural.neuralContext, companyPhones: config.companyPhones, hotline: config.hotline,
   });
   neural.setCskhPack(cskhPack);
   const packs = (await loadPacks(join(ROOT, 'packs'))).filter((p) => p.id !== 'cskh').concat([cskhPack]);
+  let server;
+  const getLocalPort = () => server?.address?.()?.port || config.port || env.PORT || 3000;
   engine = createEngine({
     config, store, channel: adapters.multiChannel, mcp,
-    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir, publicBaseUrl: opts.publicBaseUrl ?? env.PUBLIC_BASE_URL ?? '' }) : null,
+    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir, publicBaseUrl: opts.publicBaseUrl ?? env.PUBLIC_BASE_URL ?? '', getLocalPort }) : null,
     brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
     editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
     registry: createRegistry(packs), gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
@@ -187,7 +189,7 @@ export async function createOmnichannelApp(opts = {}) {
   const receptionHtml = existsSync(RECEPTION_HTML_FILE) ? readFileSync(RECEPTION_HTML_FILE, 'utf8') : '';
   const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
 
-  const server = http.createServer((req, res) => {
+  server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const pathName = url.pathname;
     if (req.method === 'GET' && pathName === '/health') {

@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-12-05 · commit: 15a99b3
 > Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
@@ -28,6 +29,12 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-05 — Spec 021 (`T2101`–`T2105`): Vá Toàn Diện Vòng 5 → Vòng 6 `ZALO-R5-01..06` (`oz-kiem-dinh`, nhánh `021-va-toan-dien-vong-6`, gốc `b56ea5c`)
+
+- **Vì sao:** báo cáo Tái Kiểm Định Vòng 5 từ `oz/oz-kiem-dinh` (`b56ea5c`) xác nhận đóng chắc `ZALO-R4-05` (`3/3`), đạt `5/5` `Ca 1..5`, đạt `XNK-13`, đồng thời chỉ ra `4` phiếu `P1` (`ZALO-R5-01..04`) và `2` mục `P2` (`ZALO-R5-05..06`): `rep 1-1` lọt sang khóa học, chặn oan `in nhiệt Sony`/`gắn iPhone`/`logo chính hãng`/`luật SHTT`, `%\b` lỗi trên `vat 8%`; sót `passport`, `stk`/`mst` JSON & `()`, `CK 8` số, `%3Bsecret=`/`;refresh_token=`, CCCD `.jpg`; sót HS cách/`/`/`4+4`/10 số/`85076000 W`, ngoại tệ tiền tố, `nghìn`/`tỷ`/`500 đồng` & `evNums` lấy nhầm số nghị định; chưa truyền `hotline` xuống `createCskhPack`, lỗi `(1)` & `+84 (0)` ở `sdt`/`customers`; thiếu chiều sâu `XNK-04`/`10`/`23` và `4` điểm biên fallback/`{ thought: true }`; kèm siết port/scheme `matchLocalMedia`, cắt subpath `u.origin` và chặn traversal ở `public/webchat/widget.js:99`.
+- **Kết quả:** cập nhật `packs/cskh/router.js:7-58` (`214` dòng), `core/redact.js:15-93` (`173` dòng), `core/sanitizer.js:9-18` (`246` dòng), `core/text.js:21-48` (`86` dòng), `core/quyen-tool-policy.js:25-196` (`215` dòng), `core/quyen-agent-loop.js:98-99` (`253` dòng), `core/knowledge/oz-tri-thuc-co-so.json:30-158` (`19` thẻ), `core/sdt.js:18-24` (`212` dòng), `core/customers.js:33` (`254` dòng), `services/webchat-demo/server.js:132-144` (`270` dòng), `services/omnichannel/server.js:139-147` (`283` dòng), `packs/hs/vision.js:13-37` (`168` dòng), `core/webchat-security.js:90-95` (`171` dòng) và `public/webchat/widget.js:99-104` (`297` dòng).
+- **Kiểm thử:** bổ sung `packs/cskh/test/router-shtt-021.test.mjs:1`, `test/core/redact-021.test.mjs:1`, `test/core/grounding-xnk-021.test.mjs:1`, `test/core/hotline-media-021.test.mjs:1` cùng đồng bộ `test/core/knowledge-persona.test.mjs:73` và `packs/hs/test/vision-local-url.test.mjs:47`.
 
 ## 2026-12-05 — Spec 020 (`T2001`–`T2004`): Ổn định dứt điểm `ZALO-R4-05` & fallback sạch (nhánh `020-on-dinh-agent-vong-5`, gốc `15a99b3`)
 

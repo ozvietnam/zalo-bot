@@ -130,21 +130,18 @@ export async function createWebchatDemoApp(opts = {}) {
   handoff = createHandoff({ store, gate, config, now, log: (...a) => log.error?.('[demo-handoff]', ...a) });
 
   const cskhPack = createCskhPack({
-    enabled: true,
-    erpLeadClient: neural.erpLeadClient,
-    brainDecisions,
-    agentLoop: neural.agentLoop,
-    freightAdapter: neural.freightAdapter,
-    neuralContext: neural.neuralContext,
-    companyPhones: config.companyPhones,
+    enabled: true, erpLeadClient: neural.erpLeadClient, brainDecisions, agentLoop: neural.agentLoop,
+    freightAdapter: neural.freightAdapter, neuralContext: neural.neuralContext, companyPhones: config.companyPhones, hotline: config.hotline,
   });
   neural.setCskhPack(cskhPack);
 
   const basePacks = await loadPacks(join(ROOT, 'packs'));
   const registry = createRegistry(basePacks.filter((p) => p.id !== 'cskh').concat([cskhPack]));
+  let server;
+  const getLocalPort = () => server?.address?.()?.port || config.port || env.PORT || 3000;
   engine = createEngine({
     config, store, channel: adapters.multiChannel, mcp,
-    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir, publicBaseUrl: opts.publicBaseUrl ?? env.PUBLIC_BASE_URL ?? '' }) : null,
+    vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir, publicBaseUrl: opts.publicBaseUrl ?? env.PUBLIC_BASE_URL ?? '', getLocalPort }) : null,
     brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
     editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
     registry, gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
@@ -177,7 +174,7 @@ export async function createWebchatDemoApp(opts = {}) {
   const receptionHtml = demoPanel ? rawReceptionHtml.replace('<html ', '<html data-demo="1" ') : rawReceptionHtml;
   const receptionJs = existsSync(RECEPTION_JS_FILE) ? readFileSync(RECEPTION_JS_FILE, 'utf8') : '';
 
-  const server = http.createServer((req, res) => {
+  server = http.createServer((req, res) => {
     let pathName = new URL(req.url || '/', 'http://127.0.0.1').pathname;
     if (req.method === 'GET' && pathName === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });

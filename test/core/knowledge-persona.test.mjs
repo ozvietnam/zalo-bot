@@ -70,11 +70,11 @@ test('buildQuyenSystemHeader phân biệt kênh 1-1 / nhóm và hỗ trợ nhân
   assert.match(hCustom, /bạn/);
 });
 
-test('oz-tri-thuc-co-so.json nạp đủ 17 thẻ tri thức chuẩn OZ (12 cơ bản + 5 chuyên sâu 2026)', () => {
+test('oz-tri-thuc-co-so.json nạp đủ 19 thẻ tri thức chuẩn OZ (12 cơ bản + 7 chuyên sâu 2026)', () => {
   const hub = createKnowledgeHub({ filePath: KB_PATH });
   try {
-    assert.equal(hub.count, 17);
-    assert.equal(hub.topics.length, 17);
+    assert.equal(hub.count, 19);
+    assert.equal(hub.topics.length, 19);
   } finally {
     hub.close();
   }

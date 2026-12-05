@@ -89,7 +89,9 @@ export function canReadMetrics(req, metricsToken = '') {
 
 export function resolveSafeMediaBaseOrigin(req, publicBaseUrl = '') {
   const pub = String(publicBaseUrl || '').trim();
-  if (/^https?:\/\//i.test(pub)) return pub.replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(pub)) {
+    try { const u = new URL(pub); if (u.protocol === 'http:' || u.protocol === 'https:') return u.origin; } catch {}
+  }
   const host = String(req?.headers?.host || '').trim();
   if (SAFE_HOST_RE.test(host)) {
     const isLocal = /^(?:127\.0\.0\.1|localhost)(?::|$)/i.test(host);

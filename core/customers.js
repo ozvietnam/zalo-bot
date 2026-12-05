@@ -30,7 +30,7 @@ const normCompanyPhone = (raw) => normPhoneDigits(raw);
 export function extractPhone(text, companyPhones = new Set()) {
   // `null` cũng phải coi như không có số của công ty, không ném lỗi.
   const company = new Set([...(companyPhones ?? new Set())].map(normCompanyPhone).filter(Boolean));
-  const src = String(text ?? '');
+  const src = String(text ?? '').replace(/(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)\s*/gi, '$1 ');
   // Mỗi "chạy" là một dãy số, các số trong chạy có thể nối bằng `.` `-` hoặc khoảng trắng.
   const runs = src.match(/\d+(?:[.\-\s]+\d+)*/g) ?? [];
   for (const run of runs) {

@@ -6,16 +6,16 @@ const CHAY_SO = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
 const TU_KHOA_TK = '(?:stk|số\\s+tài\\s+khoản|so\\s+tai\\s+khoan|tài\\s+khoản|tai\\s+khoan|tk|chuy[eể]n\\s*(?:kho[aả]n|ti[eề]n)|chuy[eể]n\\s+(?:qua\\s+)?(?:nh|ng[aâ]n\\s*h[aà]ng)|ck|nh|ngân\\s+hàng|ngan\\s+hang|bank|vietcombank|vcb|techcombank|tcb|mbbank|mb\\s+bank|mb|acb|bidv|agribank|tpbank|vpbank|sacombank|vietinbank|ctg|vib|ocb|shb|msb|hdbank|eximbank|scb|lienvietpostbank|lpbank|bac\\s*a\\s*bank|baoviet\\s*bank|pvcombank|kienlongbank|nam\\s*a\\s*bank|seabank|pg\\s*bank|saigonbank|shinhan(?:\\s*bank)?|woori(?:\\s*bank)?)';
 const SO_STK = '(\\d[\\d\\s.\\-]{4,20}\\d|\\d{6,19})';
 // Nhóm 1 = từ khoá, nhóm 2 = dãy số (STK_SAU); nhóm 1 = dãy số, nhóm 2 = từ khoá (STK_TRUOC)
-const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s+[\\p{L}]+){0,5}\\s*[:#-]?\\s*${SO_STK}(?!\\d)`, 'giu');
+const STK_SAU = new RegExp(`(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:[^\\S\\n]+[\\p{L}().,-]+){0,8}(?:["']?[^\\S\\n]*[:#=-][^\\S\\n]*["']?|[^\\S\\n]+["']?)${SO_STK}(?!\\d)`, 'giu');
 const STK_TRUOC = new RegExp(`(?<!\\d)${SO_STK}(?:\\s*[:#-]?\\s*\\(\\s*|\\s*[:#-]\\s*|\\s+(?:tại|tai|của|cua)\\s+|\\s+)(?:(?:ngân\\s+hàng|ngan\\s+hang)\\s+)?(?<![\\p{L}\\p{N}])(${TU_KHOA_TK})(?![\\p{L}\\p{N}])(?:\\s*\\))?`, 'giu');
 // Mã HS viết có dấu chấm (8437.10.99) không bao giờ là số tài khoản
 const RE_MA_HS_CHAM = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?$/;
 // Ngữ cảnh nghiệp vụ hải quan ngay trước dãy số: tờ khai, mã HS, mã hàng...
 // `(?:\s*tk)?` để nhìn qua được cụm `tk` xen giữa: `tờ khai tk <số>` vẫn được bảo vệ
 const RE_NGHIEP_VU = /(?:tờ\s*khai|to\s*khai|mã\s*hs|ma\s*hs|hs\s*code|nhóm\s*hs|nhom\s*hs|mã\s*hàng|ma\s*hang)(?:\s*tk)?\s*[:#-]?\s*$/i;
-// 'tk', 'nh', 'ck' đứng một mình là từ khoá yếu (có thể trùng tờ khai / nhãn hiệu / chiết khấu), đòi >= 9 chữ số
-const RE_TU_KHOA_YEU = /^(?:tk|nh|ck)$/i;
-const RE_CHUYEN_KHOAN = /^chuy[eể]n\s*(?:kho[aả]n|ti[eề]n|qua)/iu;
+// 'tk', 'nh' đứng một mình là từ khoá yếu (trùng tờ khai / nhãn hiệu), đòi >= 9 chữ số; 'ck' và chuyển khoản đòi >= 8 chữ số
+const RE_TU_KHOA_YEU = /^(?:tk|nh)$/i;
+const RE_CHUYEN_KHOAN = /^(?:chuy[eể]n\s*(?:kho[aả]n|ti[eề]n|qua)|ck)$/iu;
 const RE_NGAY_THANG = /^(?:(?:0?[1-9]|[12]\d|3[01])[.\-](?:0?[1-9]|1[0-2])[.\-](?:19|20)\d{2}|(?:19|20)\d{2}[.\-](?:0?[1-9]|1[0-2])[.\-](?:0?[1-9]|[12]\d|3[01]))$/;
 const RE_TIEN_CHAM = /^\d{1,3}(?:\.\d{3})+$/;
 const RE_DON_VI_SAU = /^\s*(?:đ|đồng|vn[dđ]|usd|t[eệ]|rmb|triệu|nghìn|ngàn|tỷ|%|kg|g|mm|cm|m3|cbm|t[aấ]n|c[aá]i|chi[eế]c)(?![\p{L}\p{N}])/iu;
@@ -127,10 +127,10 @@ export function timKhoangStk(text) {
       if (RE_TIEN_CHAM.test(soRaw) && soRaw.endsWith('.000')) continue;
       const idx = sau ? m.index + m[0].lastIndexOf(soRaw) : m.index;
       // Ngữ cảnh nghiệp vụ hải quan ngay trước từ khóa hoặc ngay trước dãy số (cửa sổ 30 ký tự nhìn lui)
-      if (RE_NGHIEP_VU.test(src.slice(Math.max(0, m.index - 30), m.index))) continue;
-      if (sau && RE_NGHIEP_VU.test(src.slice(Math.max(0, idx - 30), idx))) continue;
-      // Từ khoá yếu (`tk`/`nh`/`ck`) đòi >= 9 chữ số; `chuyển khoản`/`chuyển qua NH` đòi >= 8 chữ số
-      const nguong = RE_TU_KHOA_YEU.test(tuKhoa) ? 9 : (RE_CHUYEN_KHOAN.test(tuKhoa) ? Math.max(min, 8) : min);
+      const pre = src.slice(Math.max(0, m.index - 30), m.index);
+      if (RE_NGHIEP_VU.test(pre) || (sau && RE_NGHIEP_VU.test(src.slice(Math.max(0, idx - 30), idx)))) continue;
+      // Từ khoá yếu (`tk`/`nh`, hoặc `hàng CK <HS>`) đòi >= 9 chữ số; `chuyển khoản`/`ck` còn lại đòi >= 8 chữ số
+      const nguong = (RE_TU_KHOA_YEU.test(tuKhoa) || (sau && /^ck$/i.test(tuKhoa) && /(?:^|[^\p{L}\p{N}])h[aà]ng\s+$/iu.test(pre) && !/(?:kh[aá]ch|ti[eề]n|c[oọ]c|tr[aả]|ng[aâ]n|nh[aà]|thanh\s+to[aá]n)\s+h[aà]ng\s+$/iu.test(pre))) ? 9 : (RE_CHUYEN_KHOAN.test(tuKhoa) ? Math.max(min, 8) : min);
       const soChuan = soRaw.replace(/\D/g, '');
       if (soChuan.length >= nguong && soChuan.length <= 19) {
         if (RE_DON_VI_SAU.test(src.slice(idx + soRaw.length, idx + soRaw.length + 14))) continue;
