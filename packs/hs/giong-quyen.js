@@ -3,7 +3,7 @@
 // không dồn tiêu đề in đậm, bỏ "(Tự động chọn gói N)", bỏ chân "Gõ menu", cảnh báo gợi ý 1 dòng ngắn.
 import { fmtHs } from './format.js';
 import { b } from './style.js';
-import { phanTichChinhSach, cleanSafe } from './render.js';
+import { phanTichChinhSach, cleanSafe, cleanHsDigits } from './render.js';
 import { tenNuoc } from './input.js';
 import { canCuThue, canCuChinhSach } from './can-cu.js';
 import { batNhanMucChot, docMucChot, dongMucChot } from './muc-chot.js';
@@ -34,8 +34,9 @@ export function renderPhanLoaiGiongQuyen({
   const top = phanLoai?.data && typeof phanLoai.data === 'object' ? phanLoai.data : phanLoai || {};
   const kq = top.ketQua && typeof top.ketQua === 'object' ? top.ketQua : top;
   const list = (Array.isArray(kq.results) && kq.results) || (Array.isArray(kq.suggestions) && kq.suggestions) || [];
-  const maCua = (x) => String(x?.hs || x?.hsCode || x?.maHs || '').replace(/\D/g, '');
-  const chinh = list.find((x) => maCua(x) === maHs) || list[0] || null;
+  const maHsSach = cleanHsDigits(maHs);
+  const maCua = (x) => cleanHsDigits(x?.hs || x?.hsCode || x?.maHs);
+  const chinh = (maHsSach && list.find((x) => maCua(x) === maHsSach)) || list[0] || null;
 
   const tData = thue && thue.ok !== false && !thue.isError ? (thue.data ?? thue) : null;
   const tx0 = tData ? (Array.isArray(tData.results) ? tData.results[0] : tData) : null;
@@ -65,8 +66,6 @@ export function renderPhanLoaiGiongQuyen({
   const nhanMa = dongGq ? 'mã gợi ý (chưa chốt) là' : 'mã phù hợp nhất là';
   const giaDinhSach = cleanSafe(giaDinh);
   const tenHien = cleanSafe(tenHang) || 'mặt hàng';
-  const maSo = cleanSafe(maHs);
-  const maHsSach = maSo && !maSo.includes('***') && /^\d{4,10}$/.test(maSo.replace(/[.\s-]/g, '')) ? maSo.replace(/\D/g, '') : '';
   const maHsFmt = maHsSach ? b(fmtHs(maHsSach)) : '—';
   const lines = [giaDinhSach
     ? `Dạ theo giả định ${giaDinhSach} thì ${nhanMa} ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`

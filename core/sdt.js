@@ -16,7 +16,7 @@ export const DEFAULT_COMPANY_PHONES = Object.freeze(new Set(['0972433318']));
 
 const EXT_KW_PATTERN = '(?:(?:ext|m[aá]y\\s+(?:nh[aá]nh|l[eẻ])|nh[aá]nh|l[eẻ]|line)[:.\\-]?|#)';
 export const EXT_KEYWORD_RE = new RegExp(`(?:\\(\\s*${EXT_KW_PATTERN}\\s*\\d{1,4}\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))`, 'giu');
-const EXT_TAIL_RE = new RegExp(`(?<=\\d[\\d\\s.()-]{7,})(?:\\(\\s*(?:${EXT_KW_PATTERN}\\s*\\d{1,4}|\\d{1,3})\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))[\\s\\S]*$`, 'iu');
+const EXT_TAIL_RE = new RegExp(`(?<=\\d[\\d\\s.()\\-–—\\u2212]{7,})(?:\\(\\s*(?:${EXT_KW_PATTERN}\\s*\\d{1,4}|\\d{1,3})\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))[\\s\\S]*$`, 'iu');
 export const INTL_ZERO_PAREN_RE = /(?<![\d])(\+?84|0084)\s*\(\s*0\s*\)\s*/gi;
 
 /** Chuẩn hoá SĐT về chỉ chữ số; chuẩn hoá đầu 0084 (13/14 số), 840 (12/13 số), 84 (11/12 số) -> 0 + 9/10 số. */
@@ -69,11 +69,12 @@ export const isDomestic = (d) => d.length === 10 && d[0] === '0' && '35789'.incl
  * không phải dạng quốc tế hợp lệ).
  */
 export const isInternational = (d) => d.length === 11 && d.startsWith('84') && '35789'.includes(d[2]);
+const VN_84_RE = /^84(?:2|3[2-9]|5[25689]|7[06-9]|8[1-9]|9\d)/;
 
 /** Chuẩn hoá dãy chữ số thành SĐT `0...` nếu hợp lệ (nội địa 10/11 số hoặc quốc tế 84/840/0084); ngược lại null. */
 export function matchPhoneDigits(d, coMaHs = false) {
   if (isDomestic(d) || (d.length === 11 && d.startsWith('02'))) return d;
-  if (isInternational(d)) return '0' + d.slice(2);
+  if (isInternational(d)) return coMaHs && !VN_84_RE.test(d) ? null : '0' + d.slice(2);
   if (!coMaHs && d.length === 12 && d.startsWith('842')) return '0' + d.slice(2);
   if (!coMaHs && d.length === 12 && d.startsWith('840') && '35789'.includes(d[3])) return '0' + d.slice(3);
   if (!coMaHs && d.length === 13 && d.startsWith('8402')) return '0' + d.slice(3);
@@ -86,7 +87,7 @@ export function matchPhoneDigits(d, coMaHs = false) {
 // ở đây RỘNG HƠN (thêm ngoặc) vì để che thì phải an toàn hơn lõi, không được
 // hẹp hơn: cái lõi nhận thì ở đây phải che hết.
 // Một nơi khai lớp dấu phân tách để "chạy" và cách tách nhóm không trôi lệch nhau.
-const LOP_DAU = '.\\-\\s()';
+const LOP_DAU = '.\\-–—\\u2212\\s()';
 // Dấu phân tách (một hoặc nhiều dấu liên tiếp); nhóm giữ lại để tính vị trí.
 const DICH = new RegExp(`([${LOP_DAU}]+)`);
 // "Chạy" chữ số: các nhóm số nối lại bằng dấu cách / chấm / gạch / ngoặc.
@@ -103,7 +104,7 @@ export function batDauBangMaHs(nhom, i, j) {
   for (let k = i; k <= j; k += 1) {
     const seg = nhom.slice(i, k + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('.');
     if (looksLikeHsCode(seg)) return true;
-    if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0') && (full.length === 11 || !/^84[02]/.test(full))) return true;
+    if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0') && (full.length === 11 || !/^84(?:2|0[35789])/.test(full))) return true;
   }
   return false;
 }
@@ -120,15 +121,15 @@ export function batDauBangMaHs(nhom, i, j) {
  * (vd `0.500.000.000`) cũng bị che — che nhầm còn hơn lộ số điện thoại.
  * BẤT BIẾN: che phải phủ hết mọi thứ lõi nhận (`isDomestic`/`isInternational`).
  */
-const laSoDienThoai = (d, coMaHs) => {
+const laSoDienThoai = (d, coMaHs, keep8471 = false) => {
   if ((d.length === 10 && d[0] === '0') || (d.length === 11 && /^0[12]/.test(d))) return true;
   if (d.length === 11 && d.startsWith('84')) {
     // Chữ số thứ 3 ∉ {3,5,7,8,9} ⇒ lõi KHÔNG nhận là SĐT; nếu lát cắt còn bắt
     // đầu bằng mã HS hợp lệ thì đây là mã HS đứng cạnh số → không che.
-    if (coMaHs && !'35789'.includes(d[2])) return false;
+    if (coMaHs && (!'35789'.includes(d[2]) || (!VN_84_RE.test(d) && !keep8471))) return false;
     return true;
   }
-  if (d.length === 12 && /^84[012]/.test(d)) return !coMaHs;
+  if (d.length === 12 && /^84(?:2|0[35789])/.test(d)) return !coMaHs;
   if (d.length === 13 && /^840[12]/.test(d)) return !coMaHs;
   if ((d.length === 13 && d.startsWith('0084')) || (d.length === 14 && /^0084[012]/.test(d))) return true;
   return false;
@@ -175,15 +176,17 @@ function spansTrong(src, allow = null) {
         if (matchedPrev && j > i) {
           const sep = scanSrc.slice(nhom[j - 1].e, nhom[j].s);
           const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(scanSrc.slice(nhom[j].e));
-          if (isTrailingParen || (dPrev.length >= 10 && /^\s+[-–—]\s+$/.test(sep)) || (allow && allow.has(normPhoneDigits(dPrev)))) break;
+          if (isTrailingParen || (dPrev.length >= 10 && /^\s*[-–—\u2212]\s+$/.test(sep)) || (allow && allow.has(normPhoneDigits(dPrev)))) break;
         }
         let d = '';
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
         if (d.length > 14) break; // số dài hơn 14 chữ số không phải số điện thoại
         // Chỉ lát bắt đầu bằng `84` mới cần biết nó có bắt đầu bằng mã HS không.
-        const coMaHs = (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
+        const hasPlus = nhom[i].s > 0 && scanSrc[nhom[i].s - 1] === '+';
+        const coMaHs = !hasPlus
+          && (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
           && batDauBangMaHs(nhom, i, j);
-        if (laSoDienThoai(d, coMaHs)) {
+        if (laSoDienThoai(d, coMaHs, nhom[i].d.length === 8 && d.startsWith('8471'))) {
           spans.push([nhom[i].s, nhom[j].e]);
           matchedPrev = true;
           dPrev = d;

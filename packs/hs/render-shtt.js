@@ -2,7 +2,7 @@
 // Tách khỏi render.js để giữ Điều VI của hiến pháp (mỗi tệp dưới 300 dòng): bản vá #169 làm render.js
 // phình từ 446 lên 585 dòng (soát #169 [S9]). Dùng clip/businessText/renderError của render.js,
 // render.js KHÔNG import lại tệp này nên không có vòng import.
-import { clip, businessText, renderError, laChuaDongY } from './render.js';
+import { clip, businessText, renderError, laChuaDongY, cleanSafe } from './render.js';
 
 // Cổng trả khuôn khoá tiếng Anh lồng nhiều tầng (reasons/evidence/scope/suggestions/disclaimer). Trước đây khối này
 // rơi vào renderGeneric nên khách Zalo đọc nguyên khoá JSON và thấy miễn trừ hai lần. Ở đây CHỈ lấy ra vài dữ kiện
@@ -17,8 +17,8 @@ export const NGUONG_GIONG_ANH = 60;
  * (đèn ĐỎ sai + trừ điểm vô ích), chỉ nhắc một dòng — issue #169.
  */
 export function nhacNhanChung(chu) {
-  const t = clip(chu, 40);
-  const hien = t.length <= 4 ? t.toUpperCase() : t;
+  const t = clip(cleanSafe(chu), 40);
+  const hien = t ? (t.length <= 4 ? t.toUpperCase() : t) : 'Từ này';
   return `ℹ️ ${hien} không phải nhãn hiệu ạ — khi khai, anh/chị ghi "không nhãn hiệu" hoặc đúng nhãn in trên hàng nhé.`;
 }
 
@@ -52,7 +52,7 @@ function nhanTimThay(d) {
  * nên không dùng được cho việc này (soát #169 [S10]).
  */
 const coTraDanhSach = (d) => KHOA_DANH_SACH.some((k) => Array.isArray(d?.[k]));
-const tenNhanCua = (x) => String(dauTien(x, ['ten', 'tenNhan', 'nhan', 'nhanGiong', 'nhanHieu', 'name', 'markName', 'trademark']) || '').trim();
+const tenNhanCua = (x) => cleanSafe(dauTien(x, ['ten', 'tenNhan', 'nhan', 'nhanGiong', 'nhanHieu', 'name', 'markName', 'trademark']) || '').trim();
 /**
  * Nhãn đại diện khi Cổng trả điểm tương đồng mà không trả tên: so logo bằng ảnh có thể khớp một
  * nhãn HÌNH (không có phần chữ). Bỏ mục đó đi là xoá mất cảnh báo — logo giống 99% mà khách được
@@ -139,10 +139,14 @@ function nhomNice(d) {
 /** Chủ nhãn: lấy từ trường riêng, nếu không có thì bóc từ câu lý do tiếng Việt của Cổng. */
 function chuNhanShtt(d) {
   const truong = dauTien(d || {}, ['chuNhan', 'chuSoHuu', 'nguoiSoHuu', 'chuDon', 'owner', 'applicant', 'holder']);
-  if (truong) return clip(typeof truong === 'object' ? tenNhanCua(truong) || '' : truong, 140) || null;
+  if (truong) {
+    const s = cleanSafe(typeof truong === 'object' ? tenNhanCua(truong) || '' : truong);
+    return s ? clip(s, 140) : null;
+  }
   const lyDo = [dauTien(d || {}, ['reasons', 'lyDo', 'ketLuan', 'tomTat'])].flat().filter((x) => typeof x === 'string').join(' ');
   const m = lyDo.match(/ch[uủ]\s+nh[aã]n\s*(?:hi[eệ]u)?\s*[:\-]\s*([^.;\n]{2,140})/i);
-  return m ? clip(m[1], 140) : null;
+  const s = m ? cleanSafe(m[1]) : '';
+  return s ? clip(s, 140) : null;
 }
 
 /** Việc nên làm: câu Cổng gợi ý nếu sạch, không có thì câu mặc định theo đèn. */
@@ -214,7 +218,7 @@ export function renderShtt(r, { tenNhan = '', chiTiet = false, anh = false } = {
       MIEN_TRU_SHTT_ANH].join('\n');
   }
 
-  const ten = clip(tenNhan || tenNhanCua(d) || ds.map(tenNhanCua).find(Boolean) || '', 80);
+  const ten = clip(cleanSafe(tenNhan) || tenNhanCua(d) || ds.map(tenNhanCua).find(Boolean) || '', 80);
   const nhan = ten ? `Nhãn "${ten}"` : 'Nhãn hiệu này';
   const den = denShtt(d);
   const nhom = nhomNice(d);
@@ -233,9 +237,9 @@ export function renderShtt(r, { tenNhan = '', chiTiet = false, anh = false } = {
     const tenDs = [...new Set(ds.map(tenNhanCua).filter(Boolean))].slice(0, 5);
     if (tenDs.length) l.push(`Nhãn đã đăng ký tìm thấy: ${clip(tenDs.join(', '), 300)}`);
     const sc = d.scope || d.phamVi || {};
-    const nguon = [dauTien(d, ['sources', 'nguonDuLieu']) ?? dauTien(sc, ['sources', 'nguonDuLieu'])].flat().filter((x) => typeof x === 'string');
+    const nguon = [dauTien(d, ['sources', 'nguonDuLieu']) ?? dauTien(sc, ['sources', 'nguonDuLieu'])].flat().filter((x) => typeof x === 'string').map((x) => cleanSafe(x)).filter(Boolean);
     if (nguon.length) l.push(`Nguồn dữ liệu: ${clip(nguon.join(', '), 200)}`);
-    const moc = dauTien(d, ['dataAsOf', 'asOf', 'mocDuLieu']) ?? dauTien(sc, ['dataAsOf', 'asOf', 'mocDuLieu']);
+    const moc = cleanSafe(dauTien(d, ['dataAsOf', 'asOf', 'mocDuLieu']) ?? dauTien(sc, ['dataAsOf', 'asOf', 'mocDuLieu']));
     if (moc) l.push(`Dữ liệu cập nhật: ${clip(moc, 40)}`);
   }
 
