@@ -11,6 +11,25 @@
 /** Chuẩn hoá một số về dạng chỉ chữ số. */
 const digitsOf = (s) => String(s ?? '').replace(/\D/g, '');
 
+export const DEFAULT_HOTLINE = '0972 433 318';
+export const DEFAULT_COMPANY_PHONES = Object.freeze(new Set(['0972433318']));
+
+/** Chuẩn hoá SĐT về chỉ chữ số; nếu 11 số bắt đầu bằng 84 -> 0 + 9 số. */
+export function normPhoneDigits(raw) {
+  const d = digitsOf(raw);
+  return d.length === 11 && d.startsWith('84') ? '0' + d.slice(2) : d;
+}
+
+const isCompanyDigits = (d) => ((d.length === 10 || d.length === 11) && d[0] === '0') || (d.length === 12 && d.startsWith('84')) || (d.length === 13 && d.startsWith('0084'));
+
+/** Tạo Set SĐT công ty đã chuẩn hoá, luôn gồm hotline mặc định + các số hợp lệ trong list. */
+export function buildCompanyPhoneSet(list = []) {
+  const out = new Set(DEFAULT_COMPANY_PHONES);
+  const items = typeof list === 'string' ? list.split(',') : (list ?? []);
+  for (const raw of items) { const d = normPhoneDigits(raw); if (isCompanyDigits(d)) out.add(d); }
+  return out;
+}
+
 /**
  * Mã HS có phải không? Mã HS dài 8 hoặc 10 số, không bắt đầu bằng `0`.
  * Nếu chuỗi có dấu tách thì nhóm số phải đúng dạng 4+2+2 (8 số) hoặc
@@ -156,23 +175,24 @@ function spansTrong(src) {
  * @param {string} text
  * @returns {Array<[number, number]>}
  */
-export function findPhoneSpans(text) {
-  return spansTrong(String(text ?? '').normalize('NFKC'));
+export function findPhoneSpans(text) { return spansTrong(String(text ?? '').normalize('NFKC')); }
+
+function toAllowSet(allowPhones) {
+  if (!allowPhones) return null;
+  const items = typeof allowPhones === 'string' ? [allowPhones] : allowPhones?.[Symbol.iterator] ? allowPhones : [];
+  const allow = new Set();
+  for (const p of items) { const d = normPhoneDigits(p); if (d) allow.add(d); }
+  return allow.size ? allow : null;
 }
 
-/**
- * Che mọi số điện thoại trong văn bản bằng `***`; trả về văn bản đã che.
- * Chuẩn hoá NFKC TRƯỚC khi quét để chữ số toàn rộng (`０９１２…`) cũng bị che.
- */
-export function cheSdt(text) {
+/** Che mọi số điện thoại trong văn bản bằng `***` (giữ nguyên số trong `opts.allowPhones` nếu truyền). */
+export function cheSdt(text, opts = {}) {
   const src = String(text ?? '').normalize('NFKC');
-  const spans = spansTrong(src);
+  let spans = spansTrong(src);
+  const allow = spans.length ? toAllowSet(opts?.allowPhones) : null;
+  if (allow) spans = spans.filter(([s, e]) => !allow.has(normPhoneDigits(src.slice(s, e))));
   if (!spans.length) return src;
-  let ra = '';
-  let cur = 0;
-  for (const [s, e] of spans) {
-    ra += src.slice(cur, s) + '***';
-    cur = e;
-  }
+  let ra = '', cur = 0;
+  for (const [s, e] of spans) { ra += src.slice(cur, s) + '***'; cur = e; }
   return ra + src.slice(cur);
 }

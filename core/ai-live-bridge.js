@@ -2,7 +2,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { chuanHoaCauDoc } from './giong-noi.js';
 import { redact, findLeak } from './redact.js';
-import { cheSdt } from './sdt.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 
 const ROUTE_PATH = '/api/brain/ai-live-v1';
 const CHANNELS = new Set(['live', 'web-1-1']);
@@ -54,15 +54,15 @@ function readJsonBody(req, maxBytes) {
   });
 }
 
-function sanitizeValue(val) {
+function sanitizeValue(val, companyPhones) {
   if (typeof val === 'string') {
-    const masked = cheSdt(redact(val));
+    const masked = cheSdt(redact(val), { allowPhones: companyPhones });
     return findLeak(masked) ? '***' : masked;
   }
-  if (Array.isArray(val)) return val.map(sanitizeValue);
+  if (Array.isArray(val)) return val.map((v) => sanitizeValue(v, companyPhones));
   if (val && typeof val === 'object') {
     const out = {};
-    for (const [k, v] of Object.entries(val)) out[k] = sanitizeValue(v);
+    for (const [k, v] of Object.entries(val)) out[k] = sanitizeValue(v, companyPhones);
     return out;
   }
   return val;
@@ -75,6 +75,7 @@ export function createAiLiveBridge({
   maxPerMin = 40,
   maxBodyBytes = 65536,
   onAsk,
+  companyPhones = DEFAULT_COMPANY_PHONES,
   now = () => new Date(),
   log = console,
 } = {}) {
@@ -120,19 +121,19 @@ export function createAiLiveBridge({
     const rawDisplay = typeof raw === 'string' ? raw : (raw?.vanBanHienThi ?? raw?.text ?? raw?.reply ?? '');
     const rawSpeech = typeof raw === 'object' && raw?.loiNoi != null ? raw.loiNoi : rawDisplay;
 
-    const maskedDisplay = cheSdt(redact(String(rawDisplay ?? ''))).trim();
+    const maskedDisplay = cheSdt(redact(String(rawDisplay ?? '')), { allowPhones: companyPhones }).trim();
     const displayLeaked = Boolean(findLeak(maskedDisplay));
     const vanBanHienThi = !maskedDisplay || displayLeaked ? SAFE_TEXT : maskedDisplay;
 
-    const maskedSpeech = cheSdt(redact(String(rawSpeech ?? ''))).trim();
+    const maskedSpeech = cheSdt(redact(String(rawSpeech ?? '')), { allowPhones: companyPhones }).trim();
     const speechSrc = displayLeaked || findLeak(maskedSpeech) || !maskedSpeech ? vanBanHienThi : maskedSpeech;
-    let loiNoi = cheSdt(redact(chuanHoaCauDoc(speechSrc))).trim();
+    let loiNoi = cheSdt(redact(chuanHoaCauDoc(speechSrc)), { allowPhones: companyPhones }).trim();
     if (!loiNoi || findLeak(loiNoi)) loiNoi = chuanHoaCauDoc(SAFE_TEXT);
 
-    const congCu = Array.isArray(raw?.congCu) ? raw.congCu.map(sanitizeValue) : [];
+    const congCu = Array.isArray(raw?.congCu) ? raw.congCu.map((v) => sanitizeValue(v, companyPhones)) : [];
     const bangChungCongCu = Array.isArray(raw?.bangChungCongCu)
-      ? raw.bangChungCongCu.map(sanitizeValue)
-      : (raw?.bangChungCongCu != null ? [sanitizeValue(raw.bangChungCongCu)] : []);
+      ? raw.bangChungCongCu.map((v) => sanitizeValue(v, companyPhones))
+      : (raw?.bangChungCongCu != null ? [sanitizeValue(raw.bangChungCongCu, companyPhones)] : []);
 
     return sendJson(res, 200, {
       ok: true,

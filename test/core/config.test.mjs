@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadConfig } from '../../core/config.js';
+import { loadConfig, loadSharedConfig } from '../../core/config.js';
 
 const min = { ZALO_BOT_TOKEN: 'x' };
 
@@ -23,7 +23,7 @@ test('mặc định với env tối thiểu', () => {
   assert.equal(cfg.hotline, '0972 433 318');
   assert.ok(cfg.allowUsers instanceof Set && cfg.allowUsers.size === 0);
   assert.ok(cfg.staffUsers instanceof Set);
-  assert.ok(cfg.companyPhones instanceof Set && cfg.companyPhones.size === 0);
+  assert.ok(cfg.companyPhones instanceof Set && cfg.companyPhones.has('0972433318') && cfg.companyPhones.size === 1);
   assert.deepEqual(cfg.bannedPatterns, []);
   assert.deepEqual(cfg.botNames, []);
   assert.equal(Object.isFrozen(cfg), true);
@@ -56,7 +56,7 @@ test('danh sách, regex, số điện thoại', () => {
   assert.equal(cfg.bannedPatterns[0].test('0985 559'), true);
   assert.equal(cfg.bannedPatterns.length, 2);
   assert.deepEqual(cfg.botNames, ['OZ Bot', 'Bot']);
-  assert.deepEqual([...cfg.companyPhones], ['0985559918', '0912345678', '0987654321']);
+  assert.deepEqual([...cfg.companyPhones], ['0985559918', '0912345678', '0987654321', '0972433318']);
   assert.equal(cfg.capChatDay, 3);
 });
 
@@ -87,4 +87,36 @@ test('MENU_SO_0_3: cờ menu số 0–3 TẮT mặc định, bật bằng 1/true
   for (const tat of ['0', 'false', 'on', 'bật', '']) {
     assert.equal(loadConfig({ ...min, MENU_SO_0_3: tat }).menuSo03, false, `MENU_SO_0_3=${tat} phải TẮT`);
   }
+});
+
+test('ZALO-R2-08 #5: loadSharedConfig không đòi ZALO_BOT_TOKEN, gộp normPhone(hotline) vào companyPhones', () => {
+  const shared = loadSharedConfig({});
+  assert.equal(Object.isFrozen(shared), true);
+  assert.equal(shared.hotline, '0972 433 318');
+  assert.deepEqual([...shared.companyPhones], ['0972433318']);
+  assert.equal(shared.dataDir, './data');
+  assert.equal(shared.voiceReplies, 'summary');
+  assert.equal(shared.webchatPublicUrl, 'https://letan-web.uythacnhapkhau.com');
+  assert.equal(shared.publicBaseUrl, 'https://chatbot.uythacnhapkhau.com');
+  assert.deepEqual(shared.bannedPatterns, []);
+
+  const custom = loadSharedConfig({
+    HOTLINE: '+84 911 222 333',
+    COMPANY_PHONES: '0985 559 918',
+    BANNED_PATTERNS: 'secret-x;;no-go',
+    STAFF_CHAT_ID: 'grp-staff',
+    BOT_NAMES: 'Quyên, OZ',
+    METRICS_TOKEN: 'tok-m',
+    WEBCHAT_PUBLIC_URL: 'https://wc.example.test',
+  });
+  assert.deepEqual([...custom.companyPhones], ['0985559918', '0911222333']);
+  assert.equal(custom.bannedPatterns.length, 2);
+  assert.equal(custom.bannedPatterns[0].test('SECRET-X'), true);
+  assert.equal(custom.staffChatId, 'grp-staff');
+  assert.deepEqual(custom.botNames, ['Quyên', 'OZ']);
+  assert.equal(custom.metricsToken, 'tok-m');
+  assert.equal(custom.webchatPublicUrl, 'https://wc.example.test');
+  assert.throws(() => loadSharedConfig({ PORT: '0' }), /PORT/);
+  assert.throws(() => loadSharedConfig({ BANNED_PATTERNS: '(' }), /BANNED_PATTERNS/);
+  assert.throws(() => loadConfig({}), /ZALO_BOT_TOKEN/);
 });

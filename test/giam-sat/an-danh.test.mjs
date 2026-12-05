@@ -268,4 +268,16 @@ test('OZV-668: Không che nhầm mã HS 8 số hoặc tờ khai khi đi kèm ch�
   assert.equal(anDanhVanBan(`ACB: ${hsCham0}`), `ACB: ${hsCham0}`);
 });
 
+test('ZALO-R2-06: anDanhVanBan che Email & CCCD (liền + cách) nhưng vẫn giữ nguyên tờ khai tk <12 số>', () => {
+  const cccdLien = '001' + '090123456';
+  const cccdCach = '001 ' + '090 123 456';
+  const soTk12 = '105234' + '567890';
+  const out = anDanhVanBan(`Email: khach@example.com/test | CCCD: ${cccdLien} | Phụ: ${cccdCach} | tờ khai tk ${soTk12}`);
+  assert.equal(out.includes('khach@example.com'), false);
+  assert.ok(out.includes('[EMAIL]/test'));
+  assert.equal(out.includes(cccdLien), false);
+  assert.equal(out.includes(cccdCach), false);
+  assert.ok(out.includes(`tờ khai tk ${soTk12}`));
+});
+
 

@@ -644,3 +644,30 @@ test('OZV-2298: mã HS 10 số 0-đầu sau ngữ cảnh "mã hs" không bị fi
   assert.equal(stk.anonymizedText.includes(stkTran10), false, 'STK 10 số có từ khoá phải che');
   assert.ok(stk.anonymizedText.includes('[STK]'), 'STK 10 số → [STK]');
 });
+
+test('ZALO-R2-06: anonymizePrompt che Email & CCCD (liền + cách), bảo toàn [STK], MST TT105, mã đơn và tờ khai tk <12 số>', () => {
+  const cccdLien = '001' + '090123456';
+  const cccdCach = '001 ' + '090 123 456';
+  const stk12 = '1234' + '5678' + '9012';
+  const tk12 = '105234' + '567890';
+  const { anonymizedText } = anonymizePrompt({
+    text: `Email: khach@example.com/test | CCCD: ${cccdCach} | Cũ: ${cccdLien} | STK ${stk12} | tờ khai tk ${tk12} | MST 0100109106 | đơn ${maDon14}`,
+    customerName: TEN_A,
+    convId: 'zalo-r2-06'
+  });
+  assert.equal(anonymizedText.includes('khach@example.com'), false);
+  assert.ok(anonymizedText.includes('[EMAIL]/test'));
+  assert.equal(anonymizedText.includes(cccdCach), false);
+  assert.equal(anonymizedText.includes(cccdLien), false);
+  assert.ok(anonymizedText.includes('[STK]'));
+  assert.ok(anonymizedText.includes(`tờ khai tk ${tk12}`));
+  assert.ok(anonymizedText.includes('0100109106'));
+  assert.ok(anonymizedText.includes(maDon14));
+
+  const cccdKw = anonymizePrompt({
+    text: `CCCD: ${cccdLien}`,
+    customerName: TEN_A,
+    convId: 'zalo-r2-06-kw'
+  });
+  assert.equal(cccdKw.anonymizedText.includes(cccdLien), false);
+});

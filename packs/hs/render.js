@@ -5,7 +5,8 @@
 import { fmtHs } from './format.js';
 import { tenNuoc } from './input.js';
 // Ngoại lệ có chủ ý với luật "gói chỉ import core/types.js": dùng đúng một bộ dò lộ của cửa gửi (Hiến pháp IX), không chép bản thứ hai.
-import { findLeak } from '../../core/redact.js';
+import { findLeak, redact } from '../../core/redact.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
 import { b, balanceTags } from './style.js';
 import { locCauHoiCong } from './cong-duyet-cau-hoi.js';
 
@@ -309,7 +310,7 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const lyDo = (x) => String(x?.reason || x?.reasoning || x?.lyDo || '').replace(/;?\s*Nguồn:.*$/i, '').trim();
   const chinh = list.find((x) => maCua(x) === maHs) || null;
 
-  const ten = String(tenHang || '');
+  const ten = cheSdt(redact(String(tenHang || '')), { allowPhones: DEFAULT_COMPANY_PHONES });
   const l = [`{b}🔍 Hàng:{/b} "${ten.length > 120 ? `${ten.slice(0, 120).replace(/\s+\S*$/, '')}…` : ten}"`, ''];
   const conf = chinh?.confidence != null ? ` (${scalar('confidence', chinh.confidence)})` : '';
   l.push(`{b}✅ Mã HS đề xuất: ${fmtHs(maHs)}{/b}${conf}`);

@@ -6,6 +6,10 @@ import { specsToText } from './vision.js';
 import { result } from './flow-turn.js';
 import { trenHoSo, themCauDan } from './chay-goi.js';
 import { layHoSo, themAnh, mauThuan, dongDangTra, duDeTra } from './ho-so.js';
+import { redact } from '../../core/redact.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
+
+const cleanOcr = (v) => cheSdt(redact(String(v ?? '')), { allowPhones: DEFAULT_COMPANY_PHONES });
 
 /** Lỗi ném ra để index.js trả câu "Chưa đọc được ảnh" như cũ. Caption: lõi đã bỏ "@Tên bot". */
 export async function photoFlow(turn, ctx, st) {
@@ -40,6 +44,8 @@ export async function photoFlow(turn, ctx, st) {
   const oHoSo = (h) => JSON.stringify([h.moTa, h.chatLieu, h.congDung, h.thongSo, h.thuongHieu, h.model]);
   const anhThemDuKien = oHoSo(hoSo) !== oHoSo(hoSoTruoc);
   s.hoSo = hoSo;
+  const mauSafe = cleanOcr(mau);
+  const chuAnhSafe = sp.chuTrongAnh ? cleanOcr(sp.chuTrongAnh).slice(0, 300) : '';
   // Ảnh ngược hướng mô tả chữ (chữ "ON OFF" trên núm ↔ chốt kẹp cơ khí) → HỎI LẠI MỘT CÂU,
   // không tự chọn bên ảnh (issue #170, yêu cầu 1).
   const mt = mauThuan(hoSo);
@@ -50,14 +56,14 @@ export async function photoFlow(turn, ctx, st) {
     // "ok"/"vâng"/"dạ" nếu không có cờ này, và câu hỏi lại thành vô ích (điểm [S12] của người soát).
     s.choXacNhanAnh = null;
     s.choKhachTraLoi = true;
-    const ll = ['📷 Thông số bot đọc được từ ảnh:', '', mau];
-    if (sp.chuTrongAnh) ll.push('', `Chữ trong ảnh: "${String(sp.chuTrongAnh).slice(0, 300)}"`);
-    ll.push('', `❓ ${mt.cauHoi}`, '', 'ℹ️ Đọc ảnh bằng AI có thể nhầm — luôn kiểm lại trước khi dùng.');
+    const ll = ['📷 Thông số bot đọc được từ ảnh:', '', mauSafe];
+    if (chuAnhSafe) ll.push('', `Chữ trong ảnh: "${chuAnhSafe}"`);
+    ll.push('', `❓ ${cleanOcr(mt.cauHoi)}`, '', 'ℹ️ Đọc ảnh bằng AI có thể nhầm — luôn kiểm lại trước khi dùng.');
     return result(st, [clipReply(ll.join('\n'))]);
   }
-  const l = ['📷 Thông số bot đọc được từ ảnh:', '', mau];
-  if (sp.chuTrongAnh) l.push('', `Chữ trong ảnh: "${String(sp.chuTrongAnh).slice(0, 300)}"`);
-  if (Array.isArray(sp.khongChac) && sp.khongChac.length) l.push(`⚠️ Chưa chắc: ${sp.khongChac.slice(0, 5).join('; ')}`);
+  const l = ['📷 Thông số bot đọc được từ ảnh:', '', mauSafe];
+  if (chuAnhSafe) l.push('', `Chữ trong ảnh: "${chuAnhSafe}"`);
+  if (Array.isArray(sp.khongChac) && sp.khongChac.length) l.push(`⚠️ Chưa chắc: ${sp.khongChac.slice(0, 5).map(cleanOcr).join('; ')}`);
 
   // ẢNH ĐI CHUNG HỒ SƠ (issue #177, yêu cầu 4). Ảnh tới TRONG LÚC lượt phân loại của mạch còn
   // chạy = khách đang bổ sung dữ kiện cho CHÍNH món đang tra, không mở việc mới. Trước bản vá bot
@@ -74,7 +80,7 @@ export async function photoFlow(turn, ctx, st) {
       clipReply(l.join('\n')));
   }
 
-  if (duDeTra(hoSo)) l.push('', dongDangTra(hoSo));
+  if (duDeTra(hoSo)) l.push('', cleanOcr(dongDangTra(hoSo)));
   l.push('', '👉 Đúng thì gõ "ok" để phân loại mã HS.', '👉 Sai/thiếu: copy khung trên, sửa rồi gửi lại.', 'ℹ️ Đọc ảnh bằng AI có thể nhầm — luôn kiểm lại trước khi dùng.');
   if (!tn || tn.has('kiem_tra_shtt_anh')) l.push('(Ảnh logo/nhãn hiệu? Gõ "6" rồi gửi lại ảnh để kiểm sở hữu trí tuệ.)');
   return result(st, [clipReply(`${l.join('\n')}\n\n${footer}`)]);
