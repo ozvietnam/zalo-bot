@@ -233,5 +233,18 @@ describe('Spec 028 — Vá toàn diện Vòng 8 → Vòng 9 (R8-01, R8-04, R8-05
     const baseSection = loopSrc.slice(loopSrc.indexOf('const BASE_SYSTEM ='), loopSrc.indexOf('const repairHint ='));
     assert.equal(baseSection.includes('->'), false);
     assert.match(baseSection, /chưa bắt buộc áp dụng/);
+    assert.equal(baseSection.includes('mở đầu kết luận bác bỏ'), false);
+
+    const brainSrc = readFileSync(join(ROOT, 'core', 'receptionist-brain.js'), 'utf8');
+    const sysSection = brainSrc.slice(brainSrc.indexOf('const SYSTEM_PROMPT ='), brainSrc.indexOf('export function createReceptionistBrain'));
+    assert.equal(sysSection.includes('mở đầu bác bỏ'), false);
+
+    const cardCo = kb.theTriThuc.find((c) => c.id === 'co-mau-e-acfta');
+    assert.ok(cardCo);
+    for (const tok of ['0%', '124/2026/TT-BTC', 'không mặc nhiên chấp nhận', 'Ô số 13', 'Ô số 7', 'Ô số 10']) {
+      assert.ok(cardCo.noiDung.includes(tok), `Thiếu "${tok}" trong co-mau-e-acfta`);
+    }
+    const coCheck = verifyGroundedReply('Hải quan VN không mặc nhiên chấp nhận cho hưởng thuế 0% theo 12/2019/TT-BCT, 33/2023/TT-BTC và 124/2026/TT-BTC.', { evidence: [cardCo.noiDung] });
+    assert.equal(coCheck.ok, true);
   });
 });

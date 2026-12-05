@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-05 · commit: a7f96fd
 > Cập nhật: 2026-12-05 · commit: 79279bf
 > Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-12-05 · commit: 15a99b3
@@ -31,7 +32,13 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
-## 2026-12-05 — Spec 029 (`T2901`): Khóa sạch `13/13` holdout XNK (`XNK-08` & `XNK-14`) Vòng 9 (nhánh `029-khoa-sach-13-13-xnk-vong-9`, gốc `79279bf`)
+## 2026-12-05 — Spec 030 (`T3001`): Ổn định `XNK-11` (`C/O Form E` Ô 13) & giữ giọng Lễ tân tự nhiên (nhánh `030-on-dinh-xnk11-va-giong-le-tan`, gốc `a7f96fd`)
+
+- **Vì sao:** Đo sống `PR #335` (`a7f96fd`) đạt `5/5` Cổng thật và đóng `XNK-08`, `XNK-14` (`30/31` probes), nhưng `XNK-11` (`quên tích Ô số 13 C/O Form E hưởng thuế 0%`) rơi `offlineFallback` do thẻ `co-mau-e-acfta` thiếu `"0%"`, `"124/2026/TT-BTC"` và câu từ chối nhánh quên tích Ô 13 / thiếu Ô 7; đồng thời lệnh ép mở đầu `"Không được"`/`"Không đúng"` trong `SYSTEM_PROMPT`/`BASE_SYSTEM` làm câu trả lời lành tính như `đồng phục công nhân không logo` bị mở đầu gượng.
+- **Kết quả:** Cập nhật `co-mau-e-acfta` (`core/knowledge/oz-tri-thuc-co-so.json:12-13`), gỡ ép mở đầu bác bỏ và tách rõ hết hiệu lực vs tạm ngưng trong `core/receptionist-brain.js:125` và `core/quyen-agent-loop.js:45`; đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.
+- **Kiểm thử:** Bổ sung TDD Spec 030 trong `test/core/grounding-xnk-028.test.mjs:233`.
+
+## 2026-12-05 — Spec 029 (`T2901`–`T2902`): Khóa sạch `XNK-08` & `XNK-14` Vòng 9 (`PR #335`, `main @ a7f96fd`)
 
 - **Vì sao:** Sau khi triển khai `PR #334` (`79279bf`) lên `letan-web.uythacnhapkhau.com`, nghiệm thu đạt `5/5` Cổng thật và `29/31` kiểm sống (`11/13` holdout XNK). Hai ca còn lại (`XNK-08` và `XNK-14`) đều trả lời đúng nội dung pháp lý nhưng vướng định dạng: Gemini bọc `**không** được` khiến `REFUSAL_RE` trượt và lộ dấu `**` thô; `XNK-14` nhắc lại `46/2026/NĐ-CP` ở câu 2 dạng `"không áp dụng Nghị định 46/2026/NĐ-CP"` thiếu từ `phải`/`cần`/`bắt buộc`.
 - **Kết quả:** Gỡ cặp `**...**` Markdown trong `cleanLatex` (`core/quyen-tool-policy.js:86`, giữ nguyên mặt nạ `***` và `2**3`), chuẩn hóa thẻ `attp-nd-46-2026-tam-ngung` (`core/knowledge/oz-tri-thuc-co-so.json:49`), cấm `**...**` và khóa quy tắc nêu văn bản hết hiệu lực/tạm ngưng đúng `1` lần trong `core/quyen-agent-loop.js:44-45` và `core/receptionist-brain.js:125`; đồng bộ `docs/ROADMAP.md` & `docs/wiki/{tien-do,an-toan,log}.md`.
