@@ -6,6 +6,7 @@ import { b } from './style.js';
 import { phanTichChinhSach } from './render.js';
 import { tenNuoc } from './input.js';
 import { canCuThue, canCuChinhSach } from './can-cu.js';
+import { batNhanMucChot, docMucChot, dongMucChot } from './muc-chot.js';
 
 const pct = (v) => (v == null || v === '' ? '—' : /^\d+(\.\d+)?$/.test(String(v)) ? `${v}%` : String(v));
 const ngayVN = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : null; };
@@ -74,6 +75,10 @@ export function renderPhanLoaiGiongQuyen({
     const tenHien = String(tenHang || '').trim();
     lines.push(`Dạ ${tenHien} thì mã phù hợp nhất là ${maHsFmt} (${tenTrongBieu}) anh/chị nhé.`);
   }
+
+  const mucGq = batNhanMucChot() ? docMucChot(phanLoai) : null;
+  const dongGq = mucGq && !mucGq.daChot ? dongMucChot(mucGq.muc) : null;
+  if (dongGq) lines.push(dongGq);
 
   // Dòng 2: Thuế NK & ACFTA
   if (tx) {

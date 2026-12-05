@@ -10,6 +10,7 @@ import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
 import { normVi } from '../../core/text.js';
 import { b, balanceTags } from './style.js';
 import { locCauHoiCong } from './cong-duyet-cau-hoi.js';
+import { batNhanMucChot, docMucChot, dongMucChot, CAU_THU_LAI } from './muc-chot.js';
 
 export const MAX_REPLY = 5600;   // ~3 tin Zalo
 
@@ -350,7 +351,15 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const ten = cheSdt(redact(String(tenHang || '')), { allowPhones: DEFAULT_COMPANY_PHONES });
   const l = [`{b}🔍 Hàng:{/b} "${ten.length > 120 ? `${ten.slice(0, 120).replace(/\s+\S*$/, '')}…` : ten}"`, ''];
   const conf = chinh?.confidence != null ? ` (${scalar('confidence', chinh.confidence)})` : '';
-  l.push(`{b}✅ Mã HS đề xuất: ${fmtHs(maHs)}{/b}${conf}`);
+  const mucFull = batNhanMucChot() ? docMucChot(phanLoai) : null;
+  if (mucFull && !mucFull.daChot) {
+    const chuyenGia = mucFull.muc === 'CAN_CHUYEN_GIA' || mucFull.muc === 'KHONG_RA_MA';
+    l.push(`{b}${chuyenGia ? '🟠 Mã HS ứng viên' : '🟡 Mã HS đề xuất (chưa chốt)'}: ${fmtHs(maHs)}{/b}${conf}`);
+    const dong = dongMucChot(mucFull.muc);
+    if (dong) l.push(dong);
+  } else {
+    l.push(`{b}✅ Mã HS đề xuất: ${fmtHs(maHs)}{/b}${conf}`);
+  }
   const t = duLieu(thue);
   const tx0 = t ? (Array.isArray(t.results) ? t.results[0] : t) : null;
   const tx = tx0?.hsCode ? tx0 : null;   // không đúng khuôn biểu thuế → bỏ mục thuế
@@ -464,9 +473,14 @@ export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
   const list = (Array.isArray(kq.results) && kq.results) || (Array.isArray(kq.suggestions) && kq.suggestions) || [];
   const l = [];
   if (title) l.push(`{b}${title}{/b}`);
+  const muc = batNhanMucChot() ? docMucChot(r) : null;
+  if (muc?.muc === 'THU_LAI' && !list.length) {
+    l.push(CAU_THU_LAI);
+    return l.join('\n');
+  }
 
   if (list.length) {
-    const head = canHoi ? 'Mã có thể (chưa chốt, cần thêm thông tin):' : canChuyenGia ? 'Mã có thể (cần chuyên gia xem lại):' : '✅ Mã đề xuất:';
+    const head = canHoi ? 'Mã có thể (chưa chốt, cần thêm thông tin):' : canChuyenGia ? 'Mã có thể (cần chuyên gia xem lại):' : muc && !muc.daChot ? 'Mã đề xuất (CHƯA CHỐT, anh/chị cần xác nhận):' : '✅ Mã đề xuất:';
     l.push(`{b}${head}{/b}`);
     list.slice(0, 3).forEach((x, i) => {
       const code = x.hs || x.hsCode || x.maHs;
@@ -476,7 +490,7 @@ export function renderClassify(r, { title, hoSoThuocTinh = null } = {}) {
       if (why) l.push(`   ${clip(why, 180)}`);
     });
   } else if (pickCode(kq)) {
-    l.push(`✅ Mã đề xuất: {b}${fmtHs(pickCode(kq))}{/b}`);
+    l.push(`${muc && !muc.daChot ? 'Mã đề xuất (CHƯA CHỐT):' : '✅ Mã đề xuất:'} {b}${fmtHs(pickCode(kq))}{/b}`);
   }
 
   const rawQs = (Array.isArray(top.hoi) && top.hoi) || kq.nextAction?.questions || (Array.isArray(kl?.cauHoi) && kl.cauHoi) || [];
