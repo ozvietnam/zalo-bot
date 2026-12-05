@@ -39,7 +39,7 @@ function parseNum(raw) {
 }
 
 const MULT = { k: 1_000, nghìn: 1_000, ngàn: 1_000, tr: 1_000_000, 'triệu': 1_000_000, 'tỷ': 1_000_000_000, 'tỉ': 1_000_000_000 };
-const DENIER_VOCAB = String.raw`(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier|chống\s*thấm|chong\s*tham|pu|pvc)`;
+const DENIER_VOCAB = String.raw`(?:vải|vai|sợi|soi|nylon|ni[\s-]*lông|polyester|oxford|canvas|cordura|bạt|bat|dù|du|lưới|luoi|chỉ|chi|dệt|det|denier|chống\s*thấm|chong\s*tham|pu|pvc|balo|ba\s*lô|ba\s*lo|lều|leu|túi\s*(?:vải|dù|trống|đeo)|chống\s*nước|chong\s*nuoc|trượt\s*nước|truot\s*nuoc|phủ\s*(?:pu|pvc|bạc)|cán\s*(?:pu|pvc|màng))`;
 const PRICE_KW = String.raw`(?:giá|gia|phí|phi|cước|cuoc|tiền|tien|cọc|coc|mua|bán|ban|thu|trả|tra|công|cong)(?![\p{L}\p{N}])`;
 const DENIER_SEP = String.raw`[\s,.;:()\[\]/–—-]`;
 const DENIER_BEFORE_RE = new RegExp(String.raw`(?:^|[^\p{L}\p{N}])${DENIER_VOCAB}(?:${DENIER_SEP}+(?!${PRICE_KW})[\p{L}\p{N}]+){0,5}${DENIER_SEP}*$`, 'iu');

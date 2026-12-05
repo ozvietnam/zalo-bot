@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 1fd103a
 > Cập nhật: 2026-12-06 · commit: b51bed2
 > Cập nhật: 2026-12-06 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: c40a2b2
@@ -35,6 +36,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 035 (`T3501`–`T3504`): Vá biên Vòng 12 (`ZALO-R11-01..05`) (nhánh `035-va-bien-vong-12`, gốc `1fd103a`)
+
+- **Vì sao:** Báo cáo tái kiểm định Vòng 11 của `oz-kiem-dinh` trên `main @ b503707` (`PR #340`) xác nhận `19/19 PASS_TIER1` XNK sống (`0` `P0`), `3/3` đa lượt `choBoSung` sống (`choBoSung_step_motor` → `8501.31.70`) và `15/17` mẫu thử V10/mở rộng, đồng thời ghi nhận `5` nhóm biên mã còn mở (`ZALO-R11-01..05`): `INTERNAL_TERMS_RE` thiếu thẻ 1 gạch nối `[van-phong]` & chặn nhầm `[12-2019-TT-BCT]`, `stripAngleAndCtrl` `'a < b'` & >8 lớp `<script>`, lạc thẻ `[hoa-chat-tien-chat-2026]` / `[thanh-toan-chinh-ngach-vnd-usd]` ở `0-LLM`, `cách nấu phở 2 kg ở văn phòng`; `PURE_SPEC_BLOCK_RE` đụng `"vật liệu nhựa ABS"`, `"động cơ bước dùng ở văn phòng"`, `forbidTraThue` với `9019/10/10` / mảng / `ch` / `maChuong`; `packs/hs/render.js` thiếu `cheSdt`/`isSafeText` ở `unitVi`/`customsDescription`/`dongThueSuat`/`giayPhep` & `packs/cskh/router.js` (`dây đai 3m`, `kính mắt giả nhái`, `in logo đỏ`, `thanh toán quốc tế chợ đen`, `Giá 1 tệ`); 6 biến thể exfil, `core/redact.js` (`Cookie:`, `***abcdef`, path `/Bearer+...`), `core/sdt.js` (`allowPhones` `"Hotline 0972 433 318 - 5 chiếc"`); `verifyGroundedReply` (`8507 | 60 | 90`, `0912***8543`, `10 x 20`, `3/4`) & `core/text.js` (`balo 600d chống nước`).
+- **Đã làm:**
+  - Cập nhật `core/quyen-tool-policy.js` (`229` dòng), `core/text.js` (`102` dòng), `core/receptionist-brain.js` (`246` dòng), `core/quyen-agent-loop.js` (`268` dòng), `packs/cskh/router.js` (`218` dòng), `packs/hs/render.js` (`557` dòng, giữ nguyên móc `HS_NHAN_MUC_CHOT` của `1fd103a`), `core/redact.js` (`189` dòng), `core/sdt.js` (`239` dòng).
+  - Thêm 4 bộ TDD `test/core/{grounding,brain-loop,router-render,security-redact}-v12-035.test.mjs`, lập `specs/035-va-bien-vong-12/`, hoàn tất `specs/034-va-bien-vong-11/tasks.md` (`T3405`) và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{tien-do,an-toan,log}.md`.
 
 ## 2026-12-06 — Spec 034 (`T3401`–`T3404`): Vá biên Vòng 11 (`ZALO-R10-01..05`) (nhánh `034-va-bien-vong-11`, gốc `b51bed2`)
 

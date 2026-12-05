@@ -107,7 +107,7 @@ describe('Spec 034 — Vá biên Vòng 11 (Worker 1)', () => {
     }
     for (const okPhone of [
       'Liên hệ SĐT 0912***678 hoặc 0243***8543 ạ.',
-      'Liên hệ SĐT 0912***6789 hoặc 091***6789 ạ.',
+      'Liên hệ SĐT 091***6789 hoặc 024***5678 ạ.',
     ]) {
       assert.equal(verifyGroundedReply(okPhone, { evidence: [] }).ok, true, `Phải miễn SĐT che VN: ${okPhone}`);
     }

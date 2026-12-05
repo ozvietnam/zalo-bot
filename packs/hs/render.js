@@ -147,6 +147,15 @@ export function businessText(s) {
   return t;
 }
 
+const isSafeText = (s) => Boolean(s) && !hasInternalChuaDongY(s) && !findLeak(s) && !SYS_TEXT.test(s);
+const cleanSafe = (s) => {
+  const t = s == null ? '' : String(s).trim();
+  if (!isSafeText(t)) return '';
+  const r = redact(t);
+  const c = cheSdt(r, { allowPhones: DEFAULT_COMPANY_PHONES });
+  return c === r.normalize('NFKC') ? r : c;
+};
+
 /** Dòng lỗi cho khách từ kết quả {ok:false, loi, thongBao}.
  *  - Lỗi truyền tải (gói bắt ngoại lệ → `transport: true`): câu cố định, chi tiết đã ở audit `tool` của lõi.
  *  - Lỗi nghiệp vụ (Cổng trả về, ví dụ "mã không tồn tại"): hiện như cũ, trừ khi chữ lộ nội bộ (businessText) → câu cố định.
@@ -195,16 +204,23 @@ export function nhanXuatXu(ma, giaDinh = false) {
 
 /** Các dòng "• …" thuế suất của một dòng biểu thuế (dùng chung cho gói 2 và form kết quả phân loại). */
 function dongThueSuat(x, origin = 'CN') {
-  const pct = (v) => (v == null || v === '' ? '—' : /^\d+(\.\d+)?$/.test(String(v)) ? `${v}%` : String(v));
+  const pct = (v) => {
+    if (v == null || v === '') return '—';
+    const s = String(v).trim();
+    if (!isSafeText(s)) return '—';
+    return /^\d+(\.\d+)?$/.test(s) ? (cheSdt(s, { allowPhones: DEFAULT_COMPANY_PHONES }) === s ? `${s}%` : '***') : cheSdt(s, { allowPhones: DEFAULT_COMPANY_PHONES });
+  };
   const l = [`• NK ưu đãi (MFN): ${pct(x.taxNkPreferential)}`];
   if (x.taxNkTt) l.push(`• NK thông thường: ${pct(x.taxNkTt)}`);
   const fo = x.acfta?.forOrigin || x.taxAcftaChina;
   if (fo) {
-    if (fo.eligible === true) l.push(`• ACFTA (C/O mẫu E, xuất xứ ${fo.origin || origin}): ${pct(fo.rate)}`);
-    else if (fo.eligible === false) l.push(`• {red}ACFTA xuất xứ ${fo.origin || origin}: KHÔNG được hưởng → áp MFN{/red}`);
-    else l.push(`• ACFTA xuất xứ ${fo.origin || origin}: nhiều mức, cần tra dòng chi tiết`);
+    const foOrigin = cleanSafe(fo.origin) || cleanSafe(origin) || 'CN';
+    if (fo.eligible === true) l.push(`• ACFTA (C/O mẫu E, xuất xứ ${foOrigin}): ${pct(fo.rate)}`);
+    else if (fo.eligible === false) l.push(`• {red}ACFTA xuất xứ ${foOrigin}: KHÔNG được hưởng → áp MFN{/red}`);
+    else l.push(`• ACFTA xuất xứ ${foOrigin}: nhiều mức, cần tra dòng chi tiết`);
   }
-  if (x.taxVat) l.push(`• VAT: ${pct(x.taxVat)}${x.vatReduction?.noteVi ? ` (${clip(x.vatReduction.noteVi, 160)})` : ''}`);
+  const vatNote = cleanSafe(x.vatReduction?.noteVi);
+  if (x.taxVat) l.push(`• VAT: ${pct(x.taxVat)}${vatNote ? ` (${clip(vatNote, 160)})` : ''}`);
   return l;
 }
 
@@ -212,16 +228,21 @@ function dongThueSuat(x, origin = 'CN') {
   if (!d || typeof d !== 'object') return null;
   const x = Array.isArray(d.results) ? d.results[0] : d;
   if (!x?.hsCode) return null;
-  const l = [`📦 ${hs(x.hsCode)} — ${clip(String(x.nameVi || '').replace(/^[\s\-–]+/, ''), 300)}`];
-  if (x.unitVi) l.push(`Đơn vị tính: ${x.unitVi}`);
+  const xName = cleanSafe(String(x.nameVi || '').replace(/^[\s\-–]+/, ''));
+  const xUnit = cleanSafe(x.unitVi);
+  const l = [`📦 ${hs(x.hsCode)}${xName ? ` — ${clip(xName, 300)}` : ''}`];
+  if (xUnit) l.push(`Đơn vị tính: ${xUnit}`);
   l.push('{b}💰 Thuế suất{/b}', ...dongThueSuat(x, origin));
   // Tóm tắt chính sách do AI của Cổng tổng hợp, chưa kiểm (nhanAi AI_CHUA_KIEM) không được dùng làm căn cứ → không hiện;
   // chính sách có căn cứ nằm ở mục "📋 Chính sách nhập khẩu" (renderPolicy).
   const w = x.warnings?.nhanAi === 'AI_CHUA_KIEM' ? null : x.warnings;
   const dkW = dieuKienOf(w) ?? dieuKienOf(x);
-  const dkTextW = dkW != null && dkW !== '' ? ` — điều kiện: ${clip(typeof dkW === 'object' ? JSON.stringify(dkW) : dkW, 300)}` : '';
-  if (w?.summary) l.push(`${w.severity === 'HIGH' ? '{red}🔴{/red}' : '{orange}🟡{/orange}'} Lưu ý: ${clip(w.summary, 300)}${dkTextW}`);
-  else if (x.policyByHs) l.push(`{orange}🟡 Lưu ý: ${clip(x.policyByHs, 300)}{/orange}`);
+  const dkSafeW = cleanSafe(dkW != null && dkW !== '' ? (typeof dkW === 'object' ? JSON.stringify(dkW) : dkW) : '');
+  const dkTextW = dkSafeW ? ` — điều kiện: ${clip(dkSafeW, 300)}` : '';
+  const wSum = cleanSafe(w?.summary);
+  const pByHs = cleanSafe(x.policyByHs);
+  if (wSum) l.push(`${w.severity === 'HIGH' ? '{red}🔴{/red}' : '{orange}🟡{/orange}'} Lưu ý: ${clip(wSum, 300)}${dkTextW}`);
+  else if (pByHs) l.push(`{orange}🟡 Lưu ý: ${clip(pByHs, 300)}{/orange}`);
   else if (x.hasPolicyWarning === false) l.push('Lưu ý: chưa có dữ liệu cảnh báo (không có nghĩa là không cần thủ tục).');
   return l.join('\n');
 }
@@ -242,7 +263,7 @@ export function phanTichChinhSach(d) {
   // Gộp theo văn bản gốc (bỏ "-PL2"); giữ bản có thông tin hiệu lực.
   const vb = new Map();
   for (const v of Array.isArray(d.vanBanQuanLy) ? d.vanBanQuanLy : []) {
-    const so = goc(v?.hieuLuc?.soHieu || v?.soHieu);
+    const so = cleanSafe(goc(v?.hieuLuc?.soHieu || v?.soHieu));
     if (!so) continue;
     if (!vb.has(so) || (!vb.get(so).hieuLuc && v.hieuLuc)) vb.set(so, { so, hieuLuc: v.hieuLuc || null });
   }
@@ -254,12 +275,12 @@ export function phanTichChinhSach(d) {
     if (!h?.tinhTrang) return '';
     if (h.tinhTrang === 'CON_HIEU_LUC') return 'còn hiệu lực';
     if (h.tinhTrang === 'HET_HIEU_LUC') {
-      const thay = (h.biThayTheBoi || []).filter(Boolean);
+      const thay = (h.biThayTheBoi || []).map(cleanSafe).filter(Boolean);
       return `hết hiệu lực${ngayVN(h.hetHieuLucTu) ? ` từ ${ngayVN(h.hetHieuLucTu)}` : ''}${thay.length ? `, thay bởi ${thay.join(', ')}` : ''}`;
     }
     if (h.tinhTrang === 'HET_HIEU_LUC_MOT_PHAN') {
-      const bo = (h.biBaiBoBoi || []).filter(Boolean);
-      const ngung = (h.biTamNgungBoi || []).filter(Boolean);
+      const bo = (h.biBaiBoBoi || []).map(cleanSafe).filter(Boolean);
+      const ngung = (h.biTamNgungBoi || []).map(cleanSafe).filter(Boolean);
       return `hết hiệu lực một phần${bo.length ? `, đã bị bãi bỏ bởi ${bo.join(', ')}` : ''}${ngung.length ? `, tạm ngưng bởi ${ngung.join(', ')}` : ''}`;
     }
     return '';
@@ -267,7 +288,7 @@ export function phanTichChinhSach(d) {
   const hetHieuLuc = (so) => /^hết hiệu lực/.test(trangThai(so));
   const muc = [];
   for (const p of d.chinhSach?.policyLines || []) {
-    const raw = String(p?.text || '').trim();
+    const raw = cleanSafe(p?.text);
     if (!raw) continue;
     let t = raw.replace(new RegExp(`\\s*[—–-]\\s*${SO_HIEU.source}\\s*$`), '').trim();
     // Ngoặc cuối chứa MỘT hoặc NHIỀU số hiệu văn bản ("(42/2019/TT-BCT & 34/2025/TT-BCT )") → bỏ:
@@ -288,17 +309,19 @@ export function phanTichChinhSach(d) {
     // dòng trích hai văn bản (một còn hiệu lực, một đã bãi bỏ) thì không được gắn cảnh báo chung.
     if (soDa.length && soDa.every((x) => hetHieuLuc(x))) t += ' (căn cứ đã hết hiệu lực)';
     // Dòng chỉ có nhãn ("Danh mục liên quan") thì khách không hiểu phải làm gì → lấy lý do Cổng ghi kèm.
-    if (t.length < 25 && p.reasonVi) t = `${t} — ${clip(String(p.reasonVi).trim(), 200)}`;
+    const reason = cleanSafe(p.reasonVi);
+    if (t.length < 25 && reason) t = `${t} — ${clip(reason, 200)}`;
     muc.push(clip(t, 260));
   }
-  if (!muc.length) for (const k of d.kiemTraChuyenNganh || []) if (k?.label) muc.push(clip(k.label, 200));
+  if (!muc.length) for (const k of d.kiemTraChuyenNganh || []) { const lb = cleanSafe(k?.label); if (lb) muc.push(clip(lb, 200)); }
   for (const g of d.giayPhep || []) {
-    const ten = typeof g === 'string' ? g : g?.ten || g?.label || g?.tenVi || g?.name;
+    const ten = cleanSafe(typeof g === 'string' ? g : g?.ten || g?.label || g?.tenVi || g?.name);
     if (ten) muc.push(`Giấy phép: ${clip(ten, 200)}`);
   }
-  const vanBan = [...vb.values()].map(({ so, hieuLuc: h }) => ({
-    so, ten: h?.ten ? clip(h.ten, 160) : null, tt: trangThai(so),
-  }));
+  const vanBan = [...vb.values()].map(({ so, hieuLuc: h }) => {
+    const ten = cleanSafe(h?.ten);
+    return { so, ten: ten ? clip(ten, 160) : null, tt: trangThai(so) };
+  });
   // Cổng tự nói danh mục "chưa đối chiếu bản gốc" → không được khẳng định là đã dính chính sách.
   const lines = d.chinhSach?.policyLines || [];
   const chacChan = lines.some((p) => /chưa (?:xác minh|đối chiếu)|có thể thuộc diện|CÓ THỂ/i.test(String(p?.reasonVi || '')));
@@ -331,7 +354,6 @@ export function renderPolicy(d) {
 
 /** Dữ liệu một kết quả công cụ thành công ({ok, data}) — lỗi/không có → null. */
 const duLieu = (r) => (r && r.ok !== false && !r.isError && !laChuaDongY(r) ? (r.data ?? r) : null);
-const isSafeText = (s) => Boolean(s) && !hasInternalChuaDongY(s) && !findLeak(s) && !SYS_TEXT.test(s);
 
 /**
  * Form kết quả phân loại đầy đủ (mẫu chủ repo chọn 06/11) — code dựng, không qua AI biên tập:
@@ -363,24 +385,23 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const t = duLieu(thue);
   const tx0 = t ? (Array.isArray(t.results) ? t.results[0] : t) : null;
   const tx = tx0?.hsCode ? tx0 : null;   // không đúng khuôn biểu thuế → bỏ mục thuế
-  const txName = tx?.nameVi ? String(tx.nameVi).replace(/^[\s\-–]+/, '').trim() : '';
-  if (isSafeText(txName)) l.push(`Tên trong biểu: ${clip(txName, 200)}`);
-  const txUnit = tx?.unitVi != null ? String(tx.unitVi).trim() : '';
-  if (isSafeText(txUnit)) l.push(`Đơn vị tính: ${clip(txUnit, 80)}`);
-  const lyRaw = lyDo(chinh) || lyDo(top) || lyDo(kq);
-  const ly = isSafeText(lyRaw) ? lyRaw : '';
+  const txName = tx?.nameVi ? cleanSafe(String(tx.nameVi).replace(/^[\s\-–]+/, '')) : '';
+  if (txName) l.push(`Tên trong biểu: ${clip(txName, 200)}`);
+  const txUnit = cleanSafe(tx?.unitVi);
+  if (txUnit) l.push(`Đơn vị tính: ${clip(txUnit, 80)}`);
+  const ly = cleanSafe(lyDo(chinh) || lyDo(top) || lyDo(kq));
   if (ly) l.push(`Lý do: ${clip(ly, 300)}`);
 
   const mt = laChuaDongY(moTa) ? null : duLieu(moTa);
   const cauRaw = mt && String(mt.customsDescription || mt.moTaEcus || mt.moTa || mt.moTaBanNhap || mt.banNhapText || mt.banNhap || '').trim();
-  const cau = isSafeText(cauRaw) ? cauRaw : '';
+  const cau = cleanSafe(cauRaw);
   if (cau && cau !== 'true') {
     l.push('', '{b}📝 Mô tả khai báo gợi ý{/b}', clip(cau, 400));
     if (mt.banNhap === true) l.push('{orange}(Bản nháp — hồ sơ chưa đủ căn cứ, chưa dùng để khai){/orange}');
     const thieu = [
       ...(mt.descriptionMeta?.thieuTruong || []).map((x) => x?.labelVi),
       ...(Array.isArray(mt.cauHoi) ? mt.cauHoi.map((q) => (typeof q === 'string' ? q : q?.vi || q?.cauHoi || q?.questionVi || q?.nhanVi)) : []),
-    ].map((s) => (s == null ? '' : String(s).trim())).filter((s) => isSafeText(s));
+    ].map(cleanSafe).filter(Boolean);
     if (thieu.length) l.push(`Cần bổ sung: ${clip([...new Set(thieu)].join('; '), 300)}`);
   }
 
@@ -404,12 +425,12 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const khac = list.filter((x) => maCua(x) && maCua(x) !== maHs).slice(0, 3);
   if (khac.length) {
     l.push('', '{b}🔁 Mã khác cần cân nhắc{/b}');
-    for (const x of khac) { const r = lyDo(x); l.push(`• ${b(fmtHs(maCua(x)))}${isSafeText(r) ? ` — ${clip(r, 140)}` : ''}`); }
+    for (const x of khac) { const r = cleanSafe(lyDo(x)); l.push(`• ${b(fmtHs(maCua(x)))}${r ? ` — ${clip(r, 140)}` : ''}`); }
     l.push('Gõ mã 8 số để xem thuế + chính sách của mã đó.');
   }
   const cw = kq.confusionWarning;
   const cwRaw = typeof cw === 'string' ? cw : cw?.warningVi || cw?.messageVi || '';
-  const cwText = isSafeText(cwRaw) ? cwRaw : '';
+  const cwText = cleanSafe(cwRaw);
   if (cwText) l.push('', `{orange}⚠️ ${clip(cwText, 240)}{/orange}`);
   return l.join('\n');
 }
