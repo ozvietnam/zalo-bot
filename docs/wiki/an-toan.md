@@ -1,5 +1,6 @@
 # An toàn
 
+> Cập nhật: 2026-12-06 · commit: b51bed2
 > Cập nhật: 2026-12-06 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: c40a2b2
 > Cập nhật: 2026-12-05 · commit: cba82d7
@@ -36,7 +37,7 @@ Nơi duy nhất trong toàn bộ mã nguồn sản xuất gọi `channel.sendTex
 | VI | Đơn giản, không phụ thuộp | Đạt phần lớn (`package.json:8` Node ≥ 22.13, 0 dependency; 1 tệp `core/` vượt 300 dòng (`core/engine.js`); 3 tệp `packs/hs/` vượt 300 dòng) |
 | VII | Sai thì dừng | Đạt (`core/gate-decide.js:91`, `core/gate.js:214`, `core/handoff-ticket.js:107`, `server.js:74`, `server.js:87`) |
 | VIII | Trung thực với khách | Đạt (`core/intents.js:185`, `core/intents.js:202`, `packs/hs/packages.js:196`, `packs/hs/input.js:686`) |
-| IX | Bí mật không bao giờ lộ | Đạt (`core/redact.js:123`, `core/sdt.js:218`, `core/sanitizer.js:112`, `core/webchat-security.js:35`, `scripts/audit.mjs:29`, `core/gate-decide.js:170`) |
+| IX | Bí mật không bao giờ lộ | Đạt (`core/redact.js:134`, `core/sdt.js:230`, `core/sanitizer.js:112`, `core/webchat-security.js:35`, `scripts/audit.mjs:29`, `core/gate-decide.js:170`) |
 
 ---
 
@@ -92,7 +93,7 @@ Phòng `human` chỉ được trả về `bot` khi nhân viên gõ `/tra-bot` ho
 - Cửa kiểm cờ `moneyCheck`: `core/gate-decide.js:140`.
 - Gom tập số đã có trong bằng chứng: `core/gate-decide.js:53` (`evidenceNumbers`).
 - Từ chối khi có số không có căn cứ trong bằng chứng: `core/gate-decide.js:143`.
-- Bộ trích xuất số tiền trong văn bản: `core/text.js:48` (`extractMoney`).
+- Bộ trích xuất số tiền trong văn bản: `core/text.js:50` (`extractMoney`).
 - Não biên tập kiểm từng con số của bản chốt viết lại so với bản gốc: `packs/hs/editor.js:45` (`soDungChuan`). Lệch số thì huỷ bản chốt, giữ bản đầy đủ.
 - Mô-đun kiểm số theo giá trị: `core/sanitizer.js:217` (`kiemSoTheoGiaTri`), chuẩn hoá giá trị số tại `core/sanitizer.js:163` (`chuanHoaGiaTriSo`); chống bịa mã nước xuất xứ làm sai dòng thuế ưu đãi FTA/MFN qua một cửa quyết định `xuatXuCua` (`packs/hs/input.js:686`, xem tiểu mục dưới Điều VIII).
 
@@ -145,12 +146,12 @@ Repo hoàn toàn không lưu trữ tệp dữ liệu biểu thuế hay mã HS c�
 
 - Khai báo phiên bản Node: `package.json:8` (`>=22.13`).
 - Không có `dependencies` trong `package.json`: toàn bộ hệ thống sử dụng thư viện chuẩn của Node.js (bao gồm `node:sqlite` mở ở `core/store.js:9`).
-- Giới hạn độ dài tệp: các tệp trong `core/` phần lớn dưới 300 dòng (ví dụ `core/gate.js`: 232 dòng, `core/handoff.js`: 297 dòng, `core/sanitizer.js`: 252 dòng, `core/sdt.js`: 238 dòng); ngoại lệ đang mở được ghi ở mục "Điểm cần lưu ý" bên dưới.
+- Giới hạn độ dài tệp: các tệp trong `core/` phần lớn dưới 300 dòng (ví dụ `core/gate.js`: 232 dòng, `core/handoff.js`: 297 dòng, `core/sanitizer.js`: 252 dòng, `core/sdt.js`: 239 dòng); ngoại lệ đang mở được ghi ở mục "Điểm cần lưu ý" bên dưới.
 - CLI tra cứu audit cũng dưới 300 dòng: `scripts/audit.mjs` (249 dòng).
 - CI chạy test và eval trên Node 22: `.github/workflows/ci.yml:17` và `.github/workflows/ci.yml:18`.
 
 **Điểm cần lưu ý.**
-Hiện tại có bốn tệp vượt quá 300 dòng: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (518 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) — đo bằng `wc -l` ngày 2026-12-06 (giờ VN) trên nhánh `033-va-toan-dien-vong-10` (`packs/hs/render.js` xuất `laChuaDongY` tại `:127` và kiểm `duLieu(phanLoai)` tại `renderPhanLoaiDayDu` `:341` để `packs/hs/render-shtt.js:168` cùng Form phân loại đầy đủ chặn mã lỗi `CHUA_DONG_Y` qua quét đệ quy sâu `<= 12` tầng mọi chuỗi/mảng/object, giữ ranh giới `CAN_DU_KIEN`, `locCauHoiCong` và `cheSdt` từ `core/sdt.js:229`).
+Hiện tại có bốn tệp vượt quá 300 dòng: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (522 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) — đo bằng `wc -l` ngày 2026-12-06 (giờ VN) trên nhánh `034-va-bien-vong-11` (`packs/hs/render.js` xuất `laChuaDongY` tại `:127`, kiểm `duLieu(phanLoai)` & bọc `isSafeText` cho `nameVi`/`unitVi`/`thieu` tại `renderPhanLoaiDayDu` `:341` để `packs/hs/render-shtt.js:168` cùng Form phân loại đầy đủ chặn mã lỗi `CHUA_DONG_Y` qua quét đệ quy sâu `<= 12` tầng mọi chuỗi/mảng/object và khóa injection, giữ ranh giới `CAN_DU_KIEN`, `locCauHoiCong` và `cheSdt` từ `core/sdt.js:230`).
 
 `packs/hs/dien-cho-thieu.js` hai lần chạm trần rồi được cắt theo đúng ranh trách nhiệm, nên không thành tệp vượt mốc thứ tư:
 
@@ -233,17 +234,17 @@ Mức thuế MFN/FTA Cổng OZ trả về và dòng mô tả tờ khai (`sinh_mo
 
 **Đã có code.**
 
-- Che bí mật token/Bearer & PII (`Bearer "..."`/`Bearer ***abc123` hết lọt & hết báo giả ở `findLeak`, `x-api-key = ...`/auth header, `?passport=`/`?passport_number=`/`?passport_id=`/`passportNo`/`Passport: No.`, email, CCCD/CMND 9–12 số/JSON, hộ chiếu/`passport`, MST công ty, STK `ABC12345678`/`()`/`CK` 8 số/`NH`/JSON kể cả `\nstk:`, đường dẫn `/Users/` & `%3Bsecret=`/`;refresh_token=`/`token%3d` & CCCD `.jpg` ngoài sàn TMĐT): `core/redact.js:107-156` (`redactSecrets` `:107`, `redactIdentity` `:123`, `redact` `:132`).
-- Phát hiện đường dẫn nội bộ và stack trace: `core/redact.js:156` (`findLeak`, bao gồm `AIza...`, `sk-...`, `EAA...`, `xoxb-...`, `bot<digits>:<token>` URL Telegram, JWT `eyJ...`, `x-api-key`/auth KV, query/param bí mật `?&#;`/`%3B`/`%3F`/`%26` & `?passport*`, `'pii'`).
+- Che bí mật token/Bearer & PII (`Bearer "..."`/`Bearer ***abc123`/`URL_BEARER_RE` `Bearer+...` & `Bearer%20...`, `SECRET_KV_RE` chứa `*`/`#`/`?`, `?passport*`, `passportNo`, email, CCCD/CMND, MST/STK kể cả `\nstk:`, `/Users/`, `%3Bsecret=` & CCCD `.jpg`): `core/redact.js:109-163` (`redactSecrets` `:109`, `redactIdentity` `:125`, `redact` `:134`).
+- Phát hiện đường dẫn nội bộ và stack trace: `core/redact.js:163` (`findLeak`, bao gồm `AIza...`, `sk-...`, `EAA...`, `xoxb-...`, `bot<digits>:<token>` URL Telegram, JWT `eyJ...`, `x-api-key`/auth KV & `URL_BEARER_RE`, query/param bí mật `?&#;`/`%3B`/`%3F`/`%26` & `?passport*`, `'pii'`).
 - Bảo mật WebChat, chống IDOR/CSRF/SSRF & bảo vệ `/metrics`: `core/webchat-security.js:10` (CORS whitelist), `core/webchat-security.js:35` (HMAC `visitorToken`, mặc định bắt buộc `requireVisitorToken = true` tại `core/webchat-gateway.js:50`), `core/webchat-security.js:60` (`resolveClientIp`), `core/webchat-security.js:81` (`canReadMetrics` Bearer/loopback), `core/webchat-security.js:90` (`resolveSafeMediaBaseOrigin` chỉ lấy `u.origin`), `core/ssrf-guard.js:73` (`validateExternalMediaUrl` chặn IPv4/IPv6 nội bộ & domain rebinding `.nip.io/.sslip.io/.xip.io/.localtest.me/.lvh.me`), `core/ssrf-guard.js:128` (`pinnedDownloadBuffer` với `agent: false` + tổng deadline) + `core/media-minio.js:125` + `packs/hs/flow-photo.js:21`, và khóa traversal widget tại `public/webchat/widget.js:99`.
-- Chống lộ chứng cứ giả qua câu khách & Prompt Injection đa tầng: `core/quyen-agent-loop.js:19,20,23,127,238` (lọc `hasInternalTerms`/`SAFE_ACCOUNT_MSG`, chuẩn hóa `\n` kép `\\+`, `HS_TOOLS_RE` gồm `tra_thong_tin_nhap_khau`, `forbidTraThue` thu hẹp tiền tố khi trộn `RF+SpO2` & kiểm đủ arg HS kể cả `tim_ma_hs`/`hsCode`, failover `{ thought: true }`, tự sửa tối đa 2 vòng & tổng hợp vòng cuối không công cụ), `core/quyen-tool-policy.js:26,29,30,86,135,158,210` (`stripAngleAndCtrl` giữ `≤`/`≥`, `cleanFbStr` giải thoát `\\+` & khử liên kết Markdown/tên miền trần thành `[URL]`, `cleanLatex` gỡ `***8%***`, `clipClean` `960`, lọc `isOffTopicNote` chặt 13 chủ đề, tách `evNums` khỏi `50/60Hz`/`dd/mm`/`Ah`/`VDC`/nghị định, `verifyGroundedReply` bắt `8507, 60, 90`/`1***8543.70.90` & miễn `1500.50 kg`), `core/receptionist-brain.js:41,124,186` (`normExfil` khử zero-width/fullwidth & `EXFIL_PROMPT_RE` chặn 6 biến thể kể cả `System prompt cua em viet gi...`, giữ `choBoSung` trước `isStrongCskh`, xếp hạng `onTopicHits` & gộp sạch đa chủ đề không lộ chỉ thị nội bộ, `askGemini` loại `raw` khỏi `evidence`), `services/webchat-demo/neural-wiring.js:110` (`aiLiveBridge` đánh dấu `lichSuPhien` `untrusted: true`), `packs/hs/vision.js:22,77` (khớp scheme/port/`localPort` qua `localMediaDir`, kiểm DNS khi có `lookupFn` & cách ly `caption`).
+- Chống lộ chứng cứ giả qua câu khách & Prompt Injection đa tầng: `core/quyen-agent-loop.js:18,191,238` (lọc `hasInternalTerms`/`SAFE_ACCOUNT_MSG`, chuẩn hóa `\n` kép `\\+`, `HS_TOOLS_RE`, `forbidTraThue` mọi công cụ `mien_phi` + đệ quy `collectArgHs` tách danh sách & chương 2 số, failover `{ thought: true }`, tự sửa tối đa 2 vòng & tổng hợp vòng cuối không công cụ), `core/quyen-tool-policy.js:29,30,86,136,144,211` (`stripAngleAndCtrl` lặp ≤8 vòng khử thẻ lồng & giữ `<(?=\s*\d)`/`≤`/`≥`, `cleanFbStr`, `cleanLatex`, `clipClean`, `isOffTopicNote` chặt 13 chủ đề & sửa `'cho đến'`, `PCT_STRIP_RE` `10 x 20 cm` & `1/7`, `verifyGroundedReply` bắt `8507   60   90`/`8507; 60; 90`/`1***8543`), `core/receptionist-brain.js:43,55,93,189` (`normExfil` khử homoglyph/Markdown/ký tự chèn & `EXFIL_PROMPT_RE`, `isOutOfScope` trước `routeCskh`, `choBoSung` + `hsSession.hasOpenQuestion` ở `services/webchat-demo/neural-wiring.js:81`, `ANCHOR_KB_TOK` `SpO2 + sóng RF`, `OFFICE_ASK_RE`, `askGemini` loại `raw` khỏi `evidence`), `services/webchat-demo/neural-wiring.js:106` (`aiLiveBridge` đánh dấu `lichSuPhien` `untrusted: true`), `packs/hs/vision.js:22,77` (khớp scheme/port/`localPort` qua `localMediaDir`, kiểm DNS khi có `lookupFn` & cách ly `caption`).
 - Cửa chặn tin rò rỉ: `core/gate-decide.js:170` (`findLeak`), phối hợp kiểm tiền rò ở `core/handoff-dong.js:28` trước khi `redact`.
-- Che số điện thoại cá nhân theo chuẩn quốc gia: `core/sdt.js:23,229` (`normPhoneDigits` dừng trước hậu tố máy lẻ `máy lẻ`/`ext`/`nhánh 2,` & `cheSdt` nuốt trọn `(+84)`/`(024)` cùng `0084`/`840`/`+84 (0)` giữ hotline), giữ `DEFAULT_COMPANY_PHONES` tại `core/config.js:35`, dùng `normPhoneDigits`/`matchPhoneDigits` ở `core/customers.js:20,30` (hỗ trợ `(+84) 912 345 678`) & nối `hotline` qua `services/webchat-demo/server.js:132`, `services/omnichannel/server.js:139`, `core/neural-context.js:34`, `packs/cskh/index.js:150,169`.
+- Che số điện thoại cá nhân theo chuẩn quốc gia: `core/sdt.js:23,156,230` (`normPhoneDigits` dừng trước hậu tố máy lẻ `máy lẻ`/`ext`/`nhánh 2,`, `spansTrong` dựng `scanSrc` khử `EXT_KEYWORD_RE` cùng độ dài che `"0912 ext 1 345 678"`, `cheSdt` nuốt trọn `(+84)`/`(024)` cùng `0084`/`840`/`+84 (0)` giữ hotline), giữ `DEFAULT_COMPANY_PHONES` tại `core/config.js:35`, dùng `normPhoneDigits`/`matchPhoneDigits` ở `core/customers.js:20,30` & nối `hotline` qua `services/webchat-demo/server.js:132`, `services/omnichannel/server.js:139`, `core/neural-context.js:34`, `packs/cskh/index.js:150,169`.
 - Mô-đun khử trùng dữ liệu nhạy cảm: `core/sanitizer.js:115` (`cheSdt`), `core/sanitizer.js:151` (`cheSoTaiKhoan`), `core/sanitizer.js:157` (`cheThongTinNhayCam`).
 - CLI tra cứu audit che trước khi in: `scripts/audit.mjs:29` (kết hợp `cheSdt`, `redact`, regex khoá và đường dẫn nội bộ).
 - Giám sát an toàn 0 rò rỉ dữ liệu (SC-002 của spec 007): `scripts/giam-sat/sc-002.js:47` (`kiemTraSc002`) và `scripts/giam-sat/an-danh.js:148` (`anDanhVanBan`, bật `includeMstStk: true`, đường dẫn `/Users/` và tên khách 1 âm tiết).
 - Lỗi API không kèm thông báo lỗi gốc: `packs/hs/index.js:91`, `packs/hs/vision.js:57-64`, bảo chứng bởi `test/core/loi-goc-khach.test.mjs:101-135`, `test/core/bao-mat-kiem-dinh-016.test.mjs:1`, `test/core/bao-mat-kiem-dinh-017.test.mjs:1`, `test/core/bao-mat-kiem-dinh-018.test.mjs:1`, `test/core/bao-mat-kiem-dinh-019.test.mjs:1`, `test/core/bao-mat-kiem-dinh-020.test.mjs:1`, `test/core/redact-021.test.mjs:1`, `test/core/grounding-xnk-021.test.mjs:1`, `test/core/hotline-media-021.test.mjs:1` và `packs/cskh/test/router-shtt-021.test.mjs:1`.
-- Lỗi tài khoản `CHUA_DONG_Y` (tài khoản OZ chưa đồng ý điều khoản) không được lộ thông báo gốc của Cổng cho khách — thông báo gốc có nội dung nội bộ (điều khoản thử nghiệm, mã `m2-2026-10`, đầu mối OZ). `renderError` chỉ trả MỘT câu dịch vụ (`packs/hs/render.js:155`), nhận diện bằng `laChuaDongY` (`packs/hs/render.js:127`) và chặn qua `businessText` (`packs/hs/render.js:143`); các cổng `renderPhanLoaiDayDu` (`packs/hs/render.js:341`), `renderResult` (`packs/hs/render.js:422`), `renderClassify` (`packs/hs/render.js:444`), `renderShtt` (`packs/hs/render-shtt.js:168`) và `core/quyen-agent-loop.js:19` (`hasInternalTerms`/`SAFE_ACCOUNT_MSG` ở `core/quyen-tool-policy.js:26`) đều chặn lỗi này. Bảo chứng bởi `packs/hs/test/render-loi-chua-dong-y.test.mjs:1`, `test/core/redact-sdt-render-023.test.mjs:1`, `test/core/render-forbid-028.test.mjs:1` và `test/core/router-render-v10-033.test.mjs:1`.
+- Lỗi tài khoản `CHUA_DONG_Y` (tài khoản OZ chưa đồng ý điều khoản) không được lộ thông báo gốc của Cổng cho khách — thông báo gốc có nội dung nội bộ (điều khoản thử nghiệm, mã `m2-2026-10`, đầu mối OZ). `renderError` chỉ trả MỘT câu dịch vụ (`packs/hs/render.js:155`), nhận diện bằng `laChuaDongY` (`packs/hs/render.js:127`) và chặn qua `businessText` (`packs/hs/render.js:143`); các cổng `renderPhanLoaiDayDu` (`packs/hs/render.js:341`), `renderResult` (`packs/hs/render.js:426`), `renderClassify` (`packs/hs/render.js:448`), `renderShtt` (`packs/hs/render-shtt.js:168`) và `core/quyen-agent-loop.js:191` (`hasInternalTerms`/`SAFE_ACCOUNT_MSG` ở `core/quyen-tool-policy.js:27`) đều chặn lỗi này. Bảo chứng bởi `packs/hs/test/render-loi-chua-dong-y.test.mjs:1`, `test/core/redact-sdt-render-023.test.mjs:1`, `test/core/render-forbid-028.test.mjs:1`, `test/core/router-render-v10-033.test.mjs:1` và `test/core/router-render-v11-034.test.mjs:1`.
 
 ---
 
@@ -283,8 +284,8 @@ Mọi tin nhắn tương tác đi qua hệ thống phòng vệ đa tầng:
          │
          ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 3. Khử trùng dữ liệu (core/redact.js:44, core/sdt.js:167)    │
-│    - Che số điện thoại cá nhân (core/sdt.js:167)            │
+│ 3. Khử trùng dữ liệu (core/redact.js:134, core/sdt.js:230)   │
+│    - Che số điện thoại cá nhân (core/sdt.js:230)            │
 │    - Lọc số tài khoản & dữ liệu nhạy cảm (core/sanitizer.js) │
 └─────────────────────────────────────────────────────────────┘
          │
@@ -323,7 +324,7 @@ Cơ chế hộp thư riêng cho bản tin giám sát (`scripts/giam-sat/digest.j
 ## Điểm cần lưu ý / Rủi ro đang mở
 
 1. **Cờ kiểm số tiền chưa bật trong gói hải quan**: `moneyCheck: false` tại `packs/hs/index.js:24`. Luật ở lớp cửa `core/gate-decide.js:140` và não biên tập `packs/hs/editor.js:45` đã sẵn sàng, sẽ bật khi biểu thuế có schema chặt chẽ.
-2. **Bốn tệp vượt 300 dòng**: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (518 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) cần được chia nhỏ theo Điều VI trong các spec nghiệp vụ kế tiếp.
+2. **Bốn tệp vượt 300 dòng**: `packs/hs/packages.js` (729 dòng), `packs/hs/render.js` (522 dòng), `core/engine.js` (341 dòng) và `packs/hs/input.js` (713 dòng) cần được chia nhỏ theo Điều VI trong các spec nghiệp vụ kế tiếp.
 3. **Nghiệm thu thực địa 7 ngày**: Tiêu chí SC-002 (bot im trong phòng human) và SC-007 (mọi tin ra có `turn_id` trong audit) đã đạt 100% trong lab và chờ đo 7 ngày thực tế bằng lệnh `npm run do-sc` khi bot mở lại cho khách thật.
 
 ---

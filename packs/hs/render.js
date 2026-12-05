@@ -354,8 +354,10 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   const t = duLieu(thue);
   const tx0 = t ? (Array.isArray(t.results) ? t.results[0] : t) : null;
   const tx = tx0?.hsCode ? tx0 : null;   // không đúng khuôn biểu thuế → bỏ mục thuế
-  if (tx?.nameVi) l.push(`Tên trong biểu: ${clip(String(tx.nameVi).replace(/^[\s\-–]+/, ''), 200)}`);
-  if (tx?.unitVi) l.push(`Đơn vị tính: ${tx.unitVi}`);
+  const txName = tx?.nameVi ? String(tx.nameVi).replace(/^[\s\-–]+/, '').trim() : '';
+  if (isSafeText(txName)) l.push(`Tên trong biểu: ${clip(txName, 200)}`);
+  const txUnit = tx?.unitVi != null ? String(tx.unitVi).trim() : '';
+  if (isSafeText(txUnit)) l.push(`Đơn vị tính: ${clip(txUnit, 80)}`);
   const lyRaw = lyDo(chinh) || lyDo(top) || lyDo(kq);
   const ly = isSafeText(lyRaw) ? lyRaw : '';
   if (ly) l.push(`Lý do: ${clip(ly, 300)}`);
@@ -366,8 +368,10 @@ export function renderPhanLoaiDayDu({ tenHang, maHs, phanLoai, thue, thuTuc, moT
   if (cau && cau !== 'true') {
     l.push('', '{b}📝 Mô tả khai báo gợi ý{/b}', clip(cau, 400));
     if (mt.banNhap === true) l.push('{orange}(Bản nháp — hồ sơ chưa đủ căn cứ, chưa dùng để khai){/orange}');
-    const thieu = [...(mt.descriptionMeta?.thieuTruong || []).map((x) => x?.labelVi).filter(Boolean),
-      ...(Array.isArray(mt.cauHoi) ? mt.cauHoi.map((q) => (typeof q === 'string' ? q : q?.vi || q?.cauHoi || q?.questionVi || q?.nhanVi)).filter(Boolean) : [])];
+    const thieu = [
+      ...(mt.descriptionMeta?.thieuTruong || []).map((x) => x?.labelVi),
+      ...(Array.isArray(mt.cauHoi) ? mt.cauHoi.map((q) => (typeof q === 'string' ? q : q?.vi || q?.cauHoi || q?.questionVi || q?.nhanVi)) : []),
+    ].map((s) => (s == null ? '' : String(s).trim())).filter((s) => isSafeText(s));
     if (thieu.length) l.push(`Cần bổ sung: ${clip([...new Set(thieu)].join('; '), 300)}`);
   }
 

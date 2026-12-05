@@ -2,11 +2,7 @@
 import { redact } from './redact.js';
 import { normVi } from './text.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
-import {
-  classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks,
-  collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl,
-  hasInternalTerms, SAFE_ACCOUNT_MSG,
-} from './quyen-tool-policy.js';
+import { classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks, collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl, hasInternalTerms, SAFE_ACCOUNT_MSG } from './quyen-tool-policy.js';
 
 export const CONFIRM_PAID_RE = /^(?:(?:đồng\s*ý|dong\s*y|ok(?:e|ie|ay)?|có|co|vâng|vang|dạ|da|ừ|u|duyệt|duyet|chốt|chot|chạy(?:\s*đi)?|chay(?:\s*di)?|tra(?:\s*đi|\s*giúp)?|tra(?:\s*di|\s*giup)?|làm\s*đi|lam\s*di)(?:[\s,]+(?:đồng\s*ý|dong\s*y|ok|có|đi|di|em|ạ|a|nhé|nhe|nha|luôn|luon|giúp|giup|anh|chị|chi|nhanh))*)[!.,?]*$/i;
 
@@ -17,9 +13,17 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_TOOLS_RE = /^(?:tim_ma_hs|tra_thue|tra_thu_tuc_nhap_khau|tra_cay_hs|tra_chu_giai|tra_tien_le|tra_cap_ma_de_nham|tra_y_kien_wco|so_tay_questions|tra_thong_tin_nhap_khau|tra_truong_khai_chuong|soat_to_khai|tra_ket_qua_lam_ro_shtt)$/;
+const ARG_HS_RE = /(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,3}(?![/\d])|(?<![\d/])\b\d{4,10}\b(?![/\d])/g;
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
-const pickArgDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{4,8}\b(?![/\d])/g) || []).map((x) => x.replace(/\D/g, ''));
+const collectArgHs = (val, key = '', depth = 0, out = []) => {
+  if (val == null || depth > 8) return out;
+  if (Array.isArray(val)) { for (const x of val) collectArgHs(x, key, depth + 1, out); return out; }
+  if (typeof val === 'object') { for (const [k, v] of Object.entries(val)) collectArgHs(v, k, depth + 1, out); return out; }
+  const str = String(val);
+  if (/^(?:chuong|chapter)$/i.test(key)) for (const m of str.matchAll(/\b\d{2}\b/g)) out.push(m[0]);
+  for (const part of str.split(/[,;\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) out.push(m[0].replace(/\D/g, ''));
+  return out;
+};
 function buildHsForbidder(knowledgeNotes, userText) {
   const rawUser = String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, '');
   const qNorm = normVi(rawUser);
@@ -27,9 +31,7 @@ function buildHsForbidder(knowledgeNotes, userText) {
   const forbidCard = kbList.find((c) => {
     if (!/kh[oô]ng\s+g[oọ]i\s+tra_thue/i.test(c)) return false;
     const cn = normVi(c);
-    return /\b(?:rf|ems)\b/.test(cn)
-      ? /(?:\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa)\b|\b9019)/.test(qNorm)
-      : true;
+    return /\b(?:rf|ems)\b/.test(cn) ? /(?:\b(?:massage|mat\s*xa|rf|ems|nang\s+co|tham\s+my|cham\s+soc\s+da|lam\s+dep|spa)\b|\b9019)/.test(qNorm) : true;
   });
   if (!forbidCard) return null;
   const cn = normVi(forbidCard);
@@ -37,7 +39,7 @@ function buildHsForbidder(knowledgeNotes, userText) {
   const effPfx = pfx === '90' && /\b(?:spo2|loai\s*b|nhiet\s+ke)\b/.test(qNorm) ? '9019' : pfx;
   const userDigits = effPfx ? [] : pickDigits(rawUser);
   const allowDigits = kbList.filter((c) => c !== forbidCard).flatMap(pickDigits).concat(pickDigits(forbidCard));
-  return (d) => d.length >= 4 && !allowDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (effPfx ? d.startsWith(effPfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u)));
+  return (d) => (effPfx.length === 2 && d === effPfx) || (d.length >= 4 && !allowDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (effPfx ? d.startsWith(effPfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u))));
 }
 const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
 const BASE_SYSTEM = [
@@ -134,9 +136,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
   async function runPaidConfirmation({ text, pendingPaidCall, mcp, nowMs, extraEvidence, allowPhones }) {
     const createdMs = pendingPaidCall?.createdAt ? Date.parse(pendingPaidCall.createdAt) : NaN;
     const isFresh = Number.isFinite(createdMs) ? (nowMs - createdMs >= -60_000 && nowMs - createdMs <= PAID_TTL_MS) : true;
-    if (!pendingPaidCall?.name || !isFresh || !CONFIRM_PAID_RE.test(text.trim())) {
-      return { handled: false, clearPending: Boolean(pendingPaidCall?.name) };
-    }
+    if (!pendingPaidCall?.name || !isFresh || !CONFIRM_PAID_RE.test(text.trim())) return { handled: false, clearPending: Boolean(pendingPaidCall?.name) };
     const name = String(pendingPaidCall.name).trim();
     const args = pendingPaidCall.args && typeof pendingPaidCall.args === 'object' ? pendingPaidCall.args : {};
     const makeRes = (patch) => ({
@@ -235,11 +235,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
           continue;
         }
         if (tier === 'tinh_diem') return { ok: true, status: 'needs_paid_confirm', replyText: paidConfirmText(name), evidence: collectEvidenceFromTraces(traces, extraEvidence), toolCalls, traces, pendingPaidCall: { name, args, reason: replyRaw || PAID_LABELS[name] || name, createdAt: nowStr }, clearPending: false, job: null, fallbackReason: null };
-        const argCandidates = forbidTraThue && HS_TOOLS_RE.test(name) ? [
-          ...[args?.maHs, args?.hs, args?.hsCode, args?.ma_hs, args?.code].map((v) => String(v ?? '').replace(/\D/g, '')),
-          ...pickArgDigits([args?.tuKhoa, args?.tenHang, args?.query, ...(Array.isArray(args?.capMa) ? args.capMa : [args?.capMa])].join(' ')),
-        ].filter(Boolean) : [];
-        if (argCandidates.some((d) => isRejectedUserHs(d))) {
+        if (forbidTraThue && tier === 'mien_phi' && collectArgHs(args).some((d) => isRejectedUserHs(d))) {
           responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Ghi chú tri thức đã từ chối mã khách nêu; KHÔNG tra hay lặp lại mã này, trả lời trực tiếp theo Ghi chú tri thức.' } } });
           continue;
         }

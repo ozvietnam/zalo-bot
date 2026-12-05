@@ -78,7 +78,11 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
       hasPhoto: Boolean(merged.photoUrl),
       recentMessages: snap.recentMessages,
       hsSession: {
-        hasOpenQuestion: Boolean(sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai)),
+        hasOpenQuestion: Boolean(
+          sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi
+          || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai)
+          || sess?.choKhachTraLoi || sess?.choKetQuaGoi1 != null || Boolean(snap?.openHsQuestion),
+        ),
         lastHs: sess?.last?.maHs || null,
       },
       summary: snap.episodicSummary || '',

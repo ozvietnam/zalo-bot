@@ -154,8 +154,9 @@ function gopKhoang(spans) {
  *  - khoảng che gồm cả dấu phân tách ở giữa, để không sót ký tự lạ lẫn vào.
  */
 function spansTrong(src, allow = null) {
+  const scanSrc = src.replace(EXT_KEYWORD_RE, (m) => ' '.repeat(m.length));
   const spans = [];
-  for (const c of src.matchAll(CHAY)) {
+  for (const c of scanSrc.matchAll(CHAY)) {
     const run = c[0];
     const goc = c.index;
     const nhom = [];
@@ -170,8 +171,8 @@ function spansTrong(src, allow = null) {
       let dPrev = '';
       for (let j = i; j < nhom.length; j += 1) {
         if (matchedPrev && j > i) {
-          const sep = src.slice(nhom[j - 1].e, nhom[j].s);
-          const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(src.slice(nhom[j].e));
+          const sep = scanSrc.slice(nhom[j - 1].e, nhom[j].s);
+          const isTrailingParen = (!dPrev.startsWith('0084') || dPrev.length >= 13) && sep.includes('(') && /^\s*\)/.test(scanSrc.slice(nhom[j].e));
           if (isTrailingParen || (allow && allow.has(normPhoneDigits(dPrev)) && sep.includes('('))) break;
         }
         let d = '';
@@ -198,12 +199,12 @@ function spansTrong(src, allow = null) {
   }
   // "+84 …" và "(+84) …" / "(024) …": che luôn `+` và `(` mở nếu `)` nằm gọn trong khoảng che.
   for (const sp of spans) {
-    if (sp[0] > 0 && src[sp[0] - 1] === '+' && src.startsWith('84', sp[0])) sp[0] -= 1;
-    if (sp[0] > 0 && src[sp[0] - 1] === '(') {
+    if (sp[0] > 0 && scanSrc[sp[0] - 1] === '+' && scanSrc.startsWith('84', sp[0])) sp[0] -= 1;
+    if (sp[0] > 0 && scanSrc[sp[0] - 1] === '(') {
       let depth = 1;
       for (let k = sp[0]; k < sp[1]; k += 1) {
-        if (src[k] === '(') depth += 1;
-        else if (src[k] === ')' && --depth === 0) { sp[0] -= 1; break; }
+        if (scanSrc[k] === '(') depth += 1;
+        else if (scanSrc[k] === ')' && --depth === 0) { sp[0] -= 1; break; }
       }
     }
   }
