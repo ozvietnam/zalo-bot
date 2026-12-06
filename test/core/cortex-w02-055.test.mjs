@@ -97,15 +97,21 @@ describe('Spec 055 — CORTEX-W02 182/182 thẻ sạch (+48 cụm Thuế/FTA/SHT
         assert.match(dec.reply || '', rx, `Reply lệch kỳ vọng cho "${q}": ${dec.reply}`);
       }
 
-      // Bảo toàn ưu tiên Não Trái
+      // Bảo toàn ưu tiên Não Trái (gồm cả câu giao thoa từ khóa giữa Não Trái & W02)
       for (const [q, leftId] of [
         ['C/O mẫu E 3 bên hưởng ưu đãi thuế ACFTA hóa đơn Hong Kong', 'co-mau-e-acfta'],
         ['Thực phẩm nhập khẩu áp dụng Nghị định 46/2026 tạm ngưng hay 15/2018', 'attp-nd-46-2026-tam-ngung'],
         ['Đặt gia công OEM túi nhái thương hiệu giả bị xử phạt thế nào', 'shtt-oem-xu-phat'],
         ['Chuyển tiền hàng nhập khẩu qua ngân hàng hay đổi RMB chợ đen', 'thanh-toan-chinh-ngach-khong-doi-rmb'],
+        ['Hàng lẻ LCL cước biển 0 USD bị tham vấn trị giá hải quan', 'lcl-phu-phi-tri-gia-hq'],
+        ['Hàng lẻ LCL bị tham vấn trị giá hải quan về phí THC CFS D/O CIC', 'lcl-phu-phi-tri-gia-hq'],
+        ['Hàng chuyển phát nhanh có được giảm thuế VAT xuống 8% không', 'vat-giam-8-174-2025'],
+        ['Thực phẩm chức năng gửi chuyển phát nhanh áp dụng NĐ 46/2026 hay 15/2018', 'attp-nd-46-2026-tam-ngung'],
+        ['Hàng phi mậu dịch nhập khẩu song song gắn logo nổi tiếng bị xử phạt theo NĐ 186/2026', 'shtt-oem-xu-phat'],
       ]) {
         const hits = hub.search(q, { limit: 3 });
-        assert.equal(hits.some((h) => h.id === leftId && h.hemisphere !== 'right'), true, `Não Trái phải giữ ${leftId} cho "${q}"`);
+        assert.equal(hits[0]?.id, leftId, `Não Trái phải giữ ${leftId} ở top-1 cho "${q}", thực nhận: ${hits[0]?.id} (${hits[0]?.hemisphere})`);
+        assert.notEqual(hits[0]?.hemisphere, 'right', `Não Phải không được cướp "${q}"`);
       }
     } finally {
       hub.close();
