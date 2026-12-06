@@ -174,10 +174,10 @@ export function buildSafeFallbackFromTraces(traces = [], opts = {}) {
     if (vat != null && cleanFbStr(vat)) lines.push(`• VAT: ${cleanFbStr(vat).replace(/%+$/, '')}%`);
     const gpRaw = row.giayPhep ?? d.giayPhep;
     if (Array.isArray(gpRaw) && gpRaw.length) { const gp = gpRaw.slice(0, 2).map((g) => cleanFbStr(typeof g === 'string' ? g : g?.ten || g?.name || '')).filter(Boolean).join('; '); if (gp) lines.push(`• Giấy phép/KTCL: ${gp}`); }
-    const stDoc = cleanFbStr(row.trangThaiHieuLuc || row.tinhTrang || row.hieuLuc || row.trangThai), thayBoi = cleanFbStr(Array.isArray(row.biThayTheBoi) && row.biThayTheBoi.length ? row.biThayTheBoi.join(', ') : row.thayThe);
+    const rawSt = cleanFbStr(row.trangThaiHieuLuc || row.tinhTrang || row.hieuLuc || row.trangThai), docRef = cleanFbStr(row.soHieu || row.ten), stDoc = /46\/2026/.test(docRef) && /^HET_HIEU_LUC$/i.test(rawSt) ? 'đang tạm ngưng hiệu lực' : (({ HET_HIEU_LUC: 'đã hết hiệu lực', TAM_NGUNG_HIEU_LUC: 'đang tạm ngưng hiệu lực', HET_HIEU_LUC_MOT_PHAN: 'hết hiệu lực một phần', CON_HIEU_LUC: 'còn hiệu lực', CHUA_CO_HIEU_LUC: 'chưa có hiệu lực' })[rawSt.toUpperCase()] || rawSt), thayBoi = cleanFbStr(Array.isArray(row.biThayTheBoi) && row.biThayTheBoi.length ? row.biThayTheBoi.join(', ') : row.thayThe);
     const plObj = !hs && nk == null && vat == null ? ((Array.isArray(d.dieuKhoanNguonA) && d.dieuKhoanNguonA[0]) || (Array.isArray(d.tomTatNhap) && d.tomTatNhap[0]) || null) : null;
     const plTxt = typeof plObj === 'string' ? cleanFbStr(plObj) : (plObj && typeof plObj === 'object' ? [plObj.soHieu, plObj.dieu, plObj.ten, plObj.tomTat || plObj.noiDung].map(cleanFbStr).filter(Boolean).join(' — ') : '');
-    const legParts = [row.soHieu || row.ten, stDoc, row.ketLuan || row.tomTat || row.productName || row.desc, thayBoi ? `thay bằng ${thayBoi}` : ''].map(cleanFbStr).filter(Boolean);
+    const legParts = [docRef, stDoc, row.ketLuan || row.tomTat || row.productName || row.desc, thayBoi ? `thay bằng ${thayBoi}` : ''].map(cleanFbStr).filter(Boolean);
     if (!hs && nk == null && vat == null && legParts.length) lines.push(`• Thông tin pháp lý (${tn}): ${clipClean(legParts.join(' — '), 200)}`);
     else if (plTxt) lines.push(`• Pháp luật hải quan (${tn}): ${clipClean(plTxt, 200)}`);
   }

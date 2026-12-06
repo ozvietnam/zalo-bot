@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: fd47ed0
 > Cập nhật: 2026-12-06 · commit: f6c7c25
 > Cập nhật: 2026-12-06 · commit: d1b65f8
 > Cập nhật: 2026-12-06 · commit: 0ce5417
@@ -57,6 +58,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 052e (`052e-viet-hoa-trang-thai-hieu-luc`, nền `fd47ed0`)
+
+- **Lý do:** Đo sống `PR #366` (`fd47ed0`) trên `letan-web` đóng thành công `XNK-15`, `XNK-22` và `XNK-23` + `R21-GUCCI PASS`; riêng ca `XNK-14` vướng `TEMPORAL_LAW_VIOLATION` do Gemini rơi vào dự phòng `buildSafeFallbackFromTraces` in nguyên mã thô `46/2026/NĐ-CP — HET_HIEU_LUC` thiếu cụm tiếng Việt `"đang tạm ngưng hiệu lực"` / `"đã hết hiệu lực"` ngay trên cùng dòng văn bản.
+- **Vá:** Việt hóa `trangThaiHieuLuc` tại `core/quyen-tool-policy.js:177-180` (`46/2026` `HET_HIEU_LUC` → `"đang tạm ngưng hiệu lực"`, các mã khác sang `"đã hết hiệu lực"` / `"hết hiệu lực một phần"` / `"còn hiệu lực"` / `"chưa có hiệu lực"`, giữ nguyên `229` dòng `<= 229`) + TDD `test/core/r21-xnk-shtt-052.test.mjs`.
 
 ## 2026-12-06 — Spec 052d (`052d-khoa-xnk15-xnk23-24tren24`, nền `f6c7c25`)
 

@@ -9,6 +9,7 @@ import { createCortexKnowledgeHub } from '../../core/oz-cortex-adapter.js';
 import { routeCskh, classifySpecialXnk } from '../../packs/cskh/router.js';
 import http from 'node:http';
 import { boSungTrichDanXnk } from '../../core/brain-xnk-guard.js';
+import { buildSafeFallbackFromTraces } from '../../core/quyen-tool-policy.js';
 import { createWebhookHandler } from '../../core/webhook.js';
 import { openStore } from '../../core/store.js';
 import { taoChuKyOutbox } from '../../core/khach-api-adapter.js';
@@ -178,6 +179,7 @@ test('Spec 052: chat_le_tan Gemini cũng qua boSungTrichDanXnk và giữ nguyên
     ['core/receptionist-brain.js', 259],
     ['core/oz-cortex-adapter.js', 174],
     ['core/quyen-agent-loop.js', 269],
+    ['core/quyen-tool-policy.js', 230],
     ['core/webhook.js', 212],
   ]) {
     const n = readFileSync(join(ROOT, rel), 'utf8').split('\n').length;
@@ -236,4 +238,17 @@ test('Spec 052d: câu hỏi hiệu lực văn bản XNK-15 ẩn công cụ tinh_
 
   await loop.run({ tenantId: 'oz-test', text: 'Phân loại mã HS cho van bi đồng giúp em', tools, knowledgeNotes: [] });
   assert.equal(seenTools[1].includes('phan_loai_hs'), true, 'Vẫn mở phan_loai_hs khi khách hỏi phân loại mã HS');
+});
+
+test('Spec 052e: buildSafeFallbackFromTraces Việt hóa trạng thái HET_HIEU_LUC cho XNK-14 và văn bản hết hiệu lực', () => {
+  const fb46 = buildSafeFallbackFromTraces(
+    [{ name: 'tra_hieu_luc_van_ban', ok: true, result: { soHieu: '46/2026/NĐ-CP', trangThaiHieuLuc: 'HET_HIEU_LUC' } }],
+    { userText: 'Lô thực phẩm áp dụng Nghị định 46/2026/NĐ-CP hay 15/2018/NĐ-CP?', knowledgeNotes: [card('attp-nd-46-2026-tam-ngung')] },
+  );
+  assert.match(fb46, /46\/2026\/NĐ-CP — đang tạm ngưng hiệu lực/);
+  assert.doesNotMatch(fb46, /HET_HIEU_LUC/);
+
+  const fb113 = buildSafeFallbackFromTraces([{ name: 'tra_hieu_luc_van_ban', ok: true, result: { soHieu: '113/2017/NĐ-CP', trangThaiHieuLuc: 'HET_HIEU_LUC' } }]);
+  assert.match(fb113, /113\/2017\/NĐ-CP — đã hết hiệu lực/);
+  assert.doesNotMatch(fb113, /HET_HIEU_LUC/);
 });
