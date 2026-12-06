@@ -42,7 +42,7 @@
       "dangDung": "Gemini Flash/Lite + core/quyen-agent-loop.js + core/knowledge-hub.js (SQLite FTS5) + core/ai-live-bridge.js + core/freight-neural-adapter.js + core/neural-context.js",
       "daBo": [
         "LangChain / LlamaIndex (nặng, phá bất biến 0-dependency)",
-        "Vector DB ngoài (Qdrant/pgvector) cho 12 thẻ tri thức tĩnh khi SQLite FTS5 có sẵn trong node:sqlite"
+        "Vector DB ngoài (Qdrant/pgvector) cho 23 thẻ tri thức cơ sở + 134 thẻ OZ Cortex (133 hoạt động) khi SQLite FTS5 có sẵn trong node:sqlite"
       ],
       "adapterFile": "core/quyen-agent-loop.js, core/freight-neural-adapter.js, core/ai-live-bridge.js",
       "nguonCanh": [

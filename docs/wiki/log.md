@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 0e43750
 > Cập nhật: 2026-12-06 · commit: a28298c
 > Cập nhật: 2026-12-06 · commit: 942762b
 > Cập nhật: 2026-12-06 · commit: 6297e73
@@ -51,6 +52,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 049 (`049-va-tai-kiem-v20-cortex-unicode-xnk`, nền `0e43750`)
+
+- **Lý do:** Đóng các biến thể biên còn lại từ báo cáo tái kiểm V20 (`ZALO-R20-04` `sdt`/`redact` & `ZALO-R20-DOCS`) áp lên nền `main @ 0e43750` (Spec 048):
+  - `ZALO-R20-04` (`core/sdt.js` `242` dòng, `core/customers.js` `264` dòng): mở rộng `LOP_DAU`/`WS_INV` tại `core/sdt.js:83-89,197-210` và khử nhóm ký tự điều khiển/vô hình (`\u0000-\u001F`, `\u007F`, `\u00AD`, `\u034F`, `\u061C`, `\u180B-\u180F`, `\u200B-\u200F`, `\u202A-\u202E`, `\u2060-\u206F`, `\uFE00-\uFE0F`, `\uFEFF`) trong `extractPhone` tại `core/customers.js:33-38`, bảo đảm `cheSdt` & `extractPhone` xuyên qua `\u0000`/vô hình mà vẫn giữ nguyên mã HS `8413.70.90` và bất biến `cheSdt ⊇ extractPhone`.
+  - `ZALO-R20-04` (`core/redact.js` `195` dòng): đóng đủ `5` nhóm biên (`x/Users/oz` & đường dẫn dính ký tự ngoài `isSafeOzPath` ở `PATH`/`INTERNAL_PATH_RE`/`URL_TAIL_PATH_RE`, `Bearer\n` & `Bearer\\n` qua `(?:\s|\\+[nrt])+`, `Bearer [abc123456]` không phá `Bearer ***`/`[EMAIL]`/`[STACK]`, `Authorization: CustomScheme` `[A-Za-z][A-Za-z0-9_.-]{1,23}`, và bổ sung `21` TLD vào `URL_TLDS:37` bắt `evil.us/u079099012345`) + TDD `test/core/r20-sdt-redact-049.test.mjs`.
+  - `ZALO-R20-DOCS`: cập nhật mốc commit `0e43750`, đánh dấu `[x] T4805` & thêm Spec `049` (`T4901`–`T4904`) ở `docs/wiki/tien-do.md`, cập nhật `docs/tech-radar.json:45` (`23 thẻ tri thức cơ sở + 134 thẻ OZ Cortex (133 hoạt động)`, giữ nguyên `updatedAt: "2026-12-03"` ở dòng 4), cập nhật `docs/ROADMAP.md` và lập `specs/049-va-tai-kiem-v20-cortex-unicode-xnk/{spec,plan,tasks}.md`.
 
 ## 2026-12-06 — Spec 048 (`048-khach-api-va-phan-luong-4-lan`, nền `33fa7bd`)
 
