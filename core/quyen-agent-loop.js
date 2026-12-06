@@ -187,7 +187,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
       if (!apiKey) return fail('no-api-key');
       let allTools = Array.isArray(tools) && tools.length ? tools : [];
       if (!allTools.length && mcp?.listTools) try { allTools = await mcp.listTools(); } catch { allTools = []; }
-      const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: effMaxTools, hasImage, activeJobResultTool }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
+      const includePaid = !(Array.isArray(knowledgeNotes) && knowledgeNotes.length > 0 && !hasImage && !/\b(?:phan\s+loai|tra\s+(?:cuu\s+)?ma\s+hs|ma\s+hs\s+(?:la\s+gi|nao|bao\s+nhieu|tham\s+khao)|ap\s+ma\s+(?:nao|gi)|soan\s+(?:mo\s+ta|ho\s+so|giai\s+trinh)|kiem\s+(?:tra\s+shtt|ma\s+to\s+khai|sau)|nhan\s+dien\s+shtt|dinh\s+danh)\b/.test(normVi(userText))); const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: effMaxTools, hasImage, activeJobResultTool, includePaid }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
       const systemText = buildSystemText({ personaPrompt, knowledgeNotes, contextText: mergedContext, allowPhones });
       const contents = buildContents(recentMessages, userText, allowPhones);
       const traces = [], toolCalls = [], cache = new Map();

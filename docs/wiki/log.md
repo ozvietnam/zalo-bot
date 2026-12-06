@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: f6c7c25
 > Cập nhật: 2026-12-06 · commit: d1b65f8
 > Cập nhật: 2026-12-06 · commit: 0ce5417
 > Cập nhật: 2026-12-06 · commit: 7eb08a8
@@ -56,6 +57,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 052d (`052d-khoa-xnk15-xnk23-24tren24`, nền `f6c7c25`)
+
+- **Lý do:** Đo sống `PR #365` (`f6c7c25`) trên `letan-web` đóng thành công `XNK-18`, `XNK-20` và `XNK-24` + `R21-GUCCI PASS`; riêng ở lượt chạy này Gemini bật `phan_loai_hs` (`needs_paid_confirm`) cho `XNK-15` dù câu hỏi chỉ hỏi hiệu lực NĐ `113/2017/NĐ-CP` (đã có đủ trong KB) và viết `"không hỗ trợ quy đổi"` ở `XNK-23`.
+- **Vá:** Truyền `includePaid` trong `core/quyen-agent-loop.js:190` (`268` dòng) ẩn công cụ `tinh_diem` khi `knowledgeNotes` đã có và khách không hỏi tra/phân loại mã HS; bổ sung mục `9` (`XNK-23`) & mục `10` (`XNK-22`) vào `core/brain-xnk-guard.js:105-120` (`134` dòng `< 145`) + TDD `test/core/r21-xnk-shtt-052.test.mjs`.
 
 ## 2026-12-06 — Spec 052c (`052c-khoa-xnk20-xnk24-24tren24`, nền `d1b65f8`)
 

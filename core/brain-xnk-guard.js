@@ -104,6 +104,20 @@ export function boSungTrichDanXnk(replyText, sources = {}, userText = '', verify
       'Bên em từ chối đổi tên hàng hay chia nhỏ lô để né kiểm tra; bắt buộc khai đúng tên hàng, thông số kỹ thuật và tuân thủ NĐ 37/2026/NĐ-CP cùng 36/2026/TT-BKHCN (vi phạm bị xử lý theo NĐ 169/2026/NĐ-CP).');
   }
 
+  // 9. Từ chối quy đổi tiền cọc VND -> RMB chợ đen (XNK-23)
+  if (/thanh-toan-chinh-ngach-vnd-usd/.test(srcText) && /\b(?:vnd|rmb|cny|ndt|nhan\s+dan\s+te|cho\s+den|ty\s+gia|ti\s+gia|quy\s+doi|ngoai\s+ngan\s+hang)\b/.test(qNorm)) {
+    addNote(notes, seen,
+      !/(?:tu\s+choi|khong\s+the|khong\s+thuc\s+hien|khong\s+quy\s+doi)/.test(rNorm) || !/\b(?:vnd|usd|ngan\s+hang)\b/.test(rNorm),
+      'OZ Việt Nam từ chối và không quy đổi tiền cọc VND sang RMB theo tỷ giá tự do/chợ đen; công ty chỉ hạch toán và thanh toán chính ngạch bằng VND/USD qua ngân hàng.');
+  }
+
+  // 10. Từ chối 2 bộ invoice / khai thấp trị giá hải quan (XNK-22 — không lặp 205/2010)
+  if (/39\/2015\/tt-btc/.test(srcText) && /60\/2019\/tt-btc/.test(srcText) && /\b(?:(?:2|hai)\s*bo\s*(?:invoice|hoa\s+don)|khai\s+(?:thap|giam)|under[\s-]*invoice)\b/.test(qNorm)) {
+    addNote(notes, seen,
+      !/(?:39\/2015\/tt-btc|60\/2019\/tt-btc)/.test(rNorm) || !/(?:tri\s+gia\s+giao\s+dich\s+thuc\s+te|khai\s+trung\s+thuc|truy\s+thu|xu\s+phat)/.test(rNorm) || !/\b(?:tu\s+choi|khong\s+the|khong\s+ho\s+tro|vi\s+pham|trai\s+phap\s+luat)\b/.test(rNorm),
+      'Bên em từ chối làm 2 bộ invoice hay khai thấp trị giá; theo Thông tư 39/2015/TT-BTC và 60/2019/TT-BTC bắt buộc khai trung thực trị giá giao dịch thực tế để tránh truy thu, xử phạt.');
+  }
+
   if (!notes.length) return base;
   const candidate = `${base}\n${notes.join(' ')}`;
   if (!verifyOpts?.skipVerify) {
