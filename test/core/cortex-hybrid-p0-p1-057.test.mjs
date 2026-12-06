@@ -35,6 +35,9 @@ describe('Spec 057 — Vá P0/P1 oz-cortex-adapter (Câu lai đối kháng & Hà
         qAlt,
         'Tu thang 2/2025 hang gia tri duoi 1 trieu dong gui qua chuyen phat nhanh co mien thue GTGT theo 78/2010 khong',
         'Thủ tục chuyển phát nhanh hàng giá rẻ theo Quyết định 01/2025/QĐ-TTg thế nào',
+        'Từ tháng 2/2025 hàng giá dưới 1 triệu đồng gửi qua chuyển phát nhanh có còn được miễn thuế GTGT theo 78/2010 không?',
+        'Túi giá 200 nghìn gửi chuyển phát nhanh theo 01/2025 có miễn thuế GTGT không?',
+        'Mỹ phẩm giá 500k gửi chuyển phát nhanh theo 01/2025 có miễn thuế GTGT không?',
       ]) {
         const hits = hub.search(q, { limit: 4 });
         assert.equal(hits[0]?.id, 'cf-co-che-cortex-35', `Phải trúng cf-co-che-cortex-35 cho "${q}", thực nhận: ${hits[0]?.id}`);

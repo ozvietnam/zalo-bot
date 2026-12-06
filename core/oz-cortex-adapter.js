@@ -128,7 +128,7 @@ export function createCortexKnowledgeHub({ baseHub = null, filePath = DEFAULT_CO
       for (const h of shttAll) if (h && !seenIds.has(h.id)) { seenIds.add(h.id); shttTop.push(h); }
       return shttTop.sort((a, b) => (/^shtt-/.test(b.id) ? 1 : 0) - (/^shtt-/.test(a.id) ? 1 : 0)).slice(0, cap);
     }
-    const skipQ = normVi(rawQ.normalize('NFC').replace(/\bgiá\b/giu, 'gia_tien'));
+    const skipQ = normVi(rawQ.normalize('NFC').replace(/(?<![\p{L}\p{N}])giá(?![\p{L}\p{N}])/giu, 'gia_tien'));
     if (CORTEX_SKIP_RE.test(skipQ)) return leftHits;
     const qDocs = [...nq.matchAll(/(?<!\bthang\s+)\b(\d{1,4}\/(?:20\d{2}|19\d{2}|nd-cp|tt-[a-z]+|qd-[a-z]+|nq-cp|qh\d+))\b/g)].map((m) => m[1]);
     const leftHasDoc = qDocs.length > 0 && leftHits.some((h) => isLeftHitValid(h, rawQ, nq, qToks) && qDocs.some((d) => normVi(`${h.tieuDe} ${h.noiDung} ${(h.tuKhoa || []).join(' ')}`).includes(d)));
