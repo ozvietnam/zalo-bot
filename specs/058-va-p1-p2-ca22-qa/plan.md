@@ -15,3 +15,12 @@
 - `npm test`, `npm run eval`, `node scripts/kiem-wiki.mjs --nghiem`, `sg scan` (nếu sẵn có)
 - `oz-pr-auditor` chấm ĐẠT trước khi gộp PR
 - Kiểm chứng sống sau deploy trên `letan-web.uythacnhapkhau.com` & gửi báo cáo có số đo về `oz/oz-kiem-dinh` và `oz/oz-infra-codex`.
+
+## Constitution Check
+| Điều | Quy tắc | Trạng thái |
+|---|---|---|
+| I | Chỉ `core/gate.js` gửi tin | Đạt (`0` lời gọi gửi mới) |
+| II | Sai thì dừng, giữ im phòng người / comment-marker | Đạt (vá `PHÒNG-NGƯỜI-GIẢ` & lọc `observeTurn`) |
+| III | Số tiền do code tra, không rò `verifiedNumbers` | Đạt (bảo toàn `allVerifiedNumbers()`) |
+| VI | `0` dependency ngoài, trần dòng nghiêm | Đạt (`neural-wiring.js` = `199`, `router.js` = `218`, `quyen-tool-policy.js` = `229`) |
+| IX | Không lộ bí mật/IP/STK trên Fanpage | Đạt (thống nhất `isMessengerOrFanpage` chặn STK trên `fb_page`/`messenger`) |

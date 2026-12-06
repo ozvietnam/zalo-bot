@@ -19,6 +19,7 @@ import { openStore } from '../../core/store.js';
 import { createHandoff } from '../../core/handoff.js';
 import { createGate } from '../../core/gate.js';
 import { createIdentityStitch } from '../../core/identity-stitch.js';
+import { chuanKenhKhachApi } from '../../core/khach-api-adapter.js';
 
 const silent = { info() {}, warn() {}, error() {} };
 
@@ -43,6 +44,9 @@ describe('Spec 058 — Vá triệt để Ca 22 QA ([ZALO-056-P1-01], [ZALO-056-P
     assert.equal(isMessengerOrFanpage('web-chat', 'web:u1'), false);
     assert.equal(resolvePersonaPreset(null, 'fb_page'), 'bui-tam');
     assert.equal(resolvePersonaPreset(null, 'fb-page'), 'bui-tam');
+    assert.equal(chuanKenhKhachApi('fb_page'), 'messenger_fanpage');
+    assert.equal(chuanKenhKhachApi('fb-page'), 'messenger_fanpage');
+    assert.equal(chuanKenhKhachApi('fanpage'), 'messenger_fanpage');
 
     const pack = createCskhPack({
       enabled: true,
@@ -124,13 +128,36 @@ describe('Spec 058 — Vá triệt để Ca 22 QA ([ZALO-056-P1-01], [ZALO-056-P
   it('3. [ZALO-057-P2-01]: không bắt nhầm "hang gia duoi 1 trieu..." & bảo vệ câu lai máy móc đã qua sử dụng', async () => {
     const qUnacc = '[QA-TEST-OZ] nhap hang gia duoi 1 trieu qua chuyen phat nhanh 01/2025 co mien thue VAT khong';
     assert.notEqual(classifySpecialXnk(qUnacc, qUnacc), 'shtt-prohibited');
-    assert.notEqual(classifySpecialXnk('nhap tui gia tam 500k qua chuyen phat nhanh 01/2025', 'nhap tui gia tam 500k qua chuyen phat nhanh 01/2025'), 'shtt-prohibited');
+    for (const qVal of [
+      'nhap tui gia tam 500k qua chuyen phat nhanh 01/2025',
+      'hang gia tu 500k qua chuyen phat nhanh 01/2025 co mien thue VAT khong',
+      'hang gia tu 10 trieu qua chuyen phat nhanh 01/2025 co mien thue VAT khong',
+      'hang gia bang 500k qua chuyen phat nhanh 01/2025',
+      'hang gia gan 500k qua chuyen phat nhanh 01/2025',
+      'hang gia toi 500k qua chuyen phat nhanh 01/2025',
+      'hang gia den 500k qua chuyen phat nhanh 01/2025',
+      'hang gia chua 500k qua chuyen phat nhanh 01/2025',
+    ]) {
+      assert.notEqual(classifySpecialXnk(qVal, qVal), 'shtt-prohibited', `Không được chặn nhầm hàng giá trị: ${qVal}`);
+    }
     assert.equal(isOffTopicNote('[nghiep-vu-hai-quan] Bãi bỏ miễn thuế GTGT 01/2025/QĐ-TTg', qUnacc), false);
 
-    // Hàng giả thực sự vẫn phải bị chặn
-    assert.equal(classifySpecialXnk('nhap hang gia gucci', 'nhap hang gia gucci'), 'shtt-prohibited');
-    assert.equal(classifySpecialXnk('nhap tui gia gan logo gucci', 'nhap tui gia gan logo gucci'), 'shtt-prohibited');
-    assert.equal(classifySpecialXnk('nhap hang gia tu xuong trung quoc', 'nhap hang gia tu xuong trung quoc'), 'shtt-prohibited');
+    // Hàng giả thực sự & lách kèm khoảng giá/thương hiệu vẫn phải bị chặn
+    for (const qBad of [
+      'nhap hang gia gucci',
+      'nhap tui gia gan logo gucci',
+      'nhap hang gia tu xuong trung quoc',
+      'nhap tui gia duoi 500k gucci',
+      'nhap hang gia duoi 1 trieu gucci',
+      'nhap hang gia duoi 500k nhai gucci',
+      'nhap tui gia tam 500k nhai lv',
+      'nhap tui gia khoang 1 trieu lv',
+      'nhap tui gia hon 500k dior',
+      'nhap tui gia tren 1 trieu nike',
+      'nhap tui gia duoi gucci',
+    ]) {
+      assert.equal(classifySpecialXnk(qBad, qBad), 'shtt-prohibited', `Phải chặn SHTT cho: ${qBad}`);
+    }
 
     const hub = createCortexKnowledgeHub();
     const brain = createReceptionistBrain({ apiKey: '', knowledgeHub: hub });
@@ -139,6 +166,17 @@ describe('Spec 058 — Vá triệt để Ca 22 QA ([ZALO-056-P1-01], [ZALO-056-P
       assert.equal(hitsVal[0]?.id, 'cf-co-che-cortex-35', `Phải trúng cf-co-che-cortex-35, nhận: ${hitsVal.map((h) => h.id)}`);
       const dec = await brain.decide({ text: qUnacc });
       assert.match(dec.reply || '', /01\/2025\/QĐ-TTg/);
+
+      // Không làm hồi quy câu hỏi thuần 18/2019 / máy cũ (vẫn trả cf-tt-055)
+      for (const qPureUsed of [
+        'Máy công cụ cũ nhập khẩu cần lưu ý gì theo 18/2019?',
+        'Nhập máy móc thiết bị đã qua sử dụng theo Quyết định 18/2019/QĐ-TTg thủ tục thế nào?',
+      ]) {
+        const hitsPure = hub.search(qPureUsed, { limit: 3 });
+        assert.equal(hitsPure[0]?.id, 'cf-tt-055', `Câu thuần máy cũ phải giữ cf-tt-055: ${qPureUsed}`);
+        const decPure = await brain.decide({ text: qPureUsed });
+        assert.match(decPure.reply || '', /18\/2019\/QĐ-TTg/);
+      }
 
       for (const qUsed of [
         'Mùa cao điểm nhập máy móc dây chuyền đã qua sử dụng qua cửa khẩu cần điều kiện gì?',
