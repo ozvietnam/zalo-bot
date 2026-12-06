@@ -174,7 +174,7 @@ export async function createOmnichannelApp(opts = {}) {
     isExcludedUser: adapters.isExcludedUser,
     getMessengerChannel: adapters.getMessengerChannel,
     getZaloOaChannel: adapters.getZaloOaChannel,
-    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: observeInbound, onTurnDone: neural.onTurnDone,
+    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, handoff,
     runTask: (k, fn) => queue.run(k, fn), now, log,
   });
   reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, attributionStore: neural.attributionStore, companyPhones: config.companyPhones, now, log });

@@ -138,34 +138,35 @@ test('E2E Spec 048: WebChat UTM/ttclid, SPAM 0-LLM, oz-khach-api 409 HUMAN, BVDL
   assert.equal(okOb.status, 200);
   assert.equal(app.store.messages.recent('web:vis_048_utm', 10).length, 0);
 
-  // 5. Messenger postback referral qua Omnichannel Hub không rơi nguồn FB Ads
+  // 5. Messenger postback referral & is_echo + human follow-up qua Omnichannel Hub nối oz-khach-api
   const fbSecret = 'fb-app-sec-048';
   const omni = await createOmnichannelApp({
     dataDir: ':memory:', accountsDbPath: ':memory:', debounceMs: 10, adminToken: 'omni-048', log: silent, geminiKey: '',
     fbPageToken: 'ptok_048', fbAppSecret: fbSecret, fbVerifyToken: 'vtok_048',
     env: {
       FB_PAGE_ID: 'pg_048', FB_PAGE_TOKEN: 'ptok_048', FB_APP_SECRET: fbSecret, FB_VERIFY_TOKEN: 'vtok_048',
+      OZ_KHACH_API_URL: khachUrl, OZ_KHACH_INTERNAL_KEY: 'oz-khach-e2e-key',
     },
   });
   await new Promise((r) => omni.server.listen(0, '127.0.0.1', r));
   t.after(async () => { await omni.close(); });
   const omniBase = `http://127.0.0.1:${omni.server.address().port}`;
-  const fbBody = JSON.stringify({
-    object: 'page',
-    entry: [{
-      id: 'pg_048',
-      messaging: [{
-        sender: { id: 'psid_fb_048' }, recipient: { id: 'pg_048' },
-        postback: {
-          title: 'Bắt đầu tư vấn', payload: 'GET_STARTED',
-          referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: 'ad_778899', ctwa_clid: 'ctwa_abc', ads_context_data: { post_id: 'post_55', ad_title: 'Nhập khẩu chính ngạch' } },
-        },
-      }],
+  const sendFb = (entry) => {
+    const body = JSON.stringify({ object: 'page', entry: [entry] });
+    const sig = 'sha256=' + createHmac('sha256', fbSecret).update(body).digest('hex');
+    return fetch(`${omniBase}/webhook/messenger/pg_048`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': sig }, body,
+    });
+  };
+  const fbRes = await sendFb({
+    id: 'pg_048',
+    messaging: [{
+      sender: { id: 'psid_fb_048' }, recipient: { id: 'pg_048' },
+      postback: {
+        title: 'Bắt đầu tư vấn', payload: 'GET_STARTED',
+        referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: 'ad_778899', ctwa_clid: 'ctwa_abc', ads_context_data: { post_id: 'post_55', ad_title: 'Nhập khẩu chính ngạch' } },
+      },
     }],
-  });
-  const fbSig = 'sha256=' + createHmac('sha256', fbSecret).update(fbBody).digest('hex');
-  const fbRes = await fetch(`${omniBase}/webhook/messenger/pg_048`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': fbSig }, body: fbBody,
   });
   assert.equal(fbRes.status, 200);
   const convRow = await waitFor(async () => {
@@ -176,4 +177,29 @@ test('E2E Spec 048: WebChat UTM/ttclid, SPAM 0-LLM, oz-khach-api 409 HUMAN, BVDL
   const detail = await (await fetch(`${omniBase}/api/staff/convs/${encodeURIComponent(convRow.convId)}/messages`, { headers: { Authorization: 'Bearer omni-048' } })).json();
   assert.equal(detail.attribution.firstTouch.adId, 'ad_778899');
   assert.equal(detail.attribution.firstTouch.ctwaClid, 'ctwa_abc');
+
+  // 6. Nhân viên rep trực tiếp trên Fanpage (is_echo: true) -> đẩy nguon:'human', trangThaiPhong:'HUMAN'; tin khách tiếp theo đẩy nguon:'khach', trangThaiPhong:'HUMAN'
+  recorded.capNhat.length = 0;
+  const echoRes = await sendFb({
+    id: 'pg_048',
+    messaging: [{
+      sender: { id: 'pg_048' }, recipient: { id: 'psid_fb_048' },
+      message: { is_echo: true, mid: 'm_echo_048', text: 'Chào anh, em là Minh sale OZ hỗ trợ mình ạ.' },
+    }],
+  });
+  assert.equal(echoRes.status, 200);
+  await waitFor(() => recorded.capNhat.some((c) => c.nguon === 'human' && c.trangThaiPhong === 'HUMAN'));
+
+  recorded.capNhat.length = 0;
+  const custRes = await sendFb({
+    id: 'pg_048',
+    messaging: [{
+      sender: { id: 'psid_fb_048' }, recipient: { id: 'pg_048' },
+      message: { mid: 'm_cust_048', text: 'Ok em gửi báo giá giúp anh nhé' },
+    }],
+  });
+  assert.equal(custRes.status, 200);
+  const followUpTurn = await waitFor(() => recorded.capNhat.find((c) => c.dinhDanhKenh === convRow.convId));
+  assert.equal(followUpTurn.nguon, 'khach');
+  assert.equal(followUpTurn.trangThaiPhong, 'HUMAN');
 });

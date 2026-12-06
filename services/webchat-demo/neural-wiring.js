@@ -142,14 +142,14 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
   }
 
   async function onTurnDone({ chatId, merged, state } = {}) {
-    if (!khachApi.bat || !chatId || state === 'blocked') return null;
+    const st = state || handoff?.stateOf?.(chatId) || (merged?.isEcho ? 'human' : 'bot'); if (!khachApi.bat || !chatId || st === 'blocked') return null;
     const channel = merged?.channel || (chatId.startsWith('fb:') ? 'messenger' : chatId.startsWith('oa:') ? 'zalo-oa' : 'web-chat');
-    const room = khachRoomState.get(chatId) || {};
-    const lastBot = [...(store?.messages?.recent?.(chatId, 2) || [])].reverse().find((m) => m.speaker === 'bot')?.text || '';
+    const room = khachRoomState.get(chatId) || {}, isEcho = Boolean(merged?.isEcho), isHuman = isEcho || st === 'human';
+    const lastBot = isHuman ? '' : ([...(store?.messages?.recent?.(chatId, 2) || [])].reverse().find((m) => m.speaker === 'bot')?.text || '');
     const r = await khachApi.capNhatLuot({
-      kenh: chuanKenhKhachApi(channel), dinhDanhKenh: chatId, cuocId: room.cuocId ?? undefined,
-      nguon: merged?.isEcho ? 'human' : 'bot', phienBan: room.phienBan ?? undefined,
-      tinNhan: String(redact(lastBot || merged?.text || '[luot]')).slice(0, 1000), trangThaiPhong: state === 'human' ? 'HUMAN' : 'MO', idemKey: merged?.updateKey || undefined,
+      kenh: chuanKenhKhachApi(channel), dinhDanhKenh: chatId, cuocId: room.cuocId ?? undefined, phienBan: room.phienBan ?? undefined,
+      nguon: isEcho ? 'human' : (isHuman ? 'khach' : 'bot'), trangThaiPhong: isHuman ? 'HUMAN' : 'MO',
+      tinNhan: String(redact(lastBot || merged?.text || '[luot]')).slice(0, 1000), idemKey: merged?.updateKey || undefined,
     });
     if (r?.xungDotHuman) await handoff?.toHuman?.(chatId, 'khach-api', 'phien-ban-cu-human', { chatId });
     else if (r?.ok) setCapMap(khachRoomState, chatId, { ...room, cuocId: r.cuocId ?? room.cuocId ?? null, phienBan: r.phienBan ?? room.phienBan ?? null });
