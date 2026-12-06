@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: a28298c
 > Cập nhật: 2026-12-06 · commit: 942762b
 > Cập nhật: 2026-12-06 · commit: 6297e73
 > Cập nhật: 2026-12-06 · commit: 2544787
@@ -50,6 +51,14 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 047 vá lỗi dữ liệu (đổi tên `Ngân`→`Quyên` ăn vào "ngân hàng", đối chiếu từ commit `a28298c`)
+
+- **Lý do:** Bản `S-192` nhận ở `PR #356` (`a28298c`) đã đổi tên người dẫn chuyện `Ngân` → `Quyên` (`docs/su-menh-4-repo.md:24,60`) nhưng phép thay ăn cả vào cụm **"ngân hàng"** (ngân hàng = `bank`), biến `7` chỗ thành **"Quyên hàng"**. Đo trên `main`: `grep -o "Quyên hàng" core/knowledge/oz-cortex-sach.json | wc -l` = `7`, `grep -o "ngân hàng" …` = `0`; `git log -S "Quyên hàng"` chỉ trỏ về `a28298c`. Nguồn `oz/content-factory` (`PR #12`) **không** có "Quyên hàng" nào ⇒ lỗi do bước xuất, không phải dữ liệu gốc.
+- **Vá:** Sửa `7/7` chỗ "Quyên hàng" → "ngân hàng" trong `core/knowledge/oz-cortex-sach.json:1` (`74` dòng `< 100`, JSON hợp lệ). **Không** đụng `2` câu hợp lệ về người dẫn chuyện: `cf-kn-002` ("Quyên giải thích ngắn gọn…") và `cf-kn-007` ("Quyên chủ động hỏi sớm…"). Thẻ liên quan: `cf-tt-008`, `cf-tc-008` (`×2`), `cf-tc-036` (`×2`), `cf-co-che-cv-w01-13`, `cf-kn-005`.
+- **TDD:** Thêm mục `3.` vào `test/core/cortex-4-mang-047.test.mjs:92` — đỏ trước (`AssertionError: Còn sót "Quyên hàng"` khi bỏ fix), xanh sau (`3/3` pass).
+- **Cổng:** `npm test` xanh · `npm run eval` exit `0` · `node scripts/qa-that.mjs --mock` `15/15` ĐẠT · `node scripts/kiem-wiki.mjs --nghiem` xanh.
+- **Còn lại:** `PR` do Giám đốc zalo-bot tự viết ⇒ **không tự gộp** (hiến pháp §2–3), giao giám đốc khác gộp. Lỗi bước xuất nằm ở repo khác (`content-factory`, chỉ đọc) ⇒ đã mở thẻ riêng cho giám đốc repo đó.
 
 ## 2026-12-06 — Spec 047 (Tích hợp 4 Mảng Tri Thức Ra Đơn `134/134` thẻ sạch `S-192`, đối chiếu từ commit `942762b`)
 
