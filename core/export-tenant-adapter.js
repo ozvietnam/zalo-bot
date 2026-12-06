@@ -1,5 +1,6 @@
 // Đầu nối cấu hình xuất khẩu đa khách thuê quốc tế & định tuyến công cụ nhẹ (0-dependency).
 import { getLocalParts, isQuietMinuteWindow, nextLocalBoundaryUtc, rankToolsCausalBm25 } from './cache-singleflight.js';
+import { redact } from './redact.js';
 
 export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
@@ -24,7 +25,14 @@ export function resolveTimeZone(tz, fallback = DEFAULT_TIMEZONE) {
 }
 
 function sanitizeBrand(raw) {
-  const cleaned = String(raw ?? '')
+  const pre = String(raw ?? '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ');
+  const cleaned = redact(pre)
+    .replace(/(?:^|\s)(?:\.{0,2}\/|~\/|\\\\|[a-zA-Z]:[\\/])\S*/g, ' ')
+    .replace(/\/(?:Users|home|opt|var|etc|root|tmp|private)\b\S*/gi, ' ')
+    .replace(/\*{2,}|\[(?:REDACTED|PATH|STACK)\]/g, ' ')
     .replace(/https?:\/\/\S+/gi, ' ')
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, ' ')
     .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)+\b/gi, ' ')
@@ -51,8 +59,9 @@ export function createTenantProfile({
   const cleanBrand = sanitizeBrand(brandName);
   const rawLimit = Number(maxToolsPerTurn);
   const limit = Number.isFinite(rawLimit) ? Math.max(0, Math.trunc(rawLimit)) : 6;
-  const startMin = quietStartMinute != null ? Number(quietStartMinute) : Number(quietStartHour) * 60;
-  const endMin = quietEndMinute != null ? Number(quietEndMinute) : Number(quietEndHour) * 60;
+  const normMin = (m) => ((Math.trunc(Number(m) || 0) % 1440) + 1440) % 1440;
+  const startMin = normMin(quietStartMinute != null ? quietStartMinute : Number(quietStartHour) * 60);
+  const endMin = normMin(quietEndMinute != null ? quietEndMinute : Number(quietEndHour) * 60);
 
   /** Kiểm tra Giờ Yên 2 bước IANA DST-safe [startMin, endMin) theo múi giờ khách thuê. */
   function isQuietHour(dateObj = new Date()) {

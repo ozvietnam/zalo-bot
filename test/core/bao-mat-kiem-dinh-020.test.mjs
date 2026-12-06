@@ -57,7 +57,7 @@ describe('Spec 020 — Ổn định agent cho câu không dấu & fallback sạc
         return jsonRes({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ anh/chị cần kiểm tra thêm thông số công suất sản phẩm giúp em ạ.' }] } }] });
       },
     });
-    const r = await agent.run({ text: 'Hỏi nhập hàng chung', tools: SAMPLE_TOOLS, mcp: { async callTool() { return {}; } } });
+    const r = await agent.run({ tenantId: 'oz-test', text: 'Hỏi nhập hàng chung', tools: SAMPLE_TOOLS, mcp: { async callTool() { return {}; } } });
     assert.equal(r.ok, true);
     assert.deepEqual(calledModels, ['gemini-3.5-flash-lite', 'gemini-3.5-flash']);
   });
@@ -84,7 +84,7 @@ describe('Spec 020 — Ổn định agent cho câu không dấu & fallback sạc
         return jsonRes({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ mã gợi ý tham khảo 8543.70.90 có thuế NK ưu đãi 0% và VAT 8% ạ.' }] } }] });
       },
     });
-    const res = await agent.run({
+    const res = await agent.run({ tenantId: 'oz-test',
       text: TYPO_QUERY,
       tools: SAMPLE_TOOLS,
       mcp: {
@@ -116,7 +116,7 @@ describe('Spec 020 — Ổn định agent cho câu không dấu & fallback sạc
         return jsonRes({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ mã gợi ý tham khảo 8543.70.90 có thuế NK 0% và VAT 8% ạ.' }] } }] });
       },
     });
-    const res = await agent.run({
+    const res = await agent.run({ tenantId: 'oz-test',
       text: TYPO_QUERY,
       tools: SAMPLE_TOOLS,
       mcp: { async callTool() { return { ok: true, hsCode: '85437090', taxNkPreferential: 0, taxVat: '8%' }; } },

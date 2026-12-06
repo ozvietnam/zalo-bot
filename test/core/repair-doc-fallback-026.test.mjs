@@ -25,7 +25,7 @@ test('quyen-agent-loop: khi verifyGroundedReply chặn doc:, repairHint nêu đ�
   };
   const mcp = { async listTools() { return []; }, async callTool() { return { ok: true }; } };
   const loop = createQuyenAgentLoop({ apiKey: 'fake', fetchImpl, log: NOOP_LOG });
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Máy massage RF/EMS thiếu hồ sơ BYT khai 9019.10.10 hưởng VAT 5% được không?',
     tools: [],
     mcp,

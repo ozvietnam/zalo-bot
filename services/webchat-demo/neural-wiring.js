@@ -1,7 +1,7 @@
 // services/webchat-demo/neural-wiring.js — Nối bộ não Bé Quyên với Kho tri thức FTS5, Spec 009 Agent, Cước OZ Rates & ai-live-v1 (T1305).
 import { createKnowledgeHub } from '../../core/knowledge-hub.js'; import { createCortexKnowledgeHub } from '../../core/oz-cortex-adapter.js';
 import { createNeuralContext } from '../../core/neural-context.js';
-import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
+import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js'; import { currentTenant } from '../../core/cache-singleflight.js';
 import { createFreightNeuralAdapter } from '../../core/freight-neural-adapter.js';
 import { createAiLiveBridge } from '../../core/ai-live-bridge.js';
 import { createReceptionistBrain, VERIFIED_OZ_EVIDENCE } from '../../core/receptionist-brain.js';
@@ -133,7 +133,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
           contextText: untrustedContext,
           personaPrompt: buildQuyenSystemHeader({ channel: ch }),
           nowIso: now().toISOString(),
-          companyPhones,
+          companyPhones, tenantId: currentTenant()?.tenantId || opts.tenantId || env.OZ_TENANT_ID || 'oz-vn',
         });
         return {
           vanBanHienThi: res.replyText, loai: dec.intent, congCu: res.toolCalls.map((c) => c.name),

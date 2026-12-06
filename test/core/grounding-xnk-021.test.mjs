@@ -78,7 +78,7 @@ test('ZALO-R5-05: 4 điểm biên fallback/thought + tri thức sâu XNK-04, XNK
       return { ok: true, status: 200, async json() { return { candidates: [{ content: { parts: [{ text: 'Dạ anh/chị cần xác nhận thông số máy giúp em ạ.' }] } }] }; } };
     },
   });
-  const resThought = await loop.run({ text: 'Hỏi máy chiếu', tools: [], mcp: { async callTool() { return {}; } } });
+  const resThought = await loop.run({ tenantId: 'oz-test', text: 'Hỏi máy chiếu', tools: [], mcp: { async callTool() { return {}; } } });
   assert.equal(resThought.ok, true);
   assert.deepEqual(called, ['gemini-3.5-flash-lite', 'gemini-3.5-flash']);
 

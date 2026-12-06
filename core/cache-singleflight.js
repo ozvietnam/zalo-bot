@@ -22,6 +22,7 @@ export function runWithTenant(ctx, fn) {
 export const currentTenant = () => tenantAls.getStore() || null;
 
 export const canonicalJson = (v) => (v == null || typeof v !== 'object' ? JSON.stringify(v)
+  : v instanceof Date ? JSON.stringify(Number.isNaN(v.getTime()) ? 'Invalid Date' : v.toISOString())
   : Array.isArray(v) ? `[${v.map(canonicalJson).join(',')}]`
     : `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}`);
 
@@ -32,8 +33,15 @@ export function tenantKey({ locale = 'vi-VN', dateKey = '', toolName = '', args 
   const tid = alsTid || argTid;
   if (!tid || !TENANT_ID_RE.test(tid)) throw new Error('ERR_MISSING_TENANT_ID');
   const hash = createHash('sha256').update(canonicalJson(args ?? {})).digest('hex');
-  return `${tid}|${String(locale)}|${String(dateKey)}|${String(toolName)}|${hash}`;
+  return `${tid}|${encodeURIComponent(String(locale))}|${encodeURIComponent(String(dateKey))}|${encodeURIComponent(String(toolName))}|${hash}`;
 }
+
+const cloneVal = (v) => {
+  if (v == null || typeof v !== 'object') return v;
+  try { return structuredClone(v); } catch {
+    try { return JSON.parse(JSON.stringify(v)); } catch { return v; }
+  }
+};
 
 export function createTenantSingleflight({ maxEntries = 256, ttlMs = 60_000, nowFn = Date.now } = {}) {
   const lru = new Map(), inFlight = new Map();
@@ -48,25 +56,27 @@ export function createTenantSingleflight({ maxEntries = 256, ttlMs = 60_000, now
     if (cached && now < cached.exp) {
       lru.delete(key);
       lru.set(key, cached);
-      return { value: cached.val, cached: true, coalesced: false, key };
+      return { value: cloneVal(cached.val), cached: true, coalesced: false, key };
     }
     if (cached) lru.delete(key);
-    if (inFlight.has(key)) return { value: await inFlight.get(key), cached: false, coalesced: true, key };
+    if (inFlight.has(key)) return { value: cloneVal(await inFlight.get(key)), cached: false, coalesced: true, key };
     const p = Promise.resolve().then(() => loaderFn(key));
     inFlight.set(key, p);
     try {
       const val = await p;
       if (cap > 0 && ttl > 0) {
         if (lru.size >= cap) lru.delete(lru.keys().next().value);
-        lru.set(key, { val, exp: nowFn() + ttl });
+        lru.set(key, { val: cloneVal(val), exp: nowFn() + ttl });
       }
-      return { value: val, cached: false, coalesced: false, key };
+      return { value: cloneVal(val), cached: false, coalesced: false, key };
     } finally {
       inFlight.delete(key);
     }
   }
   return { execute, size: () => lru.size, inFlightSize: () => inFlight.size, clear: () => { lru.clear(); inFlight.clear(); } };
 }
+
+const BAD_VIEW_SQL_RE = /--|\/\*|\*\/|;|\b(?:union|intersect|except|insert|update|delete|drop|alter|create|grant|revoke|truncate|copy|set_config)\b/i;
 
 export function buildTenantRlsMigrationSql({ tableName, appRole = 'oz_app_runtime', views = [] } = {}) {
   const tbl = String(tableName ?? '').trim(), role = String(appRole ?? '').trim();
@@ -80,8 +90,11 @@ export function buildTenantRlsMigrationSql({ tableName, appRole = 'oz_app_runtim
   ];
   for (const v of Array.isArray(views) ? views : []) {
     const vName = String(v?.name ?? '').trim(), sql = String(v?.selectSql ?? '').trim().replace(/;\s*$/, '');
-    if (!PG_IDENT_RE.test(vName) || !sql || /;/.test(sql)) throw new Error('ERR_INVALID_PG_VIEW');
-    stmts.push(`CREATE OR REPLACE VIEW ${vName} WITH (security_invoker = true) AS ${sql};`);
+    if (!PG_IDENT_RE.test(vName) || !sql || !/^select\b/i.test(sql) || BAD_VIEW_SQL_RE.test(sql)) throw new Error('ERR_INVALID_PG_VIEW');
+    stmts.push(
+      `CREATE OR REPLACE VIEW ${vName} WITH (security_invoker = true) AS ${sql};`,
+      `ALTER VIEW ${vName} SET (security_barrier = true);`,
+    );
   }
   return stmts.join('\n');
 }
@@ -94,7 +107,7 @@ export async function withTenantTransaction(dbClient, tenantId, workFn) {
   await dbClient.query('BEGIN');
   try {
     await dbClient.query("SELECT set_config('app.tenant_id', $1, true)", [tid]);
-    const out = await runWithTenant({ tenantId: tid }, () => workFn(dbClient));
+    const out = await runWithTenant({ ...(currentTenant() || {}), tenantId: tid }, () => workFn(dbClient));
     await dbClient.query('COMMIT');
     return out;
   } catch (err) {
@@ -150,18 +163,53 @@ export function zonedWallTimeToUtcMs(timeZone, { year, month, day, hour = 0, min
   return cand2;
 }
 
+const normMin = (m) => ((Math.trunc(Number(m) || 0) % 1440) + 1440) % 1440;
+
 export const isQuietMinuteWindow = (minuteOfDay, startMin = 23 * 60, endMin = 7 * 60) => {
-  if (startMin === endMin) return false;
-  return startMin > endMin ? (minuteOfDay >= startMin || minuteOfDay < endMin) : (minuteOfDay >= startMin && minuteOfDay < endMin);
+  const s = normMin(startMin), e = normMin(endMin), m = normMin(minuteOfDay);
+  if (s === e) return false;
+  return s > e ? (m >= s || m < e) : (m >= s && m < e);
 };
 
 export function nextLocalBoundaryUtc(timeZone, dateInput = new Date(), targetMinute = 0) {
-  const p = getLocalParts(timeZone, dateInput);
-  const tgt = ((Number(targetMinute) || 0) % 1440 + 1440) % 1440;
-  const addDays = p.minuteOfDay >= tgt ? 1 : 0;
-  return new Date(zonedWallTimeToUtcMs(timeZone, {
-    year: p.year, month: p.month, day: p.day + addDays, hour: Math.trunc(tgt / 60), minute: tgt % 60, second: 0,
-  }));
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  const inputMs = d.getTime();
+  const p = getLocalParts(timeZone, d);
+  const tgt = normMin(targetMinute), hour = Math.trunc(tgt / 60), minute = tgt % 60;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  for (const addDays of [0, 1]) {
+    const nd = new Date(Date.UTC(p.year, p.month - 1, p.day + addDays));
+    const dateKey = `${nd.getUTCFullYear()}-${pad2(nd.getUTCMonth() + 1)}-${pad2(nd.getUTCDate())}`;
+    const guessUtc = Date.UTC(p.year, p.month - 1, p.day + addDays, hour, minute, 0);
+    const off1 = getLocalParts(timeZone, guessUtc).offsetMin;
+    const off2 = getLocalParts(timeZone, guessUtc - off1 * 60_000).offsetMin;
+    const cands = new Set();
+    for (const off of [off1, off2, p.offsetMin]) {
+      for (const delta of [0, -60, 60, -120, 120, -30, 30]) cands.add(guessUtc - (off + delta) * 60_000);
+    }
+    const exact = [], future = [];
+    for (const ms of cands) {
+      const cp = getLocalParts(timeZone, ms);
+      if (cp.dateKey === dateKey && cp.hour === hour && cp.minute === minute) {
+        exact.push(ms);
+        if (ms > inputMs) future.push(ms);
+      }
+    }
+    if (future.length) return new Date(Math.min(...future));
+    if (!exact.length && addDays === 0) {
+      const center = guessUtc - off1 * 60_000;
+      let lo = Math.floor((center - 180 * 60_000) / 60_000) * 60_000;
+      let hi = Math.ceil((center + 180 * 60_000) / 60_000) * 60_000;
+      while (hi - lo > 60_000) {
+        const mid = Math.floor((lo + hi) / 120_000) * 60_000;
+        const mp = getLocalParts(timeZone, mid);
+        if (mp.dateKey > dateKey || (mp.dateKey === dateKey && mp.minuteOfDay >= tgt)) hi = mid;
+        else lo = mid;
+      }
+      if (hi > inputMs) return new Date(hi);
+    }
+  }
+  return new Date(zonedWallTimeToUtcMs(timeZone, { year: p.year, month: p.month, day: p.day + 1, hour, minute, second: 0 }));
 }
 
 export function verifyWebhookHmac({

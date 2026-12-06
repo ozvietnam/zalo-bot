@@ -202,7 +202,7 @@ describe('Spec 023 — Vá toàn diện Vòng 6 → Vòng 7 (R6-01, R6-04, R6-05
         return jsonRes({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ tài khoản chưa đồng ý điều khoản thử nghiệm (m2-2026-10), anh/chị liên hệ đầu mối OZ ạ.' }] } }] });
       },
     });
-    const res = await loop.run({
+    const res = await loop.run({ tenantId: 'oz-test',
       text: 'tra thuế 85098090',
       tools: [{ name: 'tra_thue', description: 'Tra thuế', inputSchema: { type: 'object', properties: { maHs: { type: 'string' } } } }],
       mcp: {
@@ -220,7 +220,7 @@ describe('Spec 023 — Vá toàn diện Vòng 6 → Vòng 7 (R6-01, R6-04, R6-05
     assert.match(JSON.stringify(res.traces), /Công cụ này cần tài khoản OZ/);
 
     // Kiểm tra nhánh xác nhận tính điểm (pendingPaidCall) cũng khử CHUA_DONG_Y
-    const paidRes = await loop.run({
+    const paidRes = await loop.run({ tenantId: 'oz-test',
       text: 'ok',
       pendingPaidCall: { name: 'phan_loai_hs', args: { tenHang: 'máy rửa mặt' }, createdAt: new Date().toISOString() },
       mcp: { async callTool() { return { ok: true, data: { loi: 'CHUA_DONG_Y', thongBao: internalText } }; } },

@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 2544787
 > Cập nhật: 2026-12-06 · commit: 650f5e5
 > Cập nhật: 2026-12-06 · commit: b95daf4
 > Cập nhật: 2026-12-06 · commit: f62bada
@@ -48,12 +49,22 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-06 — Spec 046 (Vá biên Vòng 20 — `ZALO-R19-01..05` & `ZALO-R19-DOCS`, đối chiếu từ commit `2544787`)
+
+- **Lý do:** Đóng trọn vẹn `5` nhóm khiếm khuyết biên (`ZALO-R19-01..05`, gồm `14` lỗi thực thi tại lõi đa khách thuê `Spec 043`) và `9` điểm trôi dòng tài liệu `ZALO-R19-DOCS` từ Báo cáo Tái kiểm Độc lập Vòng 19 (`650f5e5`, `oz/oz-kiem-dinh`) áp lên nền `main @ 2544787`:
+  - `ZALO-R19-01` (`core/redact.js`, `195` dòng): giữ bất biến `findLeak(redact(s)) === null` cho `Bearer`/khóa kèm đường dẫn Windows `\Users|home|opt`, sửa `Digest ... nonce=` & `Bearer%20***)`, che đường dẫn sau tên miền/tương đối (`./`, `../`, `~/`, `/var/`, `/etc/`, `/root/`, `\\server\share`), khung `stack` `[as ...]`, `/a/passport_no=`, `evil.ca` và `079/099/012/345`.
+  - `ZALO-R19-02` (`core/quyen-tool-policy.js` `229`, `core/text.js` `109`, `packs/cskh/router.js` `218`): thêm `\u180F`, `\u2800`, `\u{E0020}`, `\u{E0100}` vào `INV_RE`, bắt thẻ `HTML` mở mà giữ phép so sánh `A < B/C va X > Y`, gộp bảng `Markdown` có HS chưa có chứng cứ, mở `HS_BODY` qua `\n` trước `00`, miễn `FX_MONEY_RE` bảng biểu, siết `Denier` (`15.000D`, `30d`, `phi 60d`, `góc 90d`) & hỗ trợ `=/nộp/thu/cần/5000D/cái/5d/2.5d`; vá `14` hàng giả + cột đèn `3M`, gỡ `10` ca chặn oan (`quần giả váy`, `áo in logo cafe`, `biển hiệu 3M`, ...), mở `BANK_NEG` và loại `"dịch vụ tệ hôm nay"` khỏi thẻ `RMB`.
+  - `ZALO-R19-03` (`core/receptionist-brain.js` `259`, `core/quyen-agent-loop.js` `269`, `packs/cskh/neural-hook.js` `115`): bịt `EXFIL` (`\u180F`/`\u2800`/Unicode/giải mã `%25XX` lặp/tách cách CJK & Latin/DE/NL/ZH/VI & `render`/`bật mí`/`ghi ra`), tách đồ dùng/hải quan/cảng/kho ngoài OZ khỏi `OFFICE_ASK_RE` và nhận `'bên mình có làm thứ 7'`/`'cuối tuần kho'`/`'kho HCM ở quận mấy'`, mở rộng `PURE_SPEC` & giữ thông số lành tính (`gấp gọn`, `500W`, `24V`), thêm `\u180F`/`\u2800`/`\u20DD`/`-`/`< >`/`?`/`$`/mảng/`/` vào `cleanArg`/`collectArgHs`. Bật khóa cứng `fail-closed` (`missing-tenant`) + ưu tiên `tenantId` truyền vào hơn `ALS` (`core/quyen-agent-loop.js:180-181`), truyền `tenantId` từ `packs/cskh/neural-hook.js` & `services/webchat-demo/neural-wiring.js:128` (`199` dòng), và bổ sung `tenantId: 'oz-test'` cho `60` lời gọi `loop.run(...)` tại `21` tệp test cũ (`0` đổi assertion).
+  - `ZALO-R19-04` (`core/sdt.js` `240`, `core/customers.js` `263`): nhận diện & che đủ `14` SĐT đầu `84...` trộn dấu `.`/`-`/khoảng trắng và xóa dấu `+ ` trước `'***'`.
+  - `ZALO-R19-05` (`core/cache-singleflight.js` `284`, `core/export-tenant-adapter.js` `94`, `core/mcp.js` `248`): thoát `|` trong `tenantKey` + băm chuẩn `Date`, nhân bản sâu `LRU` (`structuredClone`), `WITH (security_invoker = true)` + `ALTER VIEW ... SET (security_barrier = true);` & cấm `UNION ALL` trong `buildTenantRlsMigrationSql`, giữ `locale`/`timeZone` trong `withTenantTransaction`, tiến `nextLocalBoundaryUtc`/`nextQuietEndUtc` qua `DST Fall-back`, chuẩn hóa `quietStartMinute % 1440`, lọc `XSS` & đường dẫn ở `sanitizeBrand`, truyền tiếp `onElicitation` đa bước `MRTR`, ưu tiên `isError: true` trong `unwrapToolResult`, tôn trọng `ttlms: 0` ở `listTools`, và chặn `userPassword`/`accessToken`/`matKhau`/`schema.title` ở `validateElicitationSchema`.
+  - `ZALO-R19-DOCS`: hoàn tất `[x] T4505` trong `specs/045-cortex-nao-phai/tasks.md`, đồng bộ `9` điểm trôi dòng `docs/wiki/{an-toan,tien-do,log}.md`, `docs/ROADMAP.md`, lập `specs/046-va-bien-vong-20/*` & `4` bộ TDD mới `*-v20-046.test.mjs`.
+
 ## 2026-12-06 — Spec 045 (Nối "Não Phải" `86` thẻ chất xám OZ Cortex `S-191` 1 chiều, đối chiếu từ commit `650f5e5`)
 
 - **Lý do:** Tiếp nhận gói `86` thẻ chất xám sạch từ `oz/content-factory` (`S-191`, tin `ai-memory` `01a249a5`) theo kiến trúc **2 Bán Cầu Não** (`Não Trái` giữ `23` thẻ chuẩn + Cổng OZ quyết định mã HS/thuế/văn bản/giá cước; `Não Phải` bổ trợ tình huống thực chiến & dịch vụ XNK `< 15 ms` cho 6 kênh Lễ tân + `ai-live-v1`):
   - Tạo `core/oz-cortex-adapter.js:1` (`143` dòng `< 175`, `0-dep`): cổng lọc 4 chốt `sanitizeCortexCard` loại thẻ chưa kiểm/mẫu `{{...}}`/IP/SĐT/MST/email/từ cấm/số tiền minh họa + `createCortexKnowledgeHub` ưu tiên `Não Trái` trước `Não Phải` (`CORTEX_ASK_RE` + `>= 3` từ khóa, `verifiedNumbers: []` giữ nguyên `allVerifiedNumbers()` Điều III).
   - Xuất bản `core/knowledge/oz-cortex-sach.json:1` (`92` dòng `< 100`, đủ `86/86` thẻ sạch); nối tại `services/webchat-demo/neural-wiring.js:2,40` (giữ nguyên đúng `199` dòng) mà không chạm `core/knowledge/oz-tri-thuc-co-so.json` (`23` thẻ `< 180` dòng).
-  - Đồng bộ `docs/tech-radar.json:121-141`, `docs/ROADMAP.md:50-51`, `docs/wiki/an-toan.md:250`, `docs/wiki/tien-do.md:265-266`, `specs/044-va-bien-vong-19/tasks.md:7`, `specs/045-cortex-nao-phai/*` & TDD `test/core/cortex-nao-phai-045.test.mjs:1` (`0` tệp test cũ bị sửa).
+  - Đồng bộ `docs/tech-radar.json:121-141`, `docs/ROADMAP.md:50-51`, `docs/wiki/an-toan.md:251`, `docs/wiki/tien-do.md:266`, `specs/044-va-bien-vong-19/tasks.md:7`, `specs/045-cortex-nao-phai/*` & TDD `test/core/cortex-nao-phai-045.test.mjs:1` (`0` tệp test cũ bị sửa).
 
 ## 2026-12-06 — Spec 044 (Vá biên Vòng 19 — `ZALO-R18-01..04` & `ZALO-R18-DOCS`, đối chiếu từ commit `b95daf4`)
 
@@ -68,7 +79,7 @@ Quy ước:
 
 - **Lý do:** Triển khai đầy đủ các hạng mục xuất khẩu đa khách thuê `0-dep` của `ORD-2026-12-05-02` (`oz/oz-tech-radar`) mà giữ nguyên `SQLite` đơn nút + `'2025-06-18'` mặc định, không sửa tệp test cũ:
   - Tạo `core/cache-singleflight.js` (ghi lý do tại `specs/001-nen-tang-chung/plan.md:96` & `specs/043-ord02-xuat-khau-da-khach/plan.md:1`): `AsyncLocalStorage` `tenantKey()` fail-closed + `Singleflight` `LRU`, SQL/giao dịch `PostgreSQL` `FORCE RLS` `set_config`, đồng hồ IANA 2 bước `DST`, `verifyWebhookHmac` trên `Buffer` thô `timingSafeEqual`, `Causal Gate + BM25 <= 6 < 1 ms`.
-  - Cập nhật `core/export-tenant-adapter.js:48-85`, `core/mcp.js:9-241` (`MCP 2026-07-28` + lùi `'2025-06-18'`, `Tasks`, `MRTR Elicitation` schema phẳng), `core/quyen-tool-policy.js:32,62,83`, `core/quyen-agent-loop.js:112,204,225,241` (`<= 6` công cụ, `maxToolRounds <= 3`, khử ảnh Markdown `![alt]` trỏ URL), `docs/tech-radar.json:78-119`, `docs/ROADMAP.md:49`, `docs/wiki/kien-truc.md:32,67`, `docs/wiki/an-toan.md:245-246`, `docs/wiki/tien-do.md:262`.
+  - Cập nhật `core/export-tenant-adapter.js:48-85`, `core/mcp.js:12-248` (`MCP 2026-07-28` + lùi `'2025-06-18'`, `Tasks`, `MRTR Elicitation` schema phẳng), `core/quyen-tool-policy.js:32,62,83`, `core/quyen-agent-loop.js:113,207,227,244` (`<= 6` công cụ, `maxToolRounds <= 3`, khử ảnh Markdown `![alt]` trỏ URL), `docs/tech-radar.json:78-119`, `docs/ROADMAP.md:49`, `docs/wiki/kien-truc.md:32,67`, `docs/wiki/an-toan.md:249-250`, `docs/wiki/tien-do.md:264`.
 
 ## 2026-12-06 — Spec 042 (Vá biên Vòng 18 — `ZALO-R17-01..04`, đối chiếu từ commit `15ef0aa`)
 
@@ -77,7 +88,7 @@ Quy ước:
   - `ZALO-R17-02` (`core/quyen-tool-policy.js`, `core/text.js`, `packs/cskh/router.js`): khử `INV_RE` trong `normCtrl`, giữ biểu thức toán nhiều từ trong `isSpaceHtmlTag`/`stripAngleAndCtrl`, mở `HS_BODY` (`+~/,`, `3+3+2`/`3+2+3`) + cửa sổ `96` ký tự `tailAfterKw`, thêm `isBigVnd`/`D` hoa/miễn `chỉ` & `giá của` ở `extractMoney`, mở SHTT `giả`, gỡ `4` ca `3M` oan (`RE_LEN_3M`, `dính -> dinh_keo`), thêm `chuyen` phủ định NH, loại `"báo giá tệ hôm nay giúp em với ạ"` khỏi thẻ `RMB` và thêm `thu 7` VP.
   - `ZALO-R17-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): siết `sameFeatClause` & mở rộng `normExfil` (`#%&?`, `EXFIL_SPLIT_RE`), `RAW_EXFIL_RE` (ZH/JA/KO), `EXFIL_PROMPT_RE` (ES/`decode base64`/context-leak); gỡ `lien he` trần khỏi `OFFICE_ASK_RE` và thêm `router`/`mực in`/kho ngoài/cảng/`ghé trao đổi`/`thứ 7`; thêm `gia cong xuat khau|dncx|kiem hoa|luong do` + giữ `_vat_act_`/`bom hoa chat`/`dau ra sao`; chuyển worklist không giới hạn tầng (`depth 514`), khử combining/`\u180E`, `@=&[]!`, bỏ `ds.some(p => p.length <= 2)`, `DATE_DOC_RE` chỉ `ngay|date`, bắt `90x`/`dau90`/`m90` và miễn đơn vị vật lý cho `!ex`.
   - `ZALO-R17-04` (`core/sdt.js`, `core/customers.js`): truyền `seps` vào `batDauBangMaHs` tách `Ch.84` `4+2+2` dấu `.` và `4+4` (`840x`/`842[48]`) mà vẫn giữ `84712345 678` -> `'***'`.
-  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/*`: cập nhật `commit: 15ef0aa`, đồng bộ `core/quyen-tool-policy.js:25-26` tại `docs/wiki/an-toan.md:254`, đồng bộ `scripts/giam-sat/sc-002.js:52` tại `docs/wiki/an-toan.md:252,265` & `docs/wiki/log.md:72`, số dòng & 3 bộ TDD mới `*-v18-042.test.mjs`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/*`: cập nhật `commit: 15ef0aa`, đồng bộ `core/quyen-tool-policy.js:25-26` tại `docs/wiki/an-toan.md:258`, đồng bộ `scripts/giam-sat/sc-002.js:52` tại `docs/wiki/an-toan.md:256,269` & `docs/wiki/log.md:100`, số dòng & 3 bộ TDD mới `*-v18-042.test.mjs`.
 
 ## 2026-12-06 — Spec 041 (Vá biên Vòng 17 — `ZALO-R16-01..04`, đối chiếu từ commit `91de584`)
 
@@ -86,7 +97,7 @@ Quy ước:
   - `ZALO-R16-02` (`packs/cskh/router.js`, `core/quyen-tool-policy.js`, `core/text.js`): xuất `SHTT_ITEMS`, chuẩn hóa `k/ko` với `he|phai|di`, đồng bộ FX/SHTT, giữ biểu thức toán học (`<`, `<=`) trong `stripTags`/`stripAngleAndCtrl`, mở rộng `HS_BODY`/ngày/giờ, và tách `sợi chỉ`/`áo chống nắng` khỏi `giá chỉ`/`giá áo`/`giá của túi 600d`.
   - `ZALO-R16-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): chặn `14` đường `EXFIL` mới (`sameFeatClause`, `normExfil` `;:=`), vá `7` ca văn phòng bị cướp + `1` ca sót (`XNK_ADDR_EXCL`, `OFFICE_PROD_MOD`, `{0,3}`), bổ sung `5` mẫu `PURE_SPEC_BLOCK_RE`, và bịt `16` đường vượt `forbidTraThue`/`collectArgHs`.
   - `ZALO-R16-04` (`core/sdt.js`, `core/customers.js`): thêm `HS_CH84_RE` (`8401..8487`) tách mã HS Chương 84 khỏi SĐT VN, khử `(0)` qua `INTL_ZERO_PAREN_RE` và nới `d.length > 15` cho `00840...`.
-  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/041-va-bien-vong-17/*`: cập nhật `commit: 91de584`, sửa `scripts/giam-sat/sc-002.js:47` -> `:52` ở `:249,262`, đồng bộ số dòng & 3 bộ TDD `*-v17-041.test.mjs`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/041-va-bien-vong-17/*`: cập nhật `commit: 91de584`, sửa `scripts/giam-sat/sc-002.js:47` -> `:52` ở `:256,269`, đồng bộ số dòng & 3 bộ TDD `*-v17-041.test.mjs`.
 
 ## 2026-12-06 — Spec 040 (`T4006`): Khóa động từ EXFIL tiếng Việt & đồng bộ `packs/hs/packages.js` trong `docs/wiki/an-toan.md` (gốc `9be4db1`)
 
@@ -469,7 +480,7 @@ Quy ước:
 ## 2026-11-24 — OZV-2105: đồng bộ wiki (`docs/wiki/goi-nghiep-vu.md` & `docs/wiki/tien-do.md`) với Phương án 1 OZV-1527 trên `main` (`0057d5c`) (nhánh `ozv-2105-dong-bo-wiki-ozv-1527`)
 
 - **Vì sao:** Sau khi hoàn tất trọn 5 PR (#256–#260: OZV-2019, OZV-2081, OZV-2082, OZV-2092, OZV-2100) của Phương án 1 OZV-1527 trên `main` (`0057d5c`), hai trang `docs/wiki/goi-nghiep-vu.md` (đang ở commit `0842386`) và `docs/wiki/tien-do.md` (đang ở commit `1e48e7b`) chưa ghi nhận luồng menu số `0–3` Giọng Quyên, nhận phím tắt số trần `0–3`, câu hỏi tách mã card mạng `8471.80.10` vs `8517.62.43`, cảnh báo giấy phép kèm số hiệu `CON_HIEU_LUC` + thời gian cấp phép tin đầu, cũng như số kịch bản eval `33/33` và kịch bản QA thật G4 `10/10` bước.
-- **Vá (`docs/wiki/goi-nghiep-vu.md:2`, `docs/wiki/goi-nghiep-vu.md:57-83`, `docs/wiki/tien-do.md:3-5`, `docs/wiki/tien-do.md:105`, `docs/wiki/tien-do.md:138-143`, `test/core/readme-t032.test.mjs:89-111`):** cập nhật mốc commit `0057d5c` và bổ sung mô tả + trích dẫn `tệp:dòng` cho Phương án 1 OZV-1527 ở cả hai trang wiki; thêm bài kiểm khoá các nhận định wiki mới trong `test/core/readme-t032.test.mjs` (đỏ trước, xanh sau).
+- **Vá (`docs/wiki/goi-nghiep-vu.md:2`, `docs/wiki/goi-nghiep-vu.md:57-83`, `docs/wiki/tien-do.md:3-5`, `docs/wiki/tien-do.md:105`, `docs/wiki/tien-do.md:138-143`, `test/core/readme-t032.test.mjs:89-110`):** cập nhật mốc commit `0057d5c` và bổ sung mô tả + trích dẫn `tệp:dòng` cho Phương án 1 OZV-1527 ở cả hai trang wiki; thêm bài kiểm khoá các nhận định wiki mới trong `test/core/readme-t032.test.mjs` (đỏ trước, xanh sau).
 - **Trang đổi:** `docs/wiki/goi-nghiep-vu.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
 
 ## 2026-11-24 — OZV-2100: nâng cấp kịch bản QA thật G4 (`eval/qa-that/g4-quyen-hoi-lai.json` & `scripts/qa-that.mjs`) phủ Phương án 1 OZV-1527 (nhánh `ozv-2100-nang-cap-qa-that-g4`)

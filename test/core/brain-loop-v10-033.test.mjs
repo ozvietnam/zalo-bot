@@ -44,7 +44,7 @@ describe('Spec 033 — Vá toàn diện Vòng 10 (brain + agent-loop)', () => {
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ công cụ cần cấu hình tài khoản OZ ạ.' }] } }] });
       },
     });
-    const rLeak = await loopLeak.run({
+    const rLeak = await loopLeak.run({ tenantId: 'oz-test',
       text: 'tra thuế 8509.80.90',
       tools: [{ name: 'tra_thue', description: 'tra thue', inputSchema: { type: 'object', properties: { maHs: { type: 'string' } } } }],
       mcp: mcpLeak,
@@ -87,7 +87,7 @@ describe('Spec 033 — Vá toàn diện Vòng 10 (brain + agent-loop)', () => {
       { name: 'soat_to_khai', description: 'soat', inputSchema: { type: 'object', properties: { maHs: { type: 'string' } } } },
       { name: 'tra_ket_qua_lam_ro_shtt', description: 'shtt', inputSchema: { type: 'object', properties: { query: { type: 'string' } } } },
     ];
-    const rBlock = await loopBlock.run({
+    const rBlock = await loopBlock.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,

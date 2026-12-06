@@ -168,7 +168,7 @@ describe('Spec 040 — Vá biên Vòng 16 (brain + agent-loop)', () => {
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ máy nâng cơ RF thiếu hồ sơ BYT tham khảo Chương 85 (8543.70) ạ.' }] } }] });
       },
     });
-    const rRf = await loopRf.run({
+    const rRf = await loopRf.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,
@@ -196,7 +196,7 @@ describe('Spec 040 — Vá biên Vòng 16 (brain + agent-loop)', () => {
         });
       },
     });
-    const rDate = await loopDate.run({
+    const rDate = await loopDate.run({ tenantId: 'oz-test',
       text: 'Hàng chế biến có áp 1910.20.19 không?',
       knowledgeNotes: ['[tu-choi-1910] Không áp mã khách nêu, sang Chương 21. (KHÔNG gọi tra_thue cho mã khách nêu).'],
       tools,
@@ -227,7 +227,7 @@ describe('Spec 040 — Vá biên Vòng 16 (brain + agent-loop)', () => {
         });
       },
     });
-    const rOk = await loopOk.run({
+    const rOk = await loopOk.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,

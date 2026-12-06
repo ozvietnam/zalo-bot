@@ -42,7 +42,7 @@ test('quyen-agent-loop: chặn tra_thue trên mã khách nêu khi KB yêu cầu 
     async callTool(name, args) { mcpCalls.push({ name, args }); return { ok: true, data: { hsCode: args.maHs, mfn: 0, vat: 8 } }; },
   };
   const loop = createQuyenAgentLoop({ apiKey: 'fake', fetchImpl, log: NOOP_LOG });
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Máy massage RF/EMS thiếu hồ sơ BYT khai 9019.10.10 hưởng VAT 5% được không?',
     tools: TOOLS,
     mcp,
@@ -76,7 +76,7 @@ test('quyen-agent-loop: vẫn cho phép gọi tra_thue với mã hợp lệ có 
     async callTool(name, args) { mcpCalls.push({ name, args }); return { ok: true, data: { hsCode: args.maHs, mfn: 0, vat: 8 } }; },
   };
   const loop = createQuyenAgentLoop({ apiKey: 'fake', fetchImpl, log: NOOP_LOG });
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Máy RF/EMS khai 9019.10.10 hay 8543.70?',
     tools: TOOLS,
     mcp,
@@ -120,7 +120,7 @@ test('quyen-agent-loop: KHÔNG chặn nhầm tra_thue khi thẻ từ chối đ�
     async callTool(name, args) { mcpCalls.push({ name, args }); return { ok: true, data: { hsCode: args.maHs, mfn: 0, vat: 8 } }; },
   };
   const loop = createQuyenAgentLoop({ apiKey: 'fake', fetchImpl, log: NOOP_LOG });
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Thế còn nhập từ Nhật thì sao? [Ngữ cảnh: hàng=máy bơm nước, maHs=84137090]',
     tools: TOOLS,
     mcp,
