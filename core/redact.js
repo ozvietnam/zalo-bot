@@ -17,11 +17,11 @@ const INTERNAL_URL_PATH_RE = /([/@=:(?&;]|(?<=%(?:25)?(?:3[aAdDfF]|26|23|3[bB]))
 const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/;
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
 const SECRET_SHAPES = new RegExp(`${BEARER.source}|\\bbot\\d+:[\\w-]+|\\bAIza[A-Za-z0-9_-]{30,}|\\bsk-[\\w-]{16,}|\\bxox[baprs]-[A-Za-z0-9-]{10,}|\\bgh[pousr]_[A-Za-z0-9_]{16,}|\\bglpat-[A-Za-z0-9_-]{12,}|\\bEAA[A-Za-z0-9]{20,}|\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}`, 'i');
-const SECRET_QUERY_RE = /((?:[?&#;=]|%(?:25)?(?:3[df]|26|23|3b))(?:access_token|refresh[_-]?token|id[_-]?token|x-auth-token|auth[_-]?token|private[_-]?key|token|secret|client[_-]?secret|password|passwd|pwd|x-api-key|apikey|api[_-]?key|session(?:[_-]?id|[_-]?token|[_-]?key)?|cookie|connect\.sid|sid|jwt|auth|signature|sig|x-amz-(?:signature|security-token|credential))(?:=|%(?:25)?3d))(?!\*\*\*(?:[&#;\s,;"']|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%&#;\s,;"']|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
-const PII_QUERY_RE = /((?:[?&#;=]|%(?:25)?(?:3[df]|26|23|3b))(?:passport(?:[_-]?(?:no|num(?:ber)?|id))?|ho[_-]?chieu|cccd|cmnd|mst|stk|account[_-]?no)(?:=|%(?:25)?3d))(?!\*\*\*(?:[&#;\s,;"']|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%&#;\s,;"']|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
-const URL_BEARER_RE = /(?:(?<![A-Za-z0-9_])|(?<=%(?:25)?(?:3[df]|26|23|3b|2[0b])))(Bearer(?:\+|%(?:25)?2[0b])+)(?!\*{3}(?:[?&#;\s,;"'\[\])}]|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%?&#;\s,;"'\[\])}]|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
+const SECRET_QUERY_RE = /((?:[?&#;=]|%(?:25)?(?:3[df]|26|23|3b))(?:access_token|refresh[_-]?token|id[_-]?token|x-auth-token|auth[_-]?token|private[_-]?key|token|secret|client[_-]?secret|password|passwd|pwd|x-api-key|apikey|api[_-]?key|session(?:[_-]?id|[_-]?token|[_-]?key)?|cookie|connect\.sid|sid|jwt|auth|signature|sig|x-amz-(?:signature|security-token|credential))(?:[=:]|%(?:25)?3[ad]))(?!\*\*\*(?:[&#;\s,;"']|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%&#;\s,;"']|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
+const PII_QUERY_RE = /((?:[?&#;=]|%(?:25)?(?:3[df]|26|23|3b))(?:passport(?:[_-]?(?:no|num(?:ber)?|id))?|ho[_-]?chieu|cccd|cmnd|mst|stk|account[_-]?no)(?:[=:]|%(?:25)?3[ad]))(?!\*\*\*(?:[&#;\s,;"']|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%&#;\s,;"']|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
+const URL_BEARER_RE = /(?:(?<![A-Za-z0-9_])|(?<=%(?:25)?(?:3[adf]|26|23|3b|2[0bf])))(Bearer(?:\+|%(?:25)?2[0b])+)(?!\*{3}(?:[?&#;\s,;"'\[\])}]|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%?&#;\s,;"'\[\])}]|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
 const URL_RE = /https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)[^\s"'<>,;|]*/giu;
-const URL_SPLIT_RE = /(https?:\/\/[^\s"'<>,;|]+|(?<![@\p{L}\p{N}._-])[\w.-]+\.(?:com|vn|net|org|cn|io)(?:\/|[?&#;=])[^\s"'<>,;|]*)/giu;
+const URL_SPLIT_RE = new RegExp(`(${URL_RE.source})`, 'giu');
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const UUID_SPLIT_RE = /(\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)/gi;
 
@@ -37,7 +37,7 @@ const MST_KW_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}])|(?<=\\\\[nrt]))(mst|m[aã]\
 const MST_TAIL_RE = new RegExp(`${MST_NUM}$`);
 const CUSTOMS_DOC_CTX_RE = /(?:t[oờơ]\s*khai|m[aã]\s*hs|hs\s*code|nh[oó]m\s*hs|m[aã]\s*h[aà]ng)(?:\s*tk)?\s*[:#-]?\s*$/iu;
 const URL_CCCD_Q_RE = /(?<!\d)0\d{11}(?!\d)/g;
-const URL_CCCD_PATH_RE = /([/:_-]|\/[a-zA-Z]{1,4})0\d{11}(?=[/?#:._-]|$)/g;
+const URL_CCCD_PATH_RE = /([/:_-]|(?:\/|%(?:25)?2[fF])[a-zA-Z]{0,24})0\d{11}(?![\p{L}\d])/gu;
 const ECOM_HOSTS = /(?:^|\.)(?:1688|taobao|tmall|alicdn|alibaba)\.com$/i;
 const isEcomCccdSegment = (head, offset) => {
   if (!/\/imgextra(?:\/[^/?#]*)?$|\/(?:offer|item|product|goods)$/i.test(head.slice(0, offset))) return false;
@@ -78,6 +78,7 @@ const scrubUrlPath = (urlPart) => {
   const cleanTail = urlPart.slice(q)
     .replace(PII_QUERY_RE, '$1***')
     .replace(EMAIL_RE, '[EMAIL]')
+    .replace(URL_CCCD_Q_RE, '***')
     .replace(URL_TAIL_PATH_RE, '$1***');
   return cleanHead + cleanTail;
 };
