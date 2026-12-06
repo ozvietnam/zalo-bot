@@ -39,6 +39,7 @@ export function extractPhone(text, companyPhones = new Set()) {
   for (const m of src.matchAll(/\d+(?:[.\-–—\u2212\s]+\d+)*/g)) {
     const parts = m[0].split(/([.\-–—\u2212\s]+)/);
     const groups = parts.filter((_, idx) => idx % 2 === 0);
+    const seps = groups.slice(1).map((_, idx) => parts[2 * idx + 1]);
     for (let i = 0; i < groups.length; i++) {
       let dPrev = '';
       for (let j = i; j < groups.length; j++) {
@@ -49,7 +50,7 @@ export function extractPhone(text, companyPhones = new Set()) {
         if (d.length > 15) break; // số dài hơn 15 không phải SĐT, thử cách chia khác
         const hasPlus = i === 0 && m.index > 0 && src[m.index - 1] === '+';
         const coMaHs = !hasPlus && (d.length === 11 || d.length === 12 || d.length === 13)
-          && d.startsWith('84') && batDauBangMaHs(groups, i, j);
+          && d.startsWith('84') && batDauBangMaHs(groups, i, j, seps);
         const phone = matchPhoneDigits(d, coMaHs);
         if (!phone) continue;
         // Số của công ty không bao giờ được ghi vào hồ sơ, kể cả khi khách
