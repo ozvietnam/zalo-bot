@@ -52,6 +52,10 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-06 — Spec 048 (`048-khach-api-va-phan-luong-4-lan`, nền `33fa7bd`)
+
+- **Lý do:** Nối `oz-khach-api` (`Issue #23`), vá rơi nguồn Fanpage/WebChat & phân luồng 4 làn (`T4801`–`T4804`): tạo `core/attribution-store.js:120` (`169` dòng, `FIRST_TOUCH` bất biến), `core/khach-api-adapter.js:88,211` (`272` dòng `0-dep`, `/api/v1/khach/*`, `409 HUMAN`, `XOA_DU_LIEU_BVDLCN` chữ ký `X-OZ-Chu-Ky`), `core/triage-router.js:91,165` (`228` dòng, 4 làn `< 5 ms`, `SPAM` `0-LLM`, `AgentBriefingCard <= 800 token`); vá `channels/messenger.js:23` (`276` dòng), `core/webchat-gateway.js:115` (`279` dòng), `public/webchat/widget.js:1` (`284` dòng), `core/debounce.js:21`, `core/engine.js:139` (`341` dòng), `core/identity-stitch.js` (`243` dòng), `core/erp-reception.js` (`251` dòng), `core/omnichannel-webhooks.js` (`218` dòng), nối `services/webchat-demo/neural-wiring.js:97,139` (`199` dòng) & `services/webchat-demo/server.js`, `services/omnichannel/server.js`; đồng bộ `docs/tech-radar.json`, `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log}.md`, đóng `T4704` (`PR #356` `a28298c`, `8/8` Cortex + `23/23` V20 + `22/22` V19 sống).
+
 ## 2026-12-06 — Spec 047 vá lỗi dữ liệu (đổi tên `Ngân`→`Quyên` ăn vào "ngân hàng", đối chiếu từ commit `a28298c`)
 
 - **Lý do:** Bản `S-192` nhận ở `PR #356` (`a28298c`) đã đổi tên người dẫn chuyện `Ngân` → `Quyên` (`docs/su-menh-4-repo.md:24,60`) nhưng phép thay ăn cả vào cụm **"ngân hàng"** (ngân hàng = `bank`), biến `7` chỗ thành **"Quyên hàng"**. Đo trên `main`: `grep -o "Quyên hàng" core/knowledge/oz-cortex-sach.json | wc -l` = `7`, `grep -o "ngân hàng" …` = `0`; `git log -S "Quyên hàng"` chỉ trỏ về `a28298c`. Nguồn `oz/content-factory` (`PR #12`) **không** có "Quyên hàng" nào ⇒ lỗi do bước xuất, không phải dữ liệu gốc.

@@ -5,65 +5,51 @@
 
   const scriptEl = document.currentScript || document.querySelector('script[src*="webchat/widget.js"]');
   const endpoint = ((scriptEl && scriptEl.getAttribute('data-endpoint')) || window.location.origin).replace(/\/+$/, '');
-  const KEY = 'oz_webchat_vid', TOK_KEY = 'oz_webchat_tok';
-  const genVid = () => {
-    const a = new Uint8Array(16);
-    crypto.getRandomValues(a);
-    return 'vis_' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
-  };
+  const KEY = 'oz_webchat_vid', TOK_KEY = 'oz_webchat_tok', ATTR_KEY = 'oz_webchat_attr';
+  const genVid = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return 'vis_' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(''); };
   let visitorId = localStorage.getItem(KEY) || '';
   if (!/^[A-Za-z0-9_-]{6,80}$/.test(visitorId)) { visitorId = genVid(); localStorage.setItem(KEY, visitorId); }
   let visitorToken = localStorage.getItem(TOK_KEY) || '';
+  function getLandingAttr() {
+    try { const c = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(ATTR_KEY); if (c) return JSON.parse(c); } catch {}
+    const out = {};
+    try {
+      const u = new URL(window.location.href);
+      for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'ttclid', 'ctwa_clid', 'ref']) {
+        const v = u.searchParams.get(k); if (v) out[k] = v.slice(0, 400);
+      }
+      out.landingUrl = String(window.location.href || '').slice(0, 400);
+    } catch {}
+    if (document.referrer) out.referrer = String(document.referrer).slice(0, 400);
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(ATTR_KEY, JSON.stringify(out)); } catch {}
+    return out;
+  }
+  getLandingAttr();
 
   const host = document.createElement('div');
   host.id = 'oz-webchat-host';
   document.body.appendChild(host);
   const root = host.attachShadow({ mode: 'open' });
 
-  const CSS = `
-    :host{position:fixed;right:20px;bottom:20px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a}
-    *{box-sizing:border-box}
-    .fab{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0f2942,#1e4976);color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 12px 28px rgba(15,41,66,.35);transition:transform .15s}
-    .fab:hover{transform:translateY(-2px)}
-    .dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.28)}
-    .box{width:390px;max-width:calc(100vw - 24px);height:580px;max-height:calc(100dvh - 90px);background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,23,42,.24);display:none;flex-direction:column;overflow:hidden;border:1px solid #e2e8f0}
-    .box.open{display:flex}
-    .hd{background:linear-gradient(135deg,#0f2942,#1b3b5c);color:#fff;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .hd-title{font-size:14px;font-weight:700;line-height:1.25}.hd-sub{font-size:11px;color:#cbd5e1;margin-top:2px}.hd-btns{display:flex;gap:6px}
+  const CSS = `:host{position:fixed;right:20px;bottom:20px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a}*{box-sizing:border-box}
+    .fab{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#0f2942,#1e4976);color:#fff;border:none;border-radius:999px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 12px 28px rgba(15,41,66,.35);transition:transform .15s}.fab:hover{transform:translateY(-2px)}.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.28)}
+    .box{width:390px;max-width:calc(100vw - 24px);height:580px;max-height:calc(100dvh - 90px);background:#fff;border-radius:18px;box-shadow:0 20px 50px rgba(15,23,42,.24);display:none;flex-direction:column;overflow:hidden;border:1px solid #e2e8f0}.box.open{display:flex}
+    .hd{background:linear-gradient(135deg,#0f2942,#1b3b5c);color:#fff;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}.hd-title{font-size:14px;font-weight:700;line-height:1.25}.hd-sub{font-size:11px;color:#cbd5e1;margin-top:2px}.hd-btns{display:flex;gap:6px}
     .icon-btn{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer}.icon-btn:hover{background:rgba(255,255,255,.25)}
-    .banner{background:#fff7ed;color:#9a3412;font-size:12px;padding:7px 12px;border-bottom:1px solid #fed7aa;display:none;font-weight:600}
-    .err-box{background:#fef2f2;color:#991b1b;font-size:12px;padding:7px 12px;border-bottom:1px solid #fecaca;display:none;font-weight:600;line-height:1.4}
-    .banner.show,.err-box.show{display:block}
-    .chips{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;background:#f8fafc;border-bottom:1px solid #e2e8f0;scrollbar-width:none}
-    .chip{flex:0 0 auto;background:#fff;border:1px solid #cbd5e1;color:#0f2942;border-radius:999px;padding:5px 10px;font-size:11.5px;cursor:pointer;white-space:nowrap}.chip:hover{border-color:#ea580c;color:#ea580c}.chip:disabled{opacity:.55;cursor:not-allowed}
-    .msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:#f8fafc}
-    .welcome-note{background:#fff;color:#334155;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+    .banner{background:#fff7ed;color:#9a3412;font-size:12px;padding:7px 12px;border-bottom:1px solid #fed7aa;display:none;font-weight:600}.err-box{background:#fef2f2;color:#991b1b;font-size:12px;padding:7px 12px;border-bottom:1px solid #fecaca;display:none;font-weight:600;line-height:1.4}.banner.show,.err-box.show{display:block}
+    .chips{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;background:#f8fafc;border-bottom:1px solid #e2e8f0;scrollbar-width:none}.chip{flex:0 0 auto;background:#fff;border:1px solid #cbd5e1;color:#0f2942;border-radius:999px;padding:5px 10px;font-size:11.5px;cursor:pointer;white-space:nowrap}.chip:hover{border-color:#ea580c;color:#ea580c}.chip:disabled{opacity:.55;cursor:not-allowed}
+    .msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;background:#f8fafc}.welcome-note{background:#fff;color:#334155;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
     .row,.typing-row{display:flex;flex-direction:column;max-width:86%}.row.me{align-self:flex-end;align-items:flex-end}.row.bot,.row.staff,.typing-row{align-self:flex-start;align-items:flex-start}
     .who{font-size:10.5px;color:#64748b;margin:0 4px 3px}.bbl{padding:9px 12px;border-radius:14px;font-size:13.2px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-    .row.me .bbl{background:#0f2942;color:#fff;border-bottom-right-radius:4px}.row.bot .bbl,.typing-row .bbl{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-bottom-left-radius:4px}
-    .typing-row .bbl{color:#475569;font-style:italic}.row.staff .bbl{background:#fff7ed;color:#7c2d12;border:1px solid #fdba74;border-bottom-left-radius:4px}
-    .img-thumb{max-width:210px;border-radius:10px;margin-top:6px;border:1px solid rgba(255,255,255,.2)}
-    .card{margin-top:6px;background:#fff;border:1.5px solid #0f2942;border-radius:12px;padding:10px;width:270px;max-width:100%;box-shadow:0 4px 12px rgba(15,41,66,.08)}
-    .card-hd{font-size:12px;font-weight:700;color:#0f2942;margin-bottom:6px;display:flex;justify-content:space-between}
-    .card-qr{width:140px;height:140px;display:block;margin:8px auto;border-radius:8px;border:1px solid #e2e8f0;object-fit:contain;background:#fff}
-    .badge{display:inline-block;margin-top:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600}
-    .ft{padding:8px 10px;background:#fff;border-top:1px solid #e2e8f0;display:flex;flex-direction:column;gap:6px}
-    .preview{display:none;align-items:center;justify-content:space-between;background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:11.5px}.preview.show{display:flex}
-    .inp-row{display:flex;gap:6px;align-items:center}
-    input[type=text]{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:13px;outline:none}input[type=text]:focus{border-color:#0f2942}
-    .send-btn{background:#ea580c;color:#fff;border:none;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0}.send-btn:disabled{opacity:.6;cursor:not-allowed}
-    .cam-btn{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:7px 9px;cursor:pointer;font-size:14px;flex-shrink:0}
-    @media (max-width:640px){:host{right:12px;bottom:14px}.fab{padding:11px 16px;font-size:13.5px;max-width:calc(100vw - 24px)}.box{width:calc(100vw - 24px);height:min(560px,calc(100dvh - 84px));max-height:calc(100dvh - 84px);border-radius:16px}input[type=text]{font-size:16px}}
-  `;
+    .row.me .bbl{background:#0f2942;color:#fff;border-bottom-right-radius:4px}.row.bot .bbl,.typing-row .bbl{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-bottom-left-radius:4px}.typing-row .bbl{color:#475569;font-style:italic}.row.staff .bbl{background:#fff7ed;color:#7c2d12;border:1px solid #fdba74;border-bottom-left-radius:4px}
+    .img-thumb{max-width:210px;border-radius:10px;margin-top:6px;border:1px solid rgba(255,255,255,.2)}.card{margin-top:6px;background:#fff;border:1.5px solid #0f2942;border-radius:12px;padding:10px;width:270px;max-width:100%;box-shadow:0 4px 12px rgba(15,41,66,.08)}
+    .card-hd{font-size:12px;font-weight:700;color:#0f2942;margin-bottom:6px;display:flex;justify-content:space-between}.card-qr{width:140px;height:140px;display:block;margin:8px auto;border-radius:8px;border:1px solid #e2e8f0;object-fit:contain;background:#fff}.badge{display:inline-block;margin-top:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:600}
+    .ft{padding:8px 10px;background:#fff;border-top:1px solid #e2e8f0;display:flex;flex-direction:column;gap:6px}.preview{display:none;align-items:center;justify-content:space-between;background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:11.5px}.preview.show{display:flex}
+    .inp-row{display:flex;gap:6px;align-items:center}input[type=text]{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:13px;outline:none}input[type=text]:focus{border-color:#0f2942}
+    .send-btn{background:#ea580c;color:#fff;border:none;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0}.send-btn:disabled{opacity:.6;cursor:not-allowed}.cam-btn{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:7px 9px;cursor:pointer;font-size:14px;flex-shrink:0}
+    @media (max-width:640px){:host{right:12px;bottom:14px}.fab{padding:11px 16px;font-size:13.5px;max-width:calc(100vw - 24px)}.box{width:calc(100vw - 24px);height:min(560px,calc(100dvh - 84px));max-height:calc(100dvh - 84px);border-radius:16px}input[type=text]{font-size:16px}}`;
 
-  const CHIPS = [
-    ['👋 Chào lễ tân', 'Xin chào'],
-    ['📦 Báo cước 25kg', 'Báo cước 25kg hàng gia dụng Quảng Châu về Hà Nội'],
-    ['🔎 Tìm xưởng 1688', 'Hướng dẫn lọc xưởng uy tín trên 1688'],
-    ['🤝 Ủy thác lô 8 tấn', 'Tôi cần tư vấn quy trình & biểu phí ủy thác nhập khẩu chính ngạch lô 8 tấn máy móc'],
-    ['🎓 Khóa học 1-1', 'Đăng ký khóa học nhập khẩu 1-1'],
-    ['🛃 Tra mã HS', 'Tra mã HS máy xay sinh tố 350W 220V vỏ nhựa'],
-  ];
+  const CHIPS = [['👋 Chào lễ tân', 'Xin chào'], ['📦 Báo cước 25kg', 'Báo cước 25kg hàng gia dụng Quảng Châu về Hà Nội'], ['🔎 Tìm xưởng 1688', 'Hướng dẫn lọc xưởng uy tín trên 1688'], ['🤝 Ủy thác lô 8 tấn', 'Tôi cần tư vấn quy trình & biểu phí ủy thác nhập khẩu chính ngạch lô 8 tấn máy móc'], ['🎓 Khóa học 1-1', 'Đăng ký khóa học nhập khẩu 1-1'], ['🛃 Tra mã HS', 'Tra mã HS máy xay sinh tố 350W 220V vỏ nhựa']];
 
   root.innerHTML = `<style>${CSS}</style>
     <button class="fab" id="fab"><span class="dot"></span><span>Lễ tân OZ · Tư vấn ngay</span></button>
@@ -173,10 +159,11 @@
       const prevVid = visitorId, prevTok = visitorToken;
       if (forceNew) { visitorToken = ''; localStorage.removeItem(TOK_KEY); }
       const hdr = { 'Content-Type': 'application/json', ...(visitorToken ? { 'x-visitor-token': visitorToken } : {}) };
-      let res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: hdr, body: JSON.stringify({ visitorId }) });
+      const attribution = getLandingAttr();
+      let res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: hdr, body: JSON.stringify({ visitorId, attribution }) });
       if (res.status === 403) {
         visitorId = genVid(); visitorToken = ''; localStorage.setItem(KEY, visitorId); localStorage.removeItem(TOK_KEY);
-        res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId }) });
+        res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId, attribution }) });
       }
       const j = await res.json().catch(() => null);
       if (!res.ok || !j || !j.ok || !j.visitorToken) {

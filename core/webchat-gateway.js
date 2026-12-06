@@ -5,20 +5,11 @@ import { join } from 'node:path';
 import { redact } from './redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { classifyImagePurpose } from './media-minio.js';
+import { docAttributionAnToan } from './attribution-store.js';
 import {
-  DEFAULT_WEBCHAT_ORIGINS,
-  buildVisitorCookie,
-  corsHeaders,
-  createRateLimiter,
-  extractVisitorToken,
-  readJsonBody,
-  resolveClientIp,
-  resolveSafeMediaBaseOrigin,
-  saveInlinePhoto,
-  sendJson,
-  signVisitorToken,
-  validateExternalMediaUrl,
-  verifyVisitorToken,
+  DEFAULT_WEBCHAT_ORIGINS, buildVisitorCookie, corsHeaders, createRateLimiter, extractVisitorToken,
+  readJsonBody, resolveClientIp, resolveSafeMediaBaseOrigin, saveInlinePhoto, sendJson,
+  signVisitorToken, validateExternalMediaUrl, verifyVisitorToken,
 } from './webchat-security.js';
 
 const VISITOR_RE = /^[A-Za-z0-9_-]{6,80}$/;
@@ -36,35 +27,27 @@ const maskOut = (s, fmt = null, allowPhones = new Set()) => formatTextOnce(s, fm
   .join('');
 
 export function createWebchatGateway({
-  webChatChannel,
-  engine,
-  store,
-  handoff,
-  debouncer,
-  identityStitch = null,
-  memorySummary = null,
-  mediaDir = null,
-  runTask = (_k, fn) => fn(),
-  allowedOrigins = DEFAULT_WEBCHAT_ORIGINS,
-  sessionSecret = 'oz-wc-dev-secret',
-  requireVisitorToken = true,
-  exposeProfile = false,
-  companyPhones = DEFAULT_COMPANY_PHONES,
-  maxPerMin = 30,
-  maxIpPerMin = Math.max(maxPerMin * 2, 60),
-  maxBodyBytes = 2_500_000,
-  publicBaseUrl = '',
-  beforeEngine = null,
-  formatText = null,
-  onTurnDone = null,
-  now = () => new Date(),
-  log = console,
+  webChatChannel, engine, store, handoff, debouncer,
+  identityStitch = null, memorySummary = null, attributionStore = null, onAttribution = null,
+  mediaDir = null, runTask = (_k, fn) => fn(), allowedOrigins = DEFAULT_WEBCHAT_ORIGINS,
+  sessionSecret = 'oz-wc-dev-secret', requireVisitorToken = true, exposeProfile = false,
+  companyPhones = DEFAULT_COMPANY_PHONES, maxPerMin = 30, maxIpPerMin = Math.max(maxPerMin * 2, 60),
+  maxBodyBytes = 2_500_000, publicBaseUrl = '', beforeEngine = null, formatText = null,
+  onTurnDone = null, now = () => new Date(), log = console,
 } = {}) {
   if (mediaDir) mkdirSync(mediaDir, { recursive: true });
   const streams = new Map();
   const isRateLimited = createRateLimiter(now);
   const claimedVisitors = new Set();
   let msgSeq = 0;
+
+  function trackAttr(chatId, visitorId, raw) {
+    const attr = docAttributionAnToan(raw);
+    if (!attr) return null;
+    try { attributionStore?.recordTouch?.({ convId: chatId, visitorId, channel: 'web-chat', attribution: attr }); } catch {}
+    try { Promise.resolve(onAttribution?.({ convId: chatId, visitorId, channel: 'web-chat', attribution: attr })).catch(() => {}); } catch {}
+    return attr;
+  }
 
   const isClaimed = (visitorId, chatId) => claimedVisitors.has(visitorId)
     || store.messages.recent(chatId, 1).length > 0
@@ -131,7 +114,7 @@ export function createWebchatGateway({
 
   async function handleSession(req, res, url, cors) {
     if (isRateLimited(`ip:${resolveClientIp(req)}`, maxIpPerMin)) return sendJson(res, 429, { ok: false, error: 'rate-limited' }, cors);
-    const parsed = await readJsonBody(req, 4096);
+    const parsed = await readJsonBody(req, 8192);
     if (parsed.error) return sendJson(res, parsed.status, { ok: false, error: parsed.error }, cors);
     const visitorId = typeof parsed.data.visitorId === 'string' ? parsed.data.visitorId.trim() : '';
     if (!VISITOR_RE.test(visitorId)) return sendJson(res, 400, { ok: false, error: 'invalid-visitor-id' }, cors);
@@ -141,6 +124,7 @@ export function createWebchatGateway({
       return sendJson(res, 403, { ok: false, error: 'visitor-already-claimed' }, cors);
     }
     claimedVisitors.add(visitorId);
+    trackAttr(chatId, visitorId, parsed.data.attribution || parsed.data);
     const visitorToken = signVisitorToken(visitorId, sessionSecret);
     const isSecure = resolveSafeMediaBaseOrigin(req, publicBaseUrl).startsWith('https://');
     return sendJson(res, 200, { ok: true, visitorId, visitorToken }, { ...cors, 'Set-Cookie': buildVisitorCookie(visitorId, visitorToken, isSecure) });
@@ -233,7 +217,8 @@ export function createWebchatGateway({
       } catch (e) { log.warn?.('[webchat-gateway] observeTurn:', redact(e?.message)); }
     }
 
-    const update = webChatChannel.parse({
+    const attr = trackAttr(chatId, visitorId, b.attribution || (b.pageUrl ? { landingUrl: b.pageUrl } : null));
+    const parsedUpdate = webChatChannel.parse({
       visitorId,
       userName,
       text: text || null,
@@ -242,7 +227,8 @@ export function createWebchatGateway({
       pageUrl: typeof b.pageUrl === 'string' ? b.pageUrl.slice(0, 500) : null,
       messageId: b.messageId || `wc_${Date.now()}_${++msgSeq}`,
     });
-    if (!update) return sendJson(res, 400, { ok: false, error: 'empty-message' }, cors);
+    if (!parsedUpdate) return sendJson(res, 400, { ok: false, error: 'empty-message' }, cors);
+    const update = attr ? { ...parsedUpdate, attribution: attr } : parsedUpdate;
 
     let issuedToken = null;
     if (requireVisitorToken) {

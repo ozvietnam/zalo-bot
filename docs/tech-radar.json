@@ -138,6 +138,28 @@
       "lastReviewedAt": "2026-12-06",
       "xemLaiNgay": "2027-01-05",
       "dieuKienXemLai": "Khi content-factory phát hành gói thẻ mới hoặc mở rộng sang kênh ai-live v2"
+    },
+    {
+      "id": "zalo-bot:khach-api-triage-briefing",
+      "repo": "zalo-bot",
+      "noiDau": "Trước Spec 048 zalo-bot rớt referral/postback/ctwa_clid trên Messenger và UTM/gclid/fbclid/ttclid trên WebChat, chưa nối hồ sơ khách chung oz-khach-api, chưa phân luồng 4 làn <5 ms và dễ phình ngữ cảnh.",
+      "nhuCau": "[Issue #23] Truy nguyên First/Last-Touch node:sqlite + Meta/WebChat, đầu nối 0-dep oz-khach-api (409 HUMAN + BVDLCN HMAC), phân luồng 4 làn 0-LLM <5 ms và AgentBriefingCard <= 800 token.",
+      "trangThai": "THU",
+      "dangDung": "core/attribution-store.js + core/triage-router.js + core/khach-api-adapter.js + channels/messenger.js + core/webchat-gateway.js (0-dep Node >=22.13)",
+      "dangThu": "Chạy thử nghiệm nối oz-khach-api (/api/v1/khach/*) & phân luồng 4 làn tại services/webchat-demo/neural-wiring.js",
+      "daBo": [
+        "Kéo segmentio/analytics-node (archived) hoặc rudder-server (ELv2) vào lõi 0-dep",
+        "Nhồi > 200 thẻ thô vào prompt gây Context Rot"
+      ],
+      "adapterFile": "core/khach-api-adapter.js, core/attribution-store.js, core/triage-router.js",
+      "nguonCanh": [
+        "Hợp đồng REST ozvietnam/oz-khach-api (/api/v1/khach/*)",
+        "Báo cáo Issue #23 trên ozvietnam/oz-deep-research (PR #24)"
+      ],
+      "reviewCycleDays": 30,
+      "lastReviewedAt": "2026-12-06",
+      "xemLaiNgay": "2027-01-05",
+      "dieuKienXemLai": "Sau khi đo thực tế 7 ngày lượng khách mới Fanpage/WebChat nối oz-khach-api và chuyển đổi 4 làn trên ERP"
     }
   ]
 }

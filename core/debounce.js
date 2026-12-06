@@ -64,6 +64,8 @@ export function mergeUpdates(updates) {
   const mergedKeys = list.map((u) => u.updateKey).filter(Boolean);
   const photoEvent = photoUrls.length > 0 ? firstOf((u) => (/image|photo/i.test(u.event || '') ? u.event : null)) : null;
   const event = photoEvent ?? firstOf((u) => (u.event && u.event !== 'unknown' ? u.event : null)) ?? first.event ?? null;
+  const attribution = firstOf((u) => u.attribution);
+  const pageUrl = firstOf((u) => u.pageUrl);
 
   return {
     updateKey: first.updateKey ?? mergedKeys[0] ?? null,
@@ -81,6 +83,8 @@ export function mergeUpdates(updates) {
     isEcho: list.some((u) => u.isEcho === true),
     appId: lastOf((u) => u.appId),
     channel: firstOf((u) => u.channel),
+    ...(attribution ? { attribution } : {}),
+    ...(pageUrl ? { pageUrl } : {}),
     mergedKeys,
     raw: list.length === 1 ? (first.raw ?? first) : list.map((u) => u.raw ?? u),
   };

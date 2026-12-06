@@ -136,7 +136,7 @@ export function createEngine({ config = {}, store, channel, mcp, vision = null, 
     const namePrefix = group ? groupNameTag({ isGroup: true, userName: u.userName, userId: u.userId, members: store.convs.listByChat(u.chatId) }) : '';
     const isPhoto = /image|photo/i.test(u.event || '') && Boolean(u.photoUrl);
     const isVoice = /voice/i.test(u.event || '') || Boolean(u.voiceUrl);
-    const isText = !isPhoto && !isVoice && (u.event === 'message.text.received' || u.isEcho) && Boolean(u.text);
+    const isText = !isPhoto && !isVoice && (/^message\.(?:text|postback|referral)\.received$/.test(u.event || '') || u.isEcho) && Boolean(u.text);
     const text = (isText || (isVoice && u.text) || (u.isEcho && u.text)) ? stripMention(u.text, names) : null;
     const caption = u.caption == null ? null : stripMention(u.caption, names);
     const turn = { turnId: key, chatId: u.chatId, convId, userId: u.userId ?? null, userName: u.userName ?? null, isGroup: group, receivedAt: atIso, namePrefix, replayed: replayedAt != null,
