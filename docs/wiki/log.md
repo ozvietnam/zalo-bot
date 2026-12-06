@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 2d4f308
 > Cập nhật: 2026-12-06 · commit: 8536b84
 > Cập nhật: 2026-12-06 · commit: 98d8dd1
 > Cập nhật: 2026-12-06 · commit: 91dc1a6
@@ -63,6 +64,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 058 (`058-va-p1-p2-ca22-qa`, nền `2d4f308`, Ca 22 QA `[ZALO-056-P1-01]`, `[ZALO-056-P2-01]`, `[ZALO-057-P2-01]`)
+
+- **Lý do:** Đóng 3 phiếu lỗi mở từ báo cáo Ca 22 QA của `oz-kiem-dinh` (`01a24c38-0eaa-7380-a4db-f5b30c9aa7d5`): mẫu `META_AUTO_ECHO_RE` rộng chặn nhầm nhân viên thật chào/nhắc bình luận và nhánh `150%\b` chết; kênh `fb_page` bị bỏ sót ở `handleTier4` và `services/webchat-demo/neural-wiring.js` còn tin `comment-marker` lọt vào `identityStitch.observeTurn`; câu không dấu `"hang gia duoi 1 trieu..."` vẫn bị từ chối nhầm hàng giả và câu lai máy cũ (`18/2019`) thiếu neo trong `LEFT_GUARD_RE`.
+- **Vá:** Siết `META_AUTO_ECHO_RE` khớp đúng mẫu auto-reply đầy đủ & sửa `150%(?=$|[^\p{L}\p{N}])` cờ `/u` (`core/hermes-cskh-playbook.js:34`), xuất `isMessengerOrFanpage` (`core/hermes-cskh-playbook.js:52`, `core/quyen-persona.js:87`, `packs/cskh/index.js:128`, `services/webchat-demo/neural-wiring.js:136` giữ `199` dòng), chặn rác `comment-marker` trước `observeTurn` (`services/omnichannel/server.js:108`), mở rộng lookahead định lượng không dấu sau `gia` (`packs/cskh/router.js:19`, `core/quyen-tool-policy.js:132,135`, `core/oz-cortex-adapter.js:17`) + bổ sung máy cũ `18/2019` vào `LEFT_GUARD_RE` và giữ lá chắn Não Trái top-1 (`core/oz-cortex-adapter.js:20,148`), kèm `test/core/ca22-p1-p2-058.test.mjs:1` và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log}.md`.
 
 ## 2026-12-06 — Spec 057 (`057-va-p0-p1-cortex-adapter`, nền `8536b84`, `[ZALO-055-P0-01]` & `[ZALO-055-P1-01]`)
 

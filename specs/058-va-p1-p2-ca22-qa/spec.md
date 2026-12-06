@@ -1,0 +1,7 @@
+# Đặc tả Spec 058: Vá triệt để Ca 22 QA (`[ZALO-056-P1-01]`, `[ZALO-056-P2-01]`, `[ZALO-057-P2-01]`)
+
+- **Nhánh:** `058-va-p1-p2-ca22-qa` (từ `main @ 2d4f308`)
+- **Mục tiêu:** Đóng toàn bộ các phiếu lỗi mở từ Báo cáo Ca 22 QA (`oz-kiem-dinh/reports/2026-12-06-ca22-kiem-dinh-zalo-bot-spec056-057-2d4f308.md`):
+  1. **`[ZALO-056-P1-01]` (`P1`):** Gỡ khớp rộng `"day la oz viet nam"` và `"em thay anh chi co comment"` khỏi `META_AUTO_ECHO_RE` (chỉ bắt đúng mẫu auto-reply đầy đủ của Meta Page / metadata `AUTO_REPLY`) và sửa `150%\b` thành `150%(?=$|[^\p{L}\p{N}])` để không chặn nhầm nhân viên thật gõ tay khi nhường phòng (`PHÒNG-NGƯỜI`).
+  2. **`[ZALO-056-P2-01]` (`P2`):** Thống nhất `isMessengerOrFanpage(channel, chatId)` cho `'messenger'`, `'fb_page'`, `'fb-page'`, `'fanpage'`, `'fb:'`, `'messenger:'`; áp dụng đồng bộ tại `packs/cskh/index.js`, `core/quyen-persona.js`, `services/webchat-demo/neural-wiring.js` (truyền đúng kênh Fanpage / `kenhNhom` xuống `receptionBrain.decide`), và bỏ qua / lọc sạch `isCommentMarker` trước `identityStitch.observeTurn` tại `services/omnichannel/server.js`.
+  3. **`[ZALO-057-P2-01]` (`P2`):** Mở rộng lookahead định lượng không dấu sau `hang\s+gia` (`duoi|khoang|tam|hon|tren|(?:tu|toi|den|gan|chua|bang)\s+\d`) tại `packs/cskh/router.js`, `core/oz-cortex-adapter.js` và `core/quyen-tool-policy.js` (vẫn chặn hàng giả gắn thương hiệu/xưởng), đồng thời bổ sung nhóm máy móc đã qua sử dụng / `18/2019` vào `LEFT_GUARD_RE` và giữ lá chắn Não Trái ở top-1 khi `hasLeftShield && leftScores.length`.

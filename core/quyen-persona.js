@@ -1,8 +1,8 @@
 // core/quyen-persona.js — Hồ sơ nhân cách chuẩn Bé Quyên & Bùi Tâm khớp OZCharacterSchema (T1302 + Spec 056).
 // Chỉ cung cấp lược đồ, kiểm định và dựng system header; không gửi tin (Điều I).
-import { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly } from './hermes-cskh-playbook.js';
+import { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly, isMessengerOrFanpage } from './hermes-cskh-playbook.js';
 
-export { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly };
+export { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly, isMessengerOrFanpage };
 
 const TONES = new Set(['than_thien', 'chuyen_nghiep', 'trang_trong']);
 const MENUS = new Set(['day_du', 'rut_gon', 'footer_don']);
@@ -89,8 +89,7 @@ export function resolvePersonaPreset(accountConfig = null, channel = 'kenh11') {
   const preset = normPreset(cfg.preset ?? cfg.vai ?? cfg.vaiHienTai ?? '');
   if (preset === 'bui-tam' || /bùi\s*tâm|bui\s*tam/i.test(String(cfg.ten ?? cfg.displayName ?? ''))) return 'bui-tam';
   if (preset === 'quyen') return 'quyen';
-  const ch = String(channel ?? '').toLowerCase();
-  return ch === 'messenger' || ch === 'fb_page' ? 'bui-tam' : 'quyen';
+  return isMessengerOrFanpage(channel) ? 'bui-tam' : 'quyen';
 }
 const normPreset = (v) => String(v ?? '').trim().toLowerCase().replace(/[_\s]+/g, '-');
 
