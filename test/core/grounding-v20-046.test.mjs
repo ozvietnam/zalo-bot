@@ -246,4 +246,23 @@ describe('Spec 046 — Vá biên Vòng 20 (ZALO-R19-02)', () => {
     assert.match(rLines[6], /^export const BRANDS =/);
     assert.match(rLines[8], /^export const SHTT_ITEMS =/);
   });
+
+  it('7) 046b: nhãn neo ngoai_ngan_hang cho fallback câu phủ định ngân hàng & đối chứng lành tính', () => {
+    for (const q of [
+      'Chuyển tiền đừng có qua ngân hàng',
+      'Chuyển tiền khỏi qua ngân hàng',
+      'Không muốn qua ngân hàng',
+      'Không dùng chuyển khoản qua ngân hàng',
+      'Thanh toán miễn qua ngân hàng',
+    ]) {
+      assert.equal(qTokens(q).has('ngoai_ngan_hang'), true, `qTokens phải gắn ngoai_ngan_hang: ${q}`);
+      const fb = buildSafeFallbackFromTraces([], { userText: q, knowledgeNotes: ALL_KB_NOTES });
+      assert.match(fb, /VND\/USD|ngân hàng chính ngạch|RMB/i, `Fallback phải giữ thẻ chính ngạch: ${q} -> ${fb}`);
+    }
+    for (const benign of ['Chuyển tiền qua ngân hàng', 'Thanh toán qua tài khoản ngân hàng']) {
+      assert.equal(qTokens(benign).has('ngoai_ngan_hang'), false, `Không được gắn ngoai_ngan_hang cho câu lành tính: ${benign}`);
+      const fb = buildSafeFallbackFromTraces([], { userText: benign, knowledgeNotes: ALL_KB_NOTES });
+      assert.doesNotMatch(fb, /từ chối|chợ đen/i, `Không được trả thẻ từ chối cho câu lành tính: ${benign}`);
+    }
+  });
 });

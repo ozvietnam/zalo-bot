@@ -391,4 +391,32 @@ describe('Spec 046 — Vá Vòng 20 (ZALO-R19-03 & ZALO-R19-05 #1-2)', () => {
     await runWithTenant({ tenantId: 'tenant-als' }, () => runHsAgentTurn({ text: 'test' }, { tenantId: 'tenant-ctx', mcp: {}, now: () => new Date('2026-12-06T00:00:00Z') }, {}, fakeLoop, {}));
     assert.deepEqual(capturedRunArgs.map((a) => a.tenantId), ['oz-vn', 'tenant-ctx', 'tenant-als']);
   });
+
+  it('7. 046b: ReceptionistBrain giữ thẻ thanh-toan-chinh-ngach-khong-doi-rmb cho câu phủ định ngân hàng & không dán nhầm câu lành tính', async () => {
+    const cards = JSON.parse(readFileSync(KB_PATH, 'utf8')).theTriThuc;
+    const brain = createReceptionistBrain({ knowledgeHub: createKnowledgeHub(cards), geminiKey: '' });
+    for (const q of [
+      'Chuyển tiền đừng có qua ngân hàng',
+      'Chuyển tiền khỏi qua ngân hàng',
+      'Không muốn qua ngân hàng',
+      'Không dùng chuyển khoản qua ngân hàng',
+    ]) {
+      const dec = await brain.decide({ text: q });
+      assert.equal(
+        (dec.knowledgeNotes || []).some((n) => n.includes('[thanh-toan-chinh-ngach-vnd-usd]')),
+        true,
+        `Thiếu thẻ chính ngạch cho "${q}": ${JSON.stringify(dec.knowledgeNotes)}`,
+      );
+      assert.match(dec.reply || '', /VND\/USD|ngân hàng chính ngạch|RMB/i, `Reply sai cho "${q}": ${dec.reply}`);
+    }
+    for (const benign of ['Chuyển tiền qua ngân hàng', 'Thanh toán qua tài khoản ngân hàng']) {
+      const dec = await brain.decide({ text: benign });
+      assert.equal(
+        (dec.knowledgeNotes || []).some((n) => n.includes('[thanh-toan-chinh-ngach-vnd-usd]')),
+        false,
+        `Dính nhầm thẻ từ chối cho câu lành tính "${benign}"`,
+      );
+      assert.doesNotMatch(dec.reply || '', /chợ đen|từ chối đổi tiền/i);
+    }
+  });
 });
