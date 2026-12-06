@@ -1,6 +1,6 @@
 // packs/hs/render.js — đổi kết quả JSON của Cổng OZ (MCP) thành chữ dễ đọc trên Zalo.
-// Không bịa, không suy: chỉ hiển thị trường máy chủ trả về. Công cụ mới chưa có mẫu riêng vẫn hiển thị được
-// nhờ bộ dựng chung (renderGeneric).
+// Không bịa, không suy: chỉ hiển thị trường máy chủ trả về; công cụ mới vẫn hiển thị qua renderGeneric.
+import { CAU_VUOT_HAN_MUC, laVuotHanMuc } from './vuot-han-muc.js';
 // Giao diện: mã HS in đậm, tiêu đề khối in đậm, cảnh báo màu — xem style.js.
 import { fmtHs } from './format.js';
 import { tenNuoc } from './input.js';
@@ -200,7 +200,7 @@ export function renderError(r) {
     .filter((v) => v != null && typeof v !== 'object').join(' ');
   const chuaDongY = laChuaDongY(r);
   const shown = r?.thongBaoKhach ? String(r.thongBaoKhach)
-    : (chuaDongY ? CAU_TAI_KHOAN : (!r?.transport && businessText(msg)) || LOI_CONG);
+    : (chuaDongY ? CAU_TAI_KHOAN : (laVuotHanMuc(r) ? CAU_VUOT_HAN_MUC : (!r?.transport && businessText(msg)) || LOI_CONG));
   const lines = [`⚠️ ${clip(shown, 300)}`];
   // Nhánh tài khoản kiểm TRƯỚC nhánh hết điểm: mã CHUA_DONG_Y không chứa "DIEM", nhưng chặn cho
   // chắc để lỗi tài khoản không bao giờ rơi vào nhóm hết điểm.
