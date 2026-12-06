@@ -46,7 +46,7 @@ export function extractPhone(text, companyPhones = new Set()) {
         if (j > i && dPrev.length >= minDone && /[-–—\u2212]/.test(parts[2 * j - 1]) && (/\s/.test(parts[2 * j - 1]) || groups[j].length === 1)) break;
         const d = dPrev + groups[j];
         dPrev = d;
-        if (d.length > 14) break; // số dài hơn 14 không phải SĐT, thử cách chia khác
+        if (d.length > 15) break; // số dài hơn 15 không phải SĐT, thử cách chia khác
         const hasPlus = i === 0 && m.index > 0 && src[m.index - 1] === '+';
         const coMaHs = !hasPlus && (d.length === 11 || d.length === 12 || d.length === 13)
           && d.startsWith('84') && batDauBangMaHs(groups, i, j);

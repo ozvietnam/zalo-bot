@@ -10,28 +10,28 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_GRP_RE = /(?<![\d.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,3}|\d{2}(?:(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}){1,4}|\d{2}(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{2}(?:\s*[.,/|:_–—\u2212;+~-]\s*|\s+)\d{4})(?!\d)/g;
-const ARG_HS_RE = /(?<!\d)(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~-]\d{2}){1,3}(?!\d)|(?<!\d)(?!19\d\d\/|20\d\d\/)\d{3,10}(?!\d)/g;
-const SKIP_KEY_RE = /^(?:limit|offset|page|size|top_?k)$/i, EXPLICIT_CODE_KEY_RE = /(?:ma|hs|code|chuong|chapter|heading|nhom|group|prefix|subheading|phan[_-]?nhom)/i;
+const HS_SEP = String.raw`(?:\s*[.,/|:_–—\u2212;+~'"()#-]+\s*|\s+)`, HS_GRP_RE = new RegExp(String.raw`(?<![\d.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:${HS_SEP}\d{2}){1,3}|\d{2}(?:${HS_SEP}\d{2}){1,4}|\d{2}${HS_SEP}\d{2}${HS_SEP}\d{4}|\d{3}${HS_SEP}\d{3}(?:${HS_SEP}\d{2})?|\d{3}${HS_SEP}\d{2}${HS_SEP}\d{3})(?!\d)`, 'g');
+const ARG_HS_RE = /(?<!\d)(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~'"()#@-]\d{2}){1,3}(?!\d)|(?<!\d)(?!19\d\d\/|20\d\d\/)\d{3,10}(?!\d)/g;
+const SKIP_KEY_RE = /^(?:limit|offset|page|size|top_?k|gioi_?han)$/i, EXPLICIT_CODE_KEY_RE = /(?:ma|hs|code|chuong|chapter|heading|nhom|group|prefix|subheading|phan[_-]?nhom)/i, DOC_TOOL_RE = /^(?:tra_hieu_luc_van_ban|hoi_phap_luat)$/, DOC_KEY_RE = /^(?:ngay|date|so[_-]?hieu|van[_-]?ban|doc(?:ument)?)$/i;
 const DATE_DOC_RE = /\b(?:19|20)\d{2}[/.-](?:0?[1-9]|1[0-2])[/.-](?:0?[1-9]|[12]\d|3[01])\b|\b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d{2}\b|\b\d{1,3}\/(?:19|20)\d{2}\/[\p{L}\p{M}0-9-]+\b/gu;
+const cleanArg = (v) => String(v).normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\u034F]/g, ''), isSmallPage = (k, v) => SKIP_KEY_RE.test(k) && (typeof v === 'number' || typeof v === 'string') && /^(?:0|[1-4]?\d|50)$/.test(cleanArg(v).trim());
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
-const leafNums = (v, d = 0, ex = false) => (d > 64 || v == null ? [] : typeof v !== 'object' ? ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(String(v).trim()) ? [String(v).trim()] : []) : (Array.isArray(v) ? v.flatMap((x) => leafNums(x, d + 1, ex)) : Object.entries(v).flatMap(([k, x]) => (!ex && SKIP_KEY_RE.test(k) ? [] : leafNums(x, d + 1, ex || EXPLICIT_CODE_KEY_RE.test(k))))));
+const leafNums = (v, d = 0, ex = false) => (d > 512 || v == null ? [] : typeof v !== 'object' ? ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(cleanArg(v).trim()) ? [cleanArg(v).trim()] : []) : (Array.isArray(v) ? v.flatMap((x) => leafNums(x, d + 1, ex)) : Object.entries(v).flatMap(([k, x]) => (!ex && isSmallPage(k, x) ? [] : leafNums(x, d + 1, ex || EXPLICIT_CODE_KEY_RE.test(k))))));
 const pushHs = (out, d) => { if (!d) return; out.push(d); if (d[0] === '0' && d.length >= 3) out.push(d.replace(/^0+/, '')); };
-const collectArgHs = (val, key = '', depth = 0, out = [], inHsKey = false, inEx = false) => {
-  if (val == null || depth > 64) return out;
-  const ex = inEx || EXPLICIT_CODE_KEY_RE.test(key), hsKey = inHsKey || (Boolean(key) && !SKIP_KEY_RE.test(key));
+const collectArgHs = (val, key = '', depth = 0, out = [], inHsKey = false, inEx = false, tool = '') => {
+  if (val == null || depth > 512) return out;
+  const ex = inEx || EXPLICIT_CODE_KEY_RE.test(key), hsKey = inHsKey || (Boolean(key) && !isSmallPage(key, val));
   if (typeof val === 'object') {
-    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out, hsKey, ex)) : Object.entries(val).forEach(([k, v]) => (ex || !SKIP_KEY_RE.test(k)) && collectArgHs(v, k, depth + 1, out, true, ex));
+    Array.isArray(val) ? val.forEach((x) => collectArgHs(x, key, depth + 1, out, hsKey, ex, tool)) : Object.entries(val).forEach(([k, v]) => (ex || !isSmallPage(k, v)) && collectArgHs(v, k, depth + 1, out, true, ex, tool));
     const ds = leafNums(val, 0, ex), j = ds.length >= 2 && ds.some((p) => p.length <= 2) ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3;
     if (j.length >= minL && j.length <= 10) pushHs(out, j); return out; }
-  const str = ex ? String(val) : String(val).replace(DATE_DOC_RE, ' '), rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
-  for (const m of str.matchAll(/(?<!\d)\d(?:[\s.,/*_+:;~|–—\u2212-]+\d){1,9}(?!\d)/g)) pushHs(out, m[0].replace(/\D/g, ''));
-  if (hsKey) for (const m of normVi(rest).matchAll(/(?:(?<![\da-z])|(?<=\b(?:ch|chuong|nhom|hs|ma|code|heading|chapter)))\d{2,3}(?![\da-z])/gi)) pushHs(out, m[0]);
+  const rawStr = cleanArg(val), str = !ex && DOC_TOOL_RE.test(tool) && DOC_KEY_RE.test(key) ? rawStr.replace(DATE_DOC_RE, ' ') : rawStr, rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; });
+  for (const m of str.matchAll(/(?<!\d)\d(?:[\s.,/*_+:;~|–—\u2212'"()#]+\d){1,9}(?!\d)/g)) pushHs(out, m[0].replace(/\D/g, ''));
+  if (hsKey) for (const m of normVi(rest).matchAll(/(?:(?<![\da-z])|(?<=\b(?:ch|chuong|nhom|hs|ma|code|heading|chapter|phan|p|c|hd|grp|gr)))\d{2,3}(?=(?:x{2,})?(?![\da-z]))/gi)) pushHs(out, m[0]);
   for (const m of rest.matchAll(/(?<!\d)\d{4,10}(?!\d)/g)) pushHs(out, m[0]);
   for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) pushHs(out, m[0].replace(/\D/g, '')); return out; };
 function buildHsForbidder(knowledgeNotes, userText) {
-  const rawUser = String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, '');
-  const qNorm = normVi(rawUser);
+  const rawUser = String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, ''), qNorm = normVi(rawUser);
   const kbList = (Array.isArray(knowledgeNotes) ? knowledgeNotes : [knowledgeNotes]).map((x) => String(x || ''));
   const forbidCard = kbList.find((c) => {
     if (!/kh[oô]ng\s+g[oọ]i\s+tra_thue/i.test(c)) return false;
@@ -239,7 +239,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
           continue;
         }
         if (tier === 'tinh_diem') return { ok: true, status: 'needs_paid_confirm', replyText: paidConfirmText(name), evidence: collectEvidenceFromTraces(traces, extraEvidence), toolCalls, traces, pendingPaidCall: { name, args, reason: replyRaw || PAID_LABELS[name] || name, createdAt: nowStr }, clearPending: false, job: null, fallbackReason: null };
-        if (forbidTraThue && tier === 'mien_phi' && collectArgHs(args).some((d) => isRejectedUserHs(d))) {
+        if (forbidTraThue && tier === 'mien_phi' && collectArgHs(args, '', 0, [], false, false, name).some((d) => isRejectedUserHs(d))) {
           responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Ghi chú tri thức đã từ chối mã khách nêu; KHÔNG tra hay lặp lại mã này, trả lời trực tiếp theo Ghi chú tri thức.' } } });
           continue;
         }

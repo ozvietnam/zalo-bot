@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 91de584
 > Cập nhật: 2026-12-06 · commit: 9be4db1
 > Cập nhật: 2026-12-06 · commit: 9bfb023
 > Cập nhật: 2026-12-06 · commit: b14e25e
@@ -42,6 +43,15 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 041 (Vá biên Vòng 17 — `ZALO-R16-01..04`, đối chiếu từ commit `91de584`)
+
+- **Lý do:** Đóng dứt điểm `4` nhóm khe hở biên từ báo cáo tái kiểm độc lập Vòng 16 (`91de584`, `oz/oz-kiem-dinh`) và đồng bộ `2` trích dẫn còn lệch trong `docs/wiki/an-toan.md`:
+  - `ZALO-R16-01` (`core/redact.js`): hợp nhất `URL_SPLIT_RE` theo `URL_RE` khử `:port`/`%2f` không cần `http`, vá `%3a`/`%2F`/CCCD URL qua tiền tố dài hơn mà giữ bất biến `findLeak(redact(s)) === null`.
+  - `ZALO-R16-02` (`packs/cskh/router.js`, `core/quyen-tool-policy.js`, `core/text.js`): xuất `SHTT_ITEMS`, chuẩn hóa `k/ko` với `he|phai|di`, đồng bộ FX/SHTT, giữ biểu thức toán học (`<`, `<=`) trong `stripTags`/`stripAngleAndCtrl`, mở rộng `HS_BODY`/ngày/giờ, và tách `sợi chỉ`/`áo chống nắng` khỏi `giá chỉ`/`giá áo`/`giá của túi 600d`.
+  - `ZALO-R16-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): chặn `14` đường `EXFIL` mới (`sameFeatClause`, `normExfil` `;:=`), vá `7` ca văn phòng bị cướp + `1` ca sót (`XNK_ADDR_EXCL`, `OFFICE_PROD_MOD`, `{0,3}`), bổ sung `5` mẫu `PURE_SPEC_BLOCK_RE`, và bịt `16` đường vượt `forbidTraThue`/`collectArgHs`.
+  - `ZALO-R16-04` (`core/sdt.js`, `core/customers.js`): thêm `HS_CH84_RE` (`8401..8487`) tách mã HS Chương 84 khỏi SĐT VN, khử `(0)` qua `INTL_ZERO_PAREN_RE` và nới `d.length > 15` cho `00840...`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/041-va-bien-vong-17/*`: cập nhật `commit: 91de584`, sửa `scripts/giam-sat/sc-002.js:47` -> `:52` ở `:248,261`, đồng bộ số dòng & 3 bộ TDD `*-v17-041.test.mjs`.
 
 ## 2026-12-06 — Spec 040 (`T4006`): Khóa động từ EXFIL tiếng Việt & đồng bộ `packs/hs/packages.js` trong `docs/wiki/an-toan.md` (gốc `9be4db1`)
 
