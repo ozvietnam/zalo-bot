@@ -3,7 +3,7 @@ import { normVi } from '../../core/text.js';
 
 export const CAU_VUOT_HAN_MUC = 'Công cụ phân loại chuyên sâu đang tạm chạm hạn mức lượt trong ngày — anh/chị thử lại sau hoặc nhắn chuyên viên OZ hỗ trợ ngay nhé.';
 
-const TU_LOAI_TIM_HS = /(?<![\p{L}\p{N}])(?:mã\s*hs|hs\s*code|tham\s*khảo(?:\s+và\s+thuế)?|và\s+thuế(?:\s+nhập\s*khẩu)?|thuế\s+nhập\s*khẩu|thuế\s+suất|nhập\s*(?:khẩu\s*)?từ\s+(?:trung\s*quốc|tq|hàn\s*quốc|nhật\s*bản|mỹ|đức|thái\s*lan)|nhập\s+khẩu|xuất\s+khẩu|thế\s+nào|bao\s+nhiêu)(?![\p{L}\p{N}])/giu;
+const TU_LOAI_TIM_HS = /(?<![\p{L}\p{N}])(?:mã\s*hs|hs\s*code|tham\s*khảo(?:\s+và\s+thuế)?|và\s+thuế(?:\s+nhập\s*khẩu)?|thuế\s+nhập\s*khẩu|thuế\s+suất|(?:nhập\s*(?:khẩu\s*)?)?từ\s+(?:trung\s*quốc|tq|hàn\s*quốc|nhật\s*bản|mỹ|đức|thái\s*lan)|nhập\s+khẩu|xuất\s+khẩu|thế\s+nào|bao\s+nhiêu)(?![\p{L}\p{N}])/giu;
 
 /** Nhận diện lỗi chạm hạn mức lượt/ngày của Cổng OZ (`VUOT_HAN_MUC`) để che thông báo khóa nội bộ & kích hoạt tra cứu miễn phí. */
 export function laVuotHanMuc(r) {

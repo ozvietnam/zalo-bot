@@ -57,7 +57,7 @@ const URL_CCCD_PATH_RE = /([/:_;=.-]|%(?:25)?(?:2[fF]|3[aAbBdD])|(?:\/|;|%(?:25)
 const ECOM_HOSTS = /(?:^|\.)(?:1688|taobao|tmall|alicdn|alibaba)\.com$/i;
 const OZ_HOSTS = /(?:^|\.)(?:uythacnhapkhau|thutucxuatnhapkhau)\.com$/i;
 const hostIs = (head, re) => { try { return re.test(new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(head) ? head : `https://${head}`).hostname.replace(/\.+$/, '')); } catch { return false; } };
-const isEcomCccdSegment = (head, offset) => /\/imgextra(?:\/[^/?#]*)?$|\/(?:offer|item|product|goods)$/i.test(head.slice(0, offset)) && hostIs(head, ECOM_HOSTS);
+const isEcomCccdSegment = (head, offset) => /\/img(?:extra|\/ibank)(?:\/[^/?#]*)?$|\/(?:offer|item|product|goods)$/i.test(head.slice(0, offset)) && hostIs(head, ECOM_HOSTS);
 const isSafeOzPath = (head, match, offset) => /^\/Users\/(?!oz(?:$|\/)|admin|root)/i.test(match) && !/secret|\.env|\.ssh|passwd/i.test(match) && /^(?:https?:\/\/[^/]+|[^/:]+)$/i.test(head.slice(0, offset)) && hostIs(head, OZ_HOSTS);
 const cleanUrlHeadPath = (head) => head.replace(INTERNAL_URL_PATH_RE, (m, s1, s2, offset) => (s2 && isSafeOzPath(head, m, offset) ? m : `${s1 ?? s2 ?? ''}***`));
 

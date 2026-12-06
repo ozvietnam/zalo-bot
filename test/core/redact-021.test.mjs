@@ -38,6 +38,9 @@ test('ZALO-R5-02: bắt trọn 12/12 mẫu rò rỉ mới (passport, STK/MST JSO
 
 test('ZALO-R5-02: bảo toàn ngoại lệ TMĐT (alicdn .jpg), tờ khai tk, mã HS và chạy nhanh không ReDoS', () => {
   assert.equal(findLeak('https://img.alicdn.com/imgextra/079090001234.jpg'), null);
+  assert.equal(findLeak('https://cbu01.alicdn.com/img/ibank/O1CN01/079090001234.jpg'), null);
+  assert.equal(redact('https://cbu01.alicdn.com/img/ibank/O1CN01/079090001234.jpg'), 'https://cbu01.alicdn.com/img/ibank/O1CN01/079090001234.jpg');
+  assert.notEqual(findLeak('https://evil.example.com/img/ibank/O1CN01/079090001234.jpg'), null);
   assert.match(redactIdentity('tờ khai tk 105234567890 | Hộ chiếu B9876543', { preserveCustomsDoc: true }), /tờ khai tk 105234567890/);
   assert.equal(findLeak('Mã HS tham khảo 8509.40.00, nhận 85094000 cái'), null);
 

@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: aa575d9
 > Cập nhật: 2026-12-06 · commit: 1b1ede9
 > Cập nhật: 2026-12-06 · commit: fd47ed0
 > Cập nhật: 2026-12-06 · commit: f6c7c25
@@ -59,6 +60,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 054 (`054-va-p2-r22-vuot-han-muc-alicdn`, nền `aa575d9`, `[ZALO-R22-U01/U02]`)
+
+- **Lý do:** Đóng 2 điểm nhỏ `P2` từ báo cáo Tái kiểm Vòng 22 (`oz-kiem-dinh@ba7463d`, thư `01a24ae4-db74-7662-a744-a7aa585fc826`): `lamSachTuKhoaTimHs` chưa cắt `"từ Trung Quốc"` khi `"thuế nhập khẩu"` đứng trước nó, và `isEcomCccdSegment` chưa cho qua nhánh `/img/ibank/` của `alicdn.com`.
+- **Vá:** Đặt `nhập (khẩu)` tùy chọn trước `từ <nước>` tại `packs/hs/vuot-han-muc.js:6` (`69` dòng `< 90`, giữ nguyên `"bếp từ"`), mở rộng `/img(?:extra|\/ibank)/` tại `core/redact.js:60` (`195` dòng `<= 199`) + TDD `test/core/vuot-han-muc-051.test.mjs:65` & `test/core/redact-021.test.mjs:41`.
 
 ## 2026-12-06 — Spec 053 (`053-dedupe-x-oz-outbox-id`, nền `1b1ede9`, `[OPS-KHACH-M3-01]`)
 

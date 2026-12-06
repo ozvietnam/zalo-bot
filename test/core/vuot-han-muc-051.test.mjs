@@ -62,6 +62,8 @@ test('051: giữ ranh giới dòng tệp & nhận diện/che lỗi nội bộ VU
     lamSachTuKhoaTimHs('Bình giữ nhiệt inox 304 nhập từ Trung Quốc mã HS tham khảo và thuế thế nào em'),
     'Bình giữ nhiệt inox 304 em',
   );
+  assert.equal(lamSachTuKhoaTimHs('van bi đồng thuế nhập khẩu từ Trung Quốc'), 'van bi đồng');
+  assert.equal(lamSachTuKhoaTimHs('bếp từ đôi mặt kính'), 'bếp từ đôi mặt kính');
 });
 
 test('051: hs.handle tự lùi về tim_ma_hs + tra_thue miễn phí khi phan_loai_hs chạm VUOT_HAN_MUC', async () => {
