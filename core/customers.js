@@ -32,6 +32,7 @@ export function extractPhone(text, companyPhones = new Set()) {
   const company = new Set([...(companyPhones ?? new Set())].map(normCompanyPhone).filter(Boolean));
   const src = String(text ?? '')
     .normalize('NFKC')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\u034F\u061C\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFE00-\uFE0F\uFEFF]/g, ' ')
     .replace(/\(\s*(\+?)\s*(\d{2,5})\s*\)(?=\s*(?:\(\s*0\s*\)|\d))/g, '$1$2 ')
     .replace(INTL_ZERO_PAREN_RE, '$1 ')
     .replace(EXT_KEYWORD_RE, ' ');

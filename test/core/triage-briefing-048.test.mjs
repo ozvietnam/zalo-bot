@@ -137,6 +137,7 @@ test('Spec 048: hiệu năng Tier-0 < 5 ms mỗi lần gọi (200 vòng < 100 ms
     { text: 'Việc nhẹ lương cao tuyển ctv hoa hồng khủng' },
     { text: 'Tìm nguồn bình giữ nhiệt', attribution: { source: 'tiktok' } },
   ];
+  for (const s of samples) chamDiemPhanLan(s); // làm nóng V8 JIT
   const t0 = performance.now();
   for (let i = 0; i < 200; i += 1) {
     const r = chamDiemPhanLan(samples[i % samples.length]);

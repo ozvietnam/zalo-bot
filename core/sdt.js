@@ -80,11 +80,10 @@ export function matchPhoneDigits(d, coMaHs = false) {
 }
 
 // Dấu phân tách (rộng hơn lõi core/customers.js để che >= lõi nhận).
+const INV_CTRL_TEST_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\u034F\u061C\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFE00-\uFE0F\uFEFF]/;
 const LOP_DAU = '.\\-–—\\u2212\\s()';
-// Dấu phân tách (một hoặc nhiều dấu liên tiếp); nhóm giữ lại để tính vị trí.
 const DICH = new RegExp(`([${LOP_DAU}]+)`);
-// "Chạy" chữ số: các nhóm số nối lại bằng dấu cách / chấm / gạch / ngoặc.
-const CHAY = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
+const CHAY = new RegExp(`\\d+(?:[${LOP_DAU}]+\\d+)*`, 'g');
 
 /** Lát cắt (nhóm `i..j`) có bắt đầu bằng mã HS Ch.84 (4+2+2/4+2+2+2 hoặc 4+4 hợp lệ) không? */
 export function batDauBangMaHs(nhom, i, j, seps = []) {
@@ -140,7 +139,8 @@ function gopKhoang(spans) {
 
 /** Tìm các khoảng `[từ, đến)` trong `src` (đã NFKC) là SĐT. */
 function spansTrong(src, allow = null) {
-  const scanSrc = src
+  const cleanSrc = INV_CTRL_TEST_RE.test(src) ? src.replace(new RegExp(INV_CTRL_TEST_RE.source, 'g'), ' ') : src;
+  const scanSrc = cleanSrc
     .replace(EXT_KEYWORD_RE, (m) => ' '.repeat(m.length))
     .replace(INTL_ZERO_PAREN_RE, (m, p) => p + ' '.repeat(m.length - p.length));
   const spans = [];

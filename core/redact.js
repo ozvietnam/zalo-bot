@@ -4,9 +4,9 @@ import { timKhoangStk } from './sanitizer.js';
 const NOT_MASKED = String.raw`(?!(?:\\?"\*{3}\\?"|\\?'\*{3}\\?'|\*{3})(?:$|[\s"',;)\]}\[\\]))`;
 const UQ_CHR = String.raw`[^\s"',;)\]}\[\\()]`;
 const UQ_RUN = String.raw`(?:${UQ_CHR}|\(${UQ_CHR}*(?:\)|(?=$|[\s"',;)\]}\[\\])))+`;
-const TOKEN_BODY = String.raw`${NOT_MASKED}(?:\\"(?:\\\\|[^\s"',;)\]}\[\\])+(?:\\"[^\s"',;)\]}\[\\]*)?|\\'(?:\\\\|[^\s"',;)\]}\[\\])+(?:\\'[^\s"',;)\]}\[\\]*)?|"(?:\\[^\r\n]|[^\s"',;)\]}\[\\])+(?:"[^\s"',;)\]}\[\\]*)?|'(?:\\[^\r\n]|[^\s"',;)\]}\[\\])+(?:'[^\s"',;)\]}\[\\]*)?|(?:""|''|\\?"\\?"|\\?'\\?')${UQ_RUN}|${UQ_RUN})`;
-const BEARER = new RegExp(`\\bBearer\\s+${TOKEN_BODY}`, 'gi');
-const AUTH_HEADER_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(authorization(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?(?:Basic|Token|ApiKey|Digest)\\s+)${TOKEN_BODY}`, 'giu');
+const TOKEN_BODY = String.raw`${NOT_MASKED}(?:\\"(?:\\\\|[^\s"',;)\]}\[\\])+(?:\\"[^\s"',;)\]}\[\\]*)?|\\'(?:\\\\|[^\s"',;)\]}\[\\])+(?:\\'[^\s"',;)\]}\[\\]*)?|"(?:\\[^\r\n]|[^\s"',;)\]}\[\\])+(?:"[^\s"',;)\]}\[\\]*)?|'(?:\\[^\r\n]|[^\s"',;)\]}\[\\])+(?:'[^\s"',;)\]}\[\\]*)?|\[(?!(?:EMAIL|STACK|REDACTED|\*{3})\])[^\s"',;)\]}\[\\]+\](?:[^\s"',;)\]}\[\\]*)?|(?:""|''|\\?"\\?"|\\?'\\?')${UQ_RUN}|${UQ_RUN})`;
+const BEARER = new RegExp(`\\bBearer(?:\\s|\\\\+[nrt])+${TOKEN_BODY}`, 'gi');
+const AUTH_HEADER_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(authorization(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?(?:Basic|Token|ApiKey|Digest|[A-Za-z][A-Za-z0-9_.-]{1,23})(?:\\s|\\\\+[nrt])+)${TOKEN_BODY}`, 'giu');
 const DIGEST_PAIR = String.raw`[a-zA-Z_][\w-]*\s*=\s*(?:(?:"(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*')\**|[^\s"',;\r\n]+)`;
 const DIGEST_AUTH_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(?:(authorization(?:\\\\?["'])?\\s*[:=]\\s*"Digest\\s+)(?!\\*{3}"?(?:$|[\\s,;)}]))(?:\\\\[^\\r\\n]|[^"\\\\\\r\\n])+?|(authorization(?:\\\\?["'])?\\s*[:=]\\s*'Digest\\s+)(?!\\*{3}'?(?:$|[\\s,;)}]))(?:\\\\[^\\r\\n]|[^'\\\\\\r\\n])+?|(authorization(?:\\\\?["'])?\\s*[:=]\\s*Digest\\s+)(?:\\*{3}[^,\\r\\n]*,\\s*)?${DIGEST_PAIR}(?:\\s*,\\s*${DIGEST_PAIR})*(?:\\*{3})?)`, 'giu');
 const COOKIE_HEADER_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:set-)?cookie(?:\\?["'])?\s*:\s*)(?:(\\?")(?!\*{3}(?:\\?")?(?:$|[\s"',;)\]}]))(?=(?:\\.|[^\r\n"\\])*=)(?:\\.|[^\r\n"\\])+|(\\?')(?!\*{3}(?:\\?')?(?:$|[\s"',;)\]}]))(?=(?:\\.|[^\r\n'\\])*=)(?:\\.|[^\r\n'\\])+|(?!\s*(?:\\?["']|\*{3}(?:$|[\s"',;)\]}])))(?=[^\r\n]*=)[^\r\n]+)/giu;
@@ -21,8 +21,8 @@ const SYS_DIRS = 'home|opt|Users|var|etc|root';
 const REL_PRE = String.raw`(?:(?<![A-Za-z0-9_])(?:\.\.?|~))?`;
 const pPre = (t) => `(?:${REL_PRE}(?:\\/|%(?:25)?2[fF])(?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))${t}|[A-Za-z](?::|%(?:25)?3[aA])(?:\\\\|\\/|%(?:25)?(?:5[cC]|2[fF]))${t})`;
 const pRaw = (t) => `(?:${REL_PRE}(?:\\\\|%(?:25)?5[cC])(?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))${t}|%(?:25)?2[fF](?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))${t}|(?<!\\\\)(?:\\\\\\\\|%(?:25)?5[cC]%(?:25)?5[cC])[A-Za-z0-9_.-]+(?:\\\\|%(?:25)?5[cC])[^\\s"'(),;\\]\\\\]+${t})`;
-const PATH = new RegExp(`(?:^|[\\s@"'(=:?&/;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('')}|${pRaw('')}`);
-const INTERNAL_PATH_RE = new RegExp(`(^|[\\s@"'(=:/?&;+\\[\\\\]|%(?:25)?(?:${ENC_DELIM}))${pPre('[^\\s"\'(),;\\]]*')}|${pRaw('[^\\s"\'(),;\\]]*')}`, 'g');
+const PATH = new RegExp(`(?:^|[\\s@"'(=:?&/;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('')}|${pRaw('')}|\\/(?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))`);
+const INTERNAL_PATH_RE = new RegExp(`(^|[\\s@"'(=:/?&;+\\[\\\\]|%(?:25)?(?:${ENC_DELIM}))${pPre('[^\\s"\'(),;\\]]*')}|${pRaw('[^\\s"\'(),;\\]]*')}|\\/(?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))[^\\s"\'(),;\\]]*`, 'g');
 const INTERNAL_URL_PATH_RE = new RegExp(`(?:([/@=:(?&;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#?\\s"\'()\\]]*')}|(?<=[A-Za-z0-9.\\]-])(\\/)(?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))[^&#?\\s"\'()\\]]*|${pRaw('[^&#?\\s"\'()\\]]*')})`, 'g');
 // Chỉ `at <tên> (<đường dẫn>:dòng:cột)` hoặc `at <tệp>.js|mjs|cjs:dòng:cột`; "at 9:30:00" không tính.
 const STACK = /\bat\s+(?:async\s+)?(?:new\s+)?[^\s()]+(?:\s+\[[^\r\n()\]]+\])?\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/g;
@@ -34,7 +34,7 @@ const PII_QUERY_RE = new RegExp(`((?:[?&#;=/]|%(?:25)?(?:3[df]|26|23|3b|2[fF]))(
 const UB_ATOM = String.raw`(?:[^%?&#;\s,;"'\[\]()}\\]|%(?!(?:25)?(?:3[bf]|26|23)))`;
 const URL_BEARER_RE = new RegExp(`(?:(?<![A-Za-z0-9_])|(?<=%(?:25)?(?:3[adf]|26|23|3b|2[0bcf]|09)))(Bearer(?:\\+|%(?:25)?(?:2[0b]|09))+)(?!\\*{3}(?:[?&#;\\s,;"'\\[\\])}\\\\]|%(?:25)?(?:3[bf]|26|23)|$))(?:${UB_ATOM}|\\(${UB_ATOM}*(?:\\)|(?=[?&#;\\s,;"'\\[\\]}\\\\]|%(?:25)?(?:3[bf]|26|23)|$)))+`, 'gi');
 const URL_TAIL = '(?:[^\\s"\'<>,;|]|;(?!\\s))';
-const URL_TLDS = 'com|vn|net|org|cn|io|co|xyz|info|biz|me|app|dev|site|online|shop|top|cc|ai|edu|gov|uk|de|jp|kr|sg|hk|tw|fr|ru|eu|ca|au|in|local';
+const URL_TLDS = 'com|vn|net|org|cn|io|co|xyz|info|biz|me|app|dev|site|online|shop|top|cc|ai|edu|gov|uk|de|jp|kr|sg|hk|tw|fr|ru|eu|ca|au|in|local|us|tv|sh|gg|ly|to|pro|tech|cloud|store|link|click|live|icu|pw|ws|asia|mobi|name|tel|int';
 const URL_RE = new RegExp(`https?:\\/\\/${URL_TAIL}+|(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?:(?::|%(?:25)?3[aA])\\d{1,5}|\\/|%(?:25)?2[fF])${URL_TAIL}*|\\[(?=[^\\]]*:)[0-9a-fA-F:.]+(?:%[a-zA-Z0-9_.-]+)?\\](?:(?::|%(?:25)?3[aA])\\d{1,5}|\\/|%(?:25)?2[fF])${URL_TAIL}*|(?<![@\\p{L}\\p{N}._-])[\\w.-]+\\.(?:${URL_TLDS})(?![\\p{L}\\p{N}_-])${URL_TAIL}*`, 'giu');
 const URL_SPLIT_RE = new RegExp(`(${URL_RE.source})`, 'giu');
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
@@ -65,7 +65,7 @@ const looksSecret = (run) => /\d/.test(run) && /[A-Za-z]/.test(run);
 const hasMatch = (re, s) => { re.lastIndex = 0; return re.test(s); };
 const isCustomsCtx = (str, offset) => CUSTOMS_DOC_CTX_RE.test(str.slice(Math.max(0, offset - 32), offset));
 
-const URL_TAIL_PATH_RE = new RegExp(`(^|[?&#=:(@/;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#\\s"\'()\\]]*')}|${pRaw('[^&#\\s"\'()\\]]*')}`, 'g');
+const URL_TAIL_PATH_RE = new RegExp(`(^|[?&#=:(@/;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#\\s"\'()\\]]*')}|${pRaw('[^&#\\s"\'()\\]]*')}|\\/(?:${SYS_DIRS})(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))[^&#\\s"\'()\\]]*`, 'g');
 const scrubQuery = (urlPart) => {
   const u = urlPart.replace(URL_BEARER_RE, '$1***'), q = u.search(/[?#;]|%(?:25)?(?:3f|26|23|3b)/i);
   const head = cleanUrlHeadPath(q < 0 ? u : u.slice(0, q)).replace(SECRET_QUERY_RE, '$1***').replace(PII_QUERY_RE, '$1***');

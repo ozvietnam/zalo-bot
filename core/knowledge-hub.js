@@ -56,7 +56,7 @@ function loadCards(filePath, cardsArg, log) {
       tuKhoa: tuKhoaArr,
       noiDung,
       nguon: String(item.nguon ?? 'oz-tri-thuc-co-so'),
-      verifiedNumbers: [...numSet],
+      verifiedNumbers: Object.freeze([...numSet]),
     });
   }
   return clean;
@@ -144,7 +144,7 @@ export function createKnowledgeHub({ filePath = DEFAULT_PATH, cards, log } = {})
         const card = byId.get(r.id);
         if (!card) continue;
         seen.add(r.id);
-        hits.push({ ...card, score: r.score });
+        hits.push({ ...card, tuKhoa: [...card.tuKhoa], verifiedNumbers: [...card.verifiedNumbers], score: r.score });
       }
     };
     if (q.andExpr) addRows(runMatch(q.andExpr, cap));
