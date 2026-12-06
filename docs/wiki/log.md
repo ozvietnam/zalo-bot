@@ -53,10 +53,16 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-06 — Spec 050 (`050-outbox-timestamp-300s`, nền `7fd2016`)
+
+- **Lý do:** Kho `@oz/khach-api` (`PR #1 @ d1aeded`, đồng bộ với `erp-xnk PR #762`) gửi webhook `XOA_DU_LIEU_BVDLCN` kèm header `X-OZ-Timestamp` (epoch giây) và ký `X-OZ-Chu-Ky: sha256=<HMAC-SHA256(secret, "${timestamp}.${rawBody}")>` với cửa sổ chống replay `300` giây.
+- **Vá:** Cập nhật `core/khach-api-adapter.js:6,68,76,206` (`267` dòng `< 275`, `0-dep`): thêm `OUTBOX_REPLAY_WINDOW_GIAY = 300`, hỗ trợ `timestampSec` trong `taoChuKyOutbox` (`:68`) & `xacMinhChuKyOutbox` (`:76`, khớp chữ ký vị trí của `oz-khach-api/src/outbox.ts` lẫn options object, chặn sai cú pháp `/^\d{1,13}$/` & lệch quá `300s`), buộc `X-OZ-Timestamp` `fail-closed` trong `createKhachOutboxWebhookHandler` (`:206`, kể cả từ chối chữ ký chỉ băm thân không kèm timestamp và header trùng lặp `Array`).
+- **Kiểm thử & đồng bộ docs:** Bổ sung `test/core/outbox-timestamp-050.test.mjs`, cập nhật test webhook ở `test/core/khach-api-048.test.mjs` & `test/core/e2e-spec-048.test.mjs`, đồng thời hiệu chỉnh số dòng `core/sdt.js` (`240` dòng) & đánh dấu `[x] T4901`/`T4902` từ `PR #360` (`7fd2016`) trong `docs/ROADMAP.md`, `docs/wiki/{tien-do,an-toan,log}.md`, `specs/049-va-tai-kiem-v20-cortex-unicode-xnk/{plan,tasks}.md` và lập `specs/050-outbox-timestamp-300s/{spec,plan,tasks}.md`.
+
 ## 2026-12-06 — Spec 049 (`049-va-tai-kiem-v20-cortex-unicode-xnk`, nền `0e43750`)
 
-- **Lý do:** Đóng các biến thể biên còn lại từ báo cáo tái kiểm V20 (`ZALO-R20-04` `sdt`/`redact` & `ZALO-R20-DOCS`) áp lên nền `main @ 0e43750` (Spec 048):
-  - `ZALO-R20-04` (`core/sdt.js` `242` dòng, `core/customers.js` `264` dòng): mở rộng `LOP_DAU`/`WS_INV` tại `core/sdt.js:83-89,197-210` và khử nhóm ký tự điều khiển/vô hình (`\u0000-\u001F`, `\u007F`, `\u00AD`, `\u034F`, `\u061C`, `\u180B-\u180F`, `\u200B-\u200F`, `\u202A-\u202E`, `\u2060-\u206F`, `\uFE00-\uFE0F`, `\uFEFF`) trong `extractPhone` tại `core/customers.js:33-38`, bảo đảm `cheSdt` & `extractPhone` xuyên qua `\u0000`/vô hình mà vẫn giữ nguyên mã HS `8413.70.90` và bất biến `cheSdt ⊇ extractPhone`.
+- **Lý do:** Đóng các biến thể biên còn lại từ báo cáo tái kiểm V20 (`ZALO-R20-01..04`, XNK `24/24` & `ZALO-R20-DOCS`) áp lên nền `main @ 0e43750` (Spec 048):
+  - `ZALO-R20-04` (`core/sdt.js` `240` dòng, `core/customers.js` `264` dòng): mở rộng `LOP_DAU`/`WS_INV` tại `core/sdt.js:83-89,197-210` và khử nhóm ký tự điều khiển/vô hình (`\u0000-\u001F`, `\u007F`, `\u00AD`, `\u034F`, `\u061C`, `\u180B-\u180F`, `\u200B-\u200F`, `\u202A-\u202E`, `\u2060-\u206F`, `\uFE00-\uFE0F`, `\uFEFF`) trong `extractPhone` tại `core/customers.js:33-38`, bảo đảm `cheSdt` & `extractPhone` xuyên qua `\u0000`/vô hình mà vẫn giữ nguyên mã HS `8413.70.90` và bất biến `cheSdt ⊇ extractPhone`.
   - `ZALO-R20-04` (`core/redact.js` `195` dòng): đóng đủ `5` nhóm biên (`x/Users/oz` & đường dẫn dính ký tự ngoài `isSafeOzPath` ở `PATH`/`INTERNAL_PATH_RE`/`URL_TAIL_PATH_RE`, `Bearer\n` & `Bearer\\n` qua `(?:\s|\\+[nrt])+`, `Bearer [abc123456]` không phá `Bearer ***`/`[EMAIL]`/`[STACK]`, `Authorization: CustomScheme` `[A-Za-z][A-Za-z0-9_.-]{1,23}`, và bổ sung `21` TLD vào `URL_TLDS:37` bắt `evil.us/u079099012345`) + TDD `test/core/r20-sdt-redact-049.test.mjs`.
   - `ZALO-R20-DOCS`: cập nhật mốc commit `0e43750`, đánh dấu `[x] T4805` & thêm Spec `049` (`T4901`–`T4904`) ở `docs/wiki/tien-do.md`, cập nhật `docs/tech-radar.json:45` (`23 thẻ tri thức cơ sở + 134 thẻ OZ Cortex (133 hoạt động)`, giữ nguyên `updatedAt: "2026-12-03"` ở dòng 4), cập nhật `docs/ROADMAP.md` và lập `specs/049-va-tai-kiem-v20-cortex-unicode-xnk/{spec,plan,tasks}.md`.
 
