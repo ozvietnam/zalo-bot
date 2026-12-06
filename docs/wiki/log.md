@@ -1,5 +1,7 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 7eb08a8
+> Cập nhật: 2026-12-06 · commit: 554bb81
 > Cập nhật: 2026-12-06 · commit: 0e43750
 > Cập nhật: 2026-12-06 · commit: a28298c
 > Cập nhật: 2026-12-06 · commit: 942762b
@@ -52,6 +54,12 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 052 (`052-va-tai-kiem-v21-xnk-redos`, nền `7eb08a8`)
+
+- **Lý do:** Tái kiểm Vòng 21 (`oz-kiem-dinh`) chỉ ra `PR #357` cần gộp để đóng lỗi CI ReDoS ngưỡng tuyệt đối `150ms` trên runner chậm, kèm 3 lỗi nghiệp vụ: `XNK-03` (`packs/cskh/router.js` giới hạn khoảng cách `80` ký tự để lọt câu `97` ký tự), `8` ca XNK bị `Gemini` tóm tắt ngắn rơi mất trích dẫn văn bản/từ khóa qua `core/quyen-agent-loop.js` và `core/receptionist-brain.js` (`ZALO-R21-02`), cùng ca `brainNoKey` `"túi Gucci giả lưu ý rủi ro gì"` ưu tiên sai thẻ và không từ chối SHTT trực tiếp (`ZALO-R21-03`).
+- **Vá:** Gộp `PR #357` (`7eb08a8`, ngân sách thông lượng `>= 250k` ký tự/s + trần `3000ms`), tạo `core/brain-xnk-guard.js:17` (`106` dòng, `boSungTrichDanXnk` + kiểm chứng lại qua `verifyGroundedReply` và tránh lặp văn bản hết hiệu lực/tạm ngưng), mở rộng `packs/cskh/router.js:53,62` (`218` dòng), ưu tiên thẻ `shtt-*` ở `core/oz-cortex-adapter.js:129` (`166` dòng), nối vào `core/quyen-agent-loop.js:3,217` (`268` dòng) & `core/receptionist-brain.js:3,109,138,185` (`258` dòng).
+- **Kiểm thử & đồng bộ docs:** Thêm `test/core/r21-xnk-shtt-052.test.mjs`, lập `specs/052-va-tai-kiem-v21-xnk-redos/{spec,plan,tasks}.md` và cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,an-toan,log}.md`.
 
 ## 2026-12-06 — Spec 051 (`051-du-phong-mien-phi-vuot-han-muc`, nền `c9be713`)
 

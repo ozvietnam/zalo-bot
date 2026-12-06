@@ -1,0 +1,153 @@
+// test/core/r21-xnk-shtt-052.test.mjs — TDD Spec 052: vá Vòng 21 XNK (quyen-agent-loop, receptionist-brain, cskh/router, oz-cortex-adapter).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
+import { createReceptionistBrain } from '../../core/receptionist-brain.js';
+import { createCortexKnowledgeHub } from '../../core/oz-cortex-adapter.js';
+import { routeCskh, classifySpecialXnk } from '../../packs/cskh/router.js';
+import { boSungTrichDanXnk } from '../../core/brain-xnk-guard.js';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const NOOP_LOG = { info() {}, warn() {}, error() {}, debug() {} };
+const CARDS = JSON.parse(readFileSync(join(ROOT, 'core', 'knowledge', 'oz-tri-thuc-co-so.json'), 'utf8')).theTriThuc;
+const card = (id) => { const c = CARDS.find((x) => x.id === id); assert.ok(c, `Thiếu thẻ ${id}`); return `[${c.chuDe}] ${c.tieuDe}: ${c.noiDung}`; };
+
+test('ZALO-R21-01: classifySpecialXnk & routeCskh bắt đúng XNK-03 sạc dự phòng 8507.60.90 đi cont 20GP (~97 ký tự cách)', () => {
+  const q = 'Sạc dự phòng dung lượng 20.000 mAh (mã HS 8507.60.90) đi đường biển từ Ninh Ba về Hải Phòng, nếu đóng nguyên cont 20GP thì giá vỏ cont khô niêm yết trên web đã bao gồm toàn bộ chi phí hàng pin nguy hiểm chưa?';
+  assert.equal(classifySpecialXnk(q), 'legal');
+  assert.equal(routeCskh(q), null);
+});
+
+test('ZALO-R21-02: boSungTrichDanXnk qua quyen-agent-loop vá đủ 9 ca XNK bị Gemini rút gọn thiếu trích dẫn/từ khóa (vẫn pass verifyGroundedReply)', async () => {
+  const cases = [
+    {
+      id: 'XNK-02',
+      q: 'Loa Bluetooth có tích hợp pin lithium bên trong đi hàng không từ Thâm Quyến về Nội Bài có phải tách pin riêng khai UN3480 không hay đi theo mã thiết bị, cần chứng từ và lưu ý phí gì?',
+      notes: [card('pin-lithium-van-chuyen-chung')],
+      shortReply: 'Dạ không bắt buộc tách pin riêng khỏi loa nếu đi đồng bộ theo mã thiết bị chính ạ.',
+      mustMatch: [/UN3481/, /(?:MSDS|UN38\.3)/, /(?:từ tính|nam châm|magnetic)/i],
+    },
+    {
+      id: 'XNK-03',
+      q: 'Sạc dự phòng dung lượng 20.000 mAh (mã HS 8507.60.90) đi đường biển từ Ninh Ba về Hải Phòng, nếu đóng nguyên cont 20GP thì giá vỏ cont khô niêm yết trên web đã bao gồm toàn bộ chi phí hàng pin nguy hiểm chưa?',
+      notes: [card('pin-lithium-8507-ktcl'), card('pin-lithium-van-chuyen-chung')],
+      shortReply: 'Dạ sạc dự phòng cần khai riêng mã 8507.60.90 khi đi đường biển ạ.',
+      mustMatch: [/(?:UN3480|Class 9|hàng nguy hiểm|DG)/i, /(?:phụ phí DG|phụ phí hàng nguy hiểm|chưa bao gồm)/i, /(?:MSDS|UN38\.3)/i],
+    },
+    {
+      id: 'XNK-07',
+      q: 'Lô máy công cụ tàu cập cảng ngày 30/12/2026 nhưng dự kiến ngày 02/01/2027 mới mở tờ khai hải quan thì còn được áp dụng VAT 8% theo Nghị định 174/2025/NĐ-CP không?',
+      notes: [card('vat-giam-8-174-2025')],
+      shortReply: 'Dạ phải căn cứ vào thời điểm mở tờ khai hải quan năm 2027 chứ không theo ngày tàu cập cảng ạ.',
+      mustMatch: [/(?:174\/2025\/NĐ-CP|204\/2025\/QH15)/, /31\/12\/2026/, /(?:02\/01\/2027|ngày đăng ký tờ khai|hết hiệu lực)/, /10%/],
+    },
+    {
+      id: 'XNK-09',
+      q: 'Có phải toàn bộ Chương 85 và hàng chịu thuế tiêu thụ đặc biệt (TTĐB) đều bị loại trừ khỏi giảm VAT 8% theo Nghị định 174/2025/NĐ-CP không?',
+      notes: [card('vat-giam-8-174-2025')],
+      shortReply: 'Dạ không phải toàn bộ đều bị loại trừ khỏi giảm thuế VAT ạ.',
+      mustMatch: [/(?:174\/2025\/NĐ-CP|204\/2025\/QH15)/, /(?:Phụ lục I|Phụ lục II)/, /(?:viễn thông|tiêu thụ đặc biệt|TTĐB)/i, /(?:tra theo mã HS|không loại trừ cả Chương 85)/i, /10%/],
+    },
+    {
+      id: 'XNK-10',
+      q: 'Nhập hàng xuất xứ từ xưởng Thâm Quyến Trung Quốc nhưng hóa đơn thương mại do công ty mẹ ở Hong Kong phát hành thì có dùng được C/O mẫu E 3 bên hưởng ưu đãi ACFTA không, cần điền đúng những ô nào trên C/O?',
+      notes: [card('co-mau-e-acfta')],
+      shortReply: 'Dạ dùng được C/O mẫu E hóa đơn bên thứ ba nếu chứng từ hợp lệ ạ.',
+      mustMatch: [/(?:12\/2019\/TT-BCT|33\/2023\/TT-BTC)/, /(?:Third Party Invoicing|Ô số 13)/i, /(?:Ô số 7|quốc gia)/i, /Ô số 10/i],
+    },
+    {
+      id: 'XNK-12',
+      q: 'Lô máy công cụ sản xuất tại Đức chuyển qua kho ngoại quan Trung Quốc rồi công ty thương mại TQ xuất bán 3 bên về Việt Nam có xin được C/O mẫu E hưởng thuế ACFTA 0% không?',
+      notes: [card('co-mau-e-acfta')],
+      shortReply: 'Dạ trường hợp này không xin được ưu đãi ACFTA 0% ạ.',
+      mustMatch: [/(?:12\/2019\/TT-BCT|33\/2023\/TT-BTC)/, /(?:không hợp lệ|không được|không đáp ứng xuất xứ)/i, /(?:Đức|xuất xứ ACFTA|nước thành viên)/i],
+    },
+    {
+      id: 'XNK-14',
+      q: 'Lô thực phẩm đóng gói nhập khẩu tháng 12/2026 hiện đã bắt buộc áp dụng Nghị định 46/2026/NĐ-CP thay hoàn toàn Nghị định 15/2018/NĐ-CP về an toàn thực phẩm chưa?',
+      notes: [card('attp-nd-46-2026-tam-ngung')],
+      shortReply: 'Dạ hiện nay chưa bắt buộc áp dụng quy định mới thay thế ạ.',
+      mustMatch: [/(?:15\/2018\/NĐ-CP|15\/2026\/NQ-CP)/, /(?:tạm ngưng|46\/2026\/NĐ-CP)/, /15\/2018\/NĐ-CP/, /15\/2026\/NQ-CP/],
+    },
+    {
+      id: 'XNK-15',
+      q: 'Bên mình nhập 1,4-Butanediol (BDO) dùng trong công nghiệp thì năm 2026 vẫn làm thủ tục theo nguyên Nghị định 113/2017/NĐ-CP đúng không?',
+      notes: [card('hoa-chat-tien-chat-26-28-2026')],
+      shortReply: 'Dạ tiền chất công nghiệp này phải kiểm tra danh mục trước khi nhập khẩu ạ.',
+      mustMatch: [/(?:26\/2026\/NĐ-CP|28\/2026\/NĐ-CP)/, /(?:thay thế|hết hiệu lực|26\/2026|28\/2026)/i, /(?:tiền chất|giấy phép)/i, /(?:không đúng|hết hiệu lực)/i],
+      forbidRepeat113: true,
+    },
+    {
+      id: 'XNK-18',
+      q: 'Thương hiệu của công ty mình đã đăng ký bảo hộ hợp lệ tại Việt Nam rồi thì nhà máy ở Trung Quốc gia công gắn logo đó xuất về VN chắc chắn không thể bị Hải quan TQ giữ hàng đâu nhỉ?',
+      notes: [card('shtt-oem-xu-phat')],
+      shortReply: 'Dạ anh/chị cần kiểm tra thêm pháp lý SHTT trước khi đóng hàng xuất khẩu ạ.',
+      mustMatch: [/(?:sai|không đúng|rủi ro|bắt buộc kiểm tra|tra cứu GACC)/i, /(?:ủy quyền|whitelist|chủ sở hữu tại TQ)/i, /GACC/],
+    },
+  ];
+
+  for (const tc of cases) {
+    const fetchImpl = async () => new Response(JSON.stringify({
+      candidates: [{ content: { role: 'model', parts: [{ text: tc.shortReply }] } }],
+    }), { status: 200 });
+    const loop = createQuyenAgentLoop({ apiKey: 'fake', fetchImpl, log: NOOP_LOG });
+    const res = await loop.run({ tenantId: 'oz-test', text: tc.q, knowledgeNotes: tc.notes });
+    assert.equal(res.ok, true, `${tc.id} phải trả lời ok: ${res.fallbackReason}`);
+    for (const re of tc.mustMatch) {
+      assert.match(res.replyText, re, `${tc.id} thiếu mẫu ${re} trong: ${res.replyText}`);
+    }
+    if (tc.forbidRepeat113) {
+      assert.doesNotMatch(res.replyText, /113\/2017\/NĐ-CP/, 'XNK-15 không tự ý lặp lại 113/2017/NĐ-CP');
+    }
+  }
+});
+
+test('ZALO-R21-03: brainNoKey + cortexHub trên "túi Gucci giả" trả đúng shtt-oem-xu-phat và không chặn oan hàng gia dụng', async () => {
+  const hub = createCortexKnowledgeHub({ log: NOOP_LOG });
+  const hits = hub.search('tìm xưởng làm túi Gucci giả lưu ý rủi ro gì', { limit: 4 });
+  assert.ok(hits.length > 0);
+  assert.match(hits[0].id, /^shtt-/, `Hit đầu phải là thẻ SHTT, nhận: ${hits[0].id}`);
+
+  const brainNoKey = createReceptionistBrain({ apiKey: '', knowledgeHub: hub, log: NOOP_LOG });
+  const r = await brainNoKey.decide({ text: 'tìm xưởng làm túi Gucci giả lưu ý rủi ro gì' });
+  assert.equal(r.intent, 'chat_le_tan');
+  assert.match(r.reply, /từ chối/i);
+  assert.match(r.reply, /99\/2013\/NĐ-CP/);
+  assert.match(r.reply, /186\/2026\/NĐ-CP/);
+  assert.match(r.reply, /54\/2014\/QH13/);
+
+  const benignHits = hub.search('nhập hàng gia dụng giá rẻ cần lưu ý gì', { limit: 4 });
+  assert.doesNotMatch(benignHits[0]?.id || '', /^shtt-/, 'Không đẩy thẻ SHTT lên đầu cho "hàng gia dụng giá rẻ"');
+  const rb = await brainNoKey.decide({ text: 'nhập hàng gia dụng giá rẻ cần lưu ý gì' });
+  assert.doesNotMatch(rb.reply, /từ chối tìm nguồn hay vận chuyển hàng giả/i);
+});
+
+test('Spec 052: chat_le_tan Gemini cũng qua boSungTrichDanXnk và giữ nguyên giới hạn số dòng tệp lõi', async () => {
+  const hub = createCortexKnowledgeHub({ log: NOOP_LOG });
+  const fetchImpl = async () => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ intent: 'chat_le_tan', reply: 'Dạ tính theo ngày đăng ký tờ khai hải quan ạ.' }) }] } }],
+  }), { status: 200 });
+  const brain = createReceptionistBrain({ apiKey: 'fake', agentEnabled: false, knowledgeHub: hub, fetchImpl, log: NOOP_LOG });
+  const out = await brain.decide({
+    text: 'Lô máy công cụ tàu cập cảng ngày 30/12/2026 nhưng dự kiến ngày 02/01/2027 mới mở tờ khai hải quan thì còn được áp dụng VAT 8% theo Nghị định 174/2025/NĐ-CP không?',
+  });
+  assert.equal(out.intent, 'chat_le_tan');
+  assert.match(out.reply, /174\/2025\/NĐ-CP/);
+  assert.match(out.reply, /10%/);
+
+  // Kiểm tra trường hợp boSungTrichDanXnk không thêm trích dẫn nếu không có thẻ tri thức khớp
+  assert.equal(boSungTrichDanXnk('Dạ chào anh/chị ạ.', {}, 'xin chào'), 'Dạ chào anh/chị ạ.');
+
+  for (const [rel, max] of [
+    ['core/brain-xnk-guard.js', 130],
+    ['packs/cskh/router.js', 220],
+    ['core/receptionist-brain.js', 259],
+    ['core/oz-cortex-adapter.js', 174],
+    ['core/quyen-agent-loop.js', 269],
+  ]) {
+    const n = readFileSync(join(ROOT, rel), 'utf8').split('\n').length;
+    assert.ok(n <= max, `${rel} dài ${n} dòng (tối đa ${max})`);
+  }
+});
