@@ -1,7 +1,9 @@
-// Đầu nối oz-khach-api & webhook outbox BVDLCN (Spec 048, 0-dep ngoài, fail-open khi đọc).
+// Đầu nối oz-khach-api & webhook outbox BVDLCN (Spec 048 + Spec 050, 0-dep ngoài, fail-open khi đọc).
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { redact, findLeak } from './redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
+
+export const OUTBOX_REPLAY_WINDOW_GIAY = 300;
 
 export const KENH_HOP_LE = new Set([
   'zalo_oa', 'zalo_bot', 'zalo_personal', 'messenger_fanpage',
@@ -63,28 +65,37 @@ const lamSachDuLieuKhach = (v) => {
   return walk(loaiTruongCamErp(v));
 };
 
-export function taoChuKyOutbox(payloadJson, secret) {
+export function taoChuKyOutbox(payloadJson, secret, timestampSec) {
   if (typeof secret !== 'string' || !secret) return '';
-  const data = Buffer.isBuffer(payloadJson) ? payloadJson : Buffer.from(String(payloadJson ?? ''), 'utf8');
-  return `sha256=${createHmac('sha256', secret).update(data).digest('hex')}`;
+  const bodyBuf = Buffer.isBuffer(payloadJson) ? payloadJson : Buffer.from(String(payloadJson ?? ''), 'utf8');
+  const mac = createHmac('sha256', secret);
+  const tsStr = timestampSec !== undefined && timestampSec !== null ? String(timestampSec).trim() : '';
+  return `sha256=${(tsStr ? mac.update(`${tsStr}.`, 'utf8') : mac).update(bodyBuf).digest('hex')}`;
 }
 
-export function xacMinhChuKyOutbox(rawBody, chuKyNhan, secret) {
+export function xacMinhChuKyOutbox(rawBody, chuKyNhan, secret, timestampOrOpts, maxAgeGiay = OUTBOX_REPLAY_WINDOW_GIAY, nowMs = Date.now()) {
   if (typeof chuKyNhan !== 'string' || !chuKyNhan.trim() || typeof secret !== 'string' || !secret || rawBody == null) return false;
-  const expected = taoChuKyOutbox(rawBody, secret);
+  const opts = timestampOrOpts !== null && typeof timestampOrOpts === 'object' && !Array.isArray(timestampOrOpts) ? timestampOrOpts : null;
+  const rawTs = opts ? opts.timestampSec : timestampOrOpts;
+  const windowSec = opts ? (opts.maxAgeGiay ?? OUTBOX_REPLAY_WINDOW_GIAY) : maxAgeGiay;
+  const nowSec = Math.floor(Number(opts ? (opts.nowMs ?? Date.now()) : nowMs) / 1000);
+  let tsStr;
+  if (opts?.requireTimestamp || rawTs !== undefined) {
+    if (rawTs === null || rawTs === undefined || typeof rawTs === 'object' || typeof rawTs === 'boolean') return false;
+    tsStr = String(rawTs).trim();
+    const ts = Number(tsStr);
+    if (!/^\d{1,13}$/.test(tsStr) || !Number.isSafeInteger(ts) || ts <= 0 || !Number.isFinite(nowSec) || !Number.isFinite(windowSec) || windowSec < 0) return false;
+    if (Math.abs(nowSec - ts) > windowSec) return false;
+  }
+  const expected = taoChuKyOutbox(rawBody, secret, tsStr);
   if (!expected) return false;
   const a = Buffer.from(chuKyNhan.trim(), 'utf8'), b = Buffer.from(expected, 'utf8');
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function chuanUrlGoc(raw) {
-  try {
-    const u = new URL(String(raw ?? '').trim());
-    if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.username || u.password) return '';
-    return `${u.origin}${u.pathname}`.replace(/\/+$/, '');
-  } catch { return ''; }
+  try { const u = new URL(String(raw ?? '').trim()); return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password ? `${u.origin}${u.pathname}`.replace(/\/+$/, '') : ''; } catch { return ''; }
 }
-
 export function createKhachApiAdapter({
   env = process.env, baseUrl, internalKey, tenantId, fetchImpl = globalThis.fetch,
   timeoutMs = 1200, nguCanhTimeoutMs = 350, snapshotTimeoutMs = 40, snapshotCacheTtlMs = 15_000, now = () => Date.now(), log = console,
@@ -96,7 +107,6 @@ export function createKhachApiAdapter({
     const skip = async () => ({ ok: false, skipped: true });
     return { bat: false, layNguCanh: async () => null, laySnapshot: async () => null, capNhatLuot: skip, xacThucDinhDanh: skip, ghiSuKienTruyNguyen: skip, xoaCacheSnapshot: () => false };
   }
-
   const snapCache = new Map();
   function xoaCacheSnapshot({ kenh, dinhDanhKenh } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
@@ -106,11 +116,9 @@ export function createKhachApiAdapter({
     for (const k of snapCache.keys()) if (k.endsWith(`:${dd}`)) { snapCache.delete(k); removed = true; }
     return removed;
   }
-
   async function goiApi(path, { method = 'GET', body, timeout = timeoutMs } = {}) {
     if (typeof fetchImpl !== 'function') return null;
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), Math.max(1, Number(timeout) || timeoutMs));
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), Math.max(1, Number(timeout) || timeoutMs));
     timer.unref?.();
     try {
       const headers = { Authorization: `Bearer ${khoa}`, ...(tenantRaw ? { 'x-tenant-id': tenantRaw } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) };
@@ -119,12 +127,11 @@ export function createKhachApiAdapter({
     } catch (e) { log?.warn?.('[khach-api] lỗi gọi API:', redLog(e)); return null; }
     finally { clearTimeout(timer); }
   }
-
+  const okData = (r, extra = {}) => ({ ok: true, status: r.status, ...extra, ...(r.data && typeof r.data === 'object' ? loaiTruongCamErp(r.data) : {}) });
   async function layNguCanh({ kenh, dinhDanhKenh, cuocId, timeoutMs: tMs } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return null;
-    const cuocUuid = chuanUuid(cuocId);
-    const r = await goiApi('/api/v1/khach/ngu-canh', { method: 'POST', timeout: tMs ?? nguCanhTimeoutMs, body: { kenh: chuanKenhKhachApi(kenh), dinhDanhKenh: dd, ...(cuocUuid ? { cuocId: cuocUuid } : {}) } });
+    const cuocUuid = chuanUuid(cuocId), r = await goiApi('/api/v1/khach/ngu-canh', { method: 'POST', timeout: tMs ?? nguCanhTimeoutMs, body: { kenh: chuanKenhKhachApi(kenh), dinhDanhKenh: dd, ...(cuocUuid ? { cuocId: cuocUuid } : {}) } });
     if (!r) return null;
     if (r.status === 404) return { ok: true, timThay: false, cuocId: null, khachId: null, phienBan: null, trangThaiPhong: 'MO', daXacThuc: false, coSalePhuTrach: false, trangThaiLoHang: null, nguCanhLoiNhac: '', briefingCard: null };
     if (!r.ok || !r.data || typeof r.data !== 'object') return null;
@@ -136,7 +143,6 @@ export function createKhachApiAdapter({
       briefingCard: d.briefingCard != null ? lamSachDuLieuKhach(d.briefingCard) : null,
     };
   }
-
   async function laySnapshot({ kenh, dinhDanhKenh, timeoutMs: tMs } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return null;
@@ -150,13 +156,11 @@ export function createKhachApiAdapter({
     snapCache.set(cacheKey, { at: now(), val: clean });
     return clean;
   }
-
   async function capNhatLuot({ kenh, dinhDanhKenh, cuocId, nguon = 'bot', phienBan, tinNhan, trangThaiLoHang, trangThaiPhong, tomTatCuoc, matHangQuanTam, tuyenQuen, nhan, idemKey } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return { ok: false, skipped: true };
     const kenhChuan = chuanKenhKhachApi(kenh), cuocUuid = chuanUuid(cuocId);
-    const body = pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, cuocId: cuocUuid || undefined, nguon, phienBan, tinNhan, trangThaiLoHang, trangThaiPhong, tomTatCuoc, matHangQuanTam, tuyenQuen, nhan, idemKey: idemKey || randomUUID() });
-    const r = await goiApi('/api/v1/khach/cap-nhat-luot', { method: 'POST', body });
+    const r = await goiApi('/api/v1/khach/cap-nhat-luot', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, cuocId: cuocUuid || undefined, nguon, phienBan, tinNhan, trangThaiLoHang, trangThaiPhong, tomTatCuoc, matHangQuanTam, tuyenQuen, nhan, idemKey: idemKey || randomUUID() }) });
     if (!r) return { ok: false, status: 0, loi: 'LOI_KET_NOI' };
     if (r.status === 409) {
       xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
@@ -165,33 +169,24 @@ export function createKhachApiAdapter({
     }
     if (!r.ok) return { ok: false, status: r.status, loi: r.data?.loi || 'LOI_CAP_NHAT' };
     xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
-    return { ok: true, status: r.status, ...(r.data && typeof r.data === 'object' ? loaiTruongCamErp(r.data) : {}) };
+    return okData(r);
   }
-
   async function xacThucDinhDanh({ kenh, dinhDanhKenh, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanCongId, erpUserId } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return { ok: false, skipped: true };
-    const kenhChuan = chuanKenhKhachApi(kenh);
-    const r = await goiApi('/api/v1/khach/xac-thuc-dinh-danh', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanCongId, erpUserId }) });
+    const kenhChuan = chuanKenhKhachApi(kenh), r = await goiApi('/api/v1/khach/xac-thuc-dinh-danh', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanCongId, erpUserId }) });
     if (!r?.ok) return { ok: false, status: r?.status ?? 0, loi: r?.data?.loi || 'LOI_XAC_THUC' };
     xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
-    return { ok: true, status: r.status, ...(r.data && typeof r.data === 'object' ? loaiTruongCamErp(r.data) : {}) };
+    return okData(r);
   }
-
   async function ghiSuKienTruyNguyen({ kenh, dinhDanhKenh, cuocId, attribution, thuTuCham = 'INTERACTION_TOUCH', idemKey } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return { ok: false, skipped: true };
     const kenhChuan = chuanKenhKhachApi(kenh), cuocUuid = chuanUuid(cuocId), key = idemKey || randomUUID();
-    let fallback = false;
-    let r = await goiApi('/api/v1/khach/truy-nguyen-nguon', { method: 'POST', body: { kenh: kenhChuan, dinhDanhKenh: dd, ...(cuocUuid ? { cuocId: cuocUuid } : {}), attribution: loaiTruongCamErp(attribution ?? {}), thuTuCham, idemKey: key } });
-    if (r?.status === 404) {
-      fallback = true;
-      r = await goiApi('/api/v1/khach/su-kien', { method: 'POST', body: { kenh: kenhChuan, dinhDanhKenh: dd, ...(cuocUuid ? { cuocId: cuocUuid } : {}), loai: 'SU_KIEN_HE_THONG', nguon: 'zalo-bot:attribution', noiDung: 'cap_nhat_nguon_khach', duLieu: loaiTruongCamErp({ thuTuCham, attribution }), idemKey: key } });
-    }
-    if (!r?.ok) return { ok: false, status: r?.status ?? 0, fallback };
-    return { ok: true, status: r.status, fallback, ...(r.data && typeof r.data === 'object' ? loaiTruongCamErp(r.data) : {}) };
+    let fallback = false, r = await goiApi('/api/v1/khach/truy-nguyen-nguon', { method: 'POST', body: { kenh: kenhChuan, dinhDanhKenh: dd, ...(cuocUuid ? { cuocId: cuocUuid } : {}), attribution: loaiTruongCamErp(attribution ?? {}), thuTuCham, idemKey: key } });
+    if (r?.status === 404) { fallback = true; r = await goiApi('/api/v1/khach/su-kien', { method: 'POST', body: { kenh: kenhChuan, dinhDanhKenh: dd, ...(cuocUuid ? { cuocId: cuocUuid } : {}), loai: 'SU_KIEN_HE_THONG', nguon: 'zalo-bot:attribution', noiDung: 'cap_nhat_nguon_khach', duLieu: loaiTruongCamErp({ thuTuCham, attribution }), idemKey: key } }); }
+    return r?.ok ? okData(r, { fallback }) : { ok: false, status: r?.status ?? 0, fallback };
   }
-
   return { bat: true, layNguCanh, laySnapshot, capNhatLuot, xacThucDinhDanh, ghiSuKienTruyNguyen, xoaCacheSnapshot };
 }
 
@@ -209,8 +204,8 @@ function readRawBuf(req, maxBytes) {
 }
 
 export function createKhachOutboxWebhookHandler({
-  outboxSecret = '', store = null, identityStitch = null, attributionStore = null,
-  khachApi = null, webhookPath = '/api/webhooks/khach-outbox', maxBodyBytes = 65_536, now = () => new Date(), log = console,
+  outboxSecret = '', store = null, identityStitch = null, attributionStore = null, khachApi = null,
+  webhookPath = '/api/webhooks/khach-outbox', maxBodyBytes = 65_536, replayWindowGiay = OUTBOX_REPLAY_WINDOW_GIAY, now = () => new Date(), log = console,
 } = {}) {
   const seenOutbox = new Set(), secret = String(outboxSecret ?? '').trim();
 
@@ -222,10 +217,14 @@ export function createKhachOutboxWebhookHandler({
 
     const h = Object.fromEntries(Object.entries(req.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
     const rawSig = h['x-oz-chu-ky'] ?? h['x-khach-signature'] ?? h['x-oz-signature'] ?? h['x-outbox-signature'] ?? h['x-signature-256'] ?? h['x-signature'] ?? '';
-    if (!xacMinhChuKyOutbox(bodyRes.rawBuf, Array.isArray(rawSig) ? rawSig[0] : rawSig, secret)) return sendJson(res, 401, { ok: false, error: 'invalid-signature' });
+    const rawTs = h['x-oz-timestamp'] ?? h['x-khach-timestamp'] ?? h['x-timestamp'];
+    const okSig = !Array.isArray(rawSig) && !Array.isArray(rawTs) && xacMinhChuKyOutbox(bodyRes.rawBuf, rawSig, secret, {
+      timestampSec: rawTs, maxAgeGiay: replayWindowGiay, nowMs: now().getTime(), requireTimestamp: true,
+    });
+    if (!okSig) return sendJson(res, 401, { ok: false, error: 'invalid-signature' });
 
-    let body;
-    try { body = JSON.parse(bodyRes.rawBuf.toString('utf8')); } catch { body = null; }
+    let body = null;
+    try { body = JSON.parse(bodyRes.rawBuf.toString('utf8')); } catch {}
     if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res, 400, { ok: false, error: 'invalid-json' });
 
     const outboxId = String(body.outboxId ?? body.id ?? body.suKienId ?? '').trim() || createHash('sha256').update(bodyRes.rawBuf).digest('hex');
@@ -245,18 +244,14 @@ export function createKhachOutboxWebhookHandler({
       const lyDo = lamSachChuoiKhach(body.duLieu?.lyDo ?? 'yeu_cau_khach', { toiDaKyTu: 200 }) || 'yeu_cau_khach';
       for (const cid of convIds) {
         const coHoSo = Boolean(store?.customers?.get?.(cid)), soTin = Number(store?.messages?.deleteConv?.(cid) ?? 0);
-        store?.customers?.deleteChat?.(cid);
-        store?.sessions?.set?.(cid, {}, nowIso);
-        identityStitch?.eraseConv?.(cid);
-        attributionStore?.erase?.(cid);
-        khachApi?.xoaCacheSnapshot?.({ dinhDanhKenh: cid });
+        store?.customers?.deleteChat?.(cid); store?.sessions?.set?.(cid, {}, nowIso);
+        identityStitch?.eraseConv?.(cid); attributionStore?.erase?.(cid); khachApi?.xoaCacheSnapshot?.({ dinhDanhKenh: cid });
         store?.audit?.add?.({ at: nowIso, conv_id: cid, chat_id: cid, type: 'erase', data: { by: 'oz-khach-api:bvdlcn', outboxId, lyDo, convId: cid, messages: soTin, customers: coHoSo } });
         erasedConvs.push(cid);
       }
     }
     if (seenOutbox.size >= 1024) seenOutbox.delete(seenOutbox.values().next().value);
-    seenOutbox.add(outboxId);
-    store?.meta?.set?.(metaKey, nowIso);
+    seenOutbox.add(outboxId); store?.meta?.set?.(metaKey, nowIso);
     return sendJson(res, 200, { ok: true, outboxId, erasedConvs });
   }
 

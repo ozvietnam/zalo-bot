@@ -125,15 +125,18 @@ test('E2E Spec 048: WebChat UTM/ttclid, SPAM 0-LLM, oz-khach-api 409 HUMAN, BVDL
   await waitFor(() => app.handoff.stateOf('web:vis_048_remote_human') === 'human');
   assert.equal(app.store.messages.recent('web:vis_048_remote_human', 10).filter((m) => m.speaker === 'bot').length, 0);
 
-  // 4. Outbox webhook XOA_DU_LIEU_BVDLCN ký X-OZ-Chu-Ky xóa sạch dữ liệu visitor
+  // 4. Outbox webhook XOA_DU_LIEU_BVDLCN ký X-OZ-Chu-Ky + X-OZ-Timestamp xóa sạch dữ liệu visitor
   const obPayload = JSON.stringify({
     outboxId: 'ob_e2e_048', suKien: 'XOA_DU_LIEU_BVDLCN',
     duLieu: { lyDo: 'YEU_CAU_XOA_BVDLCN', cacLienKetKenh: [{ kenh: 'web_letan', dinhDanhKenh: 'vis_048_utm' }] },
   });
-  const badOb = await fetch(`${base}/api/webhooks/khach-outbox`, { method: 'POST', headers: { 'X-OZ-Chu-Ky': 'sha256=deadbeef' }, body: obPayload });
+  const tsSec = String(Math.floor(Date.now() / 1000));
+  const badOb = await fetch(`${base}/api/webhooks/khach-outbox`, { method: 'POST', headers: { 'X-OZ-Chu-Ky': 'sha256=deadbeef', 'X-OZ-Timestamp': tsSec }, body: obPayload });
   assert.equal(badOb.status, 401);
   const okOb = await fetch(`${base}/api/webhooks/khach-outbox`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OZ-Chu-Ky': taoChuKyOutbox(obPayload, outboxSecret) }, body: obPayload,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-OZ-Timestamp': tsSec, 'X-OZ-Chu-Ky': taoChuKyOutbox(obPayload, outboxSecret, tsSec) },
+    body: obPayload,
   });
   assert.equal(okOb.status, 200);
   assert.equal(app.store.messages.recent('web:vis_048_utm', 10).length, 0);

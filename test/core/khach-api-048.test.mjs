@@ -305,15 +305,16 @@ test('048: createKhachOutboxWebhookHandler xác thực HMAC, xoá toàn bộ d�
   assert.equal(r413.status, 413);
 
   // Sai chữ ký -> 401
+  const tsSec = String(Math.floor(Date.parse(nowIso) / 1000));
   const r401 = await fetch(`${base}/api/webhooks/khach-outbox`, {
-    method: 'POST', headers: { 'x-khach-signature': 'sha256=bad' }, body: '{"outboxId":"1"}',
+    method: 'POST', headers: { 'x-khach-signature': 'sha256=bad', 'x-oz-timestamp': tsSec }, body: '{"outboxId":"1"}',
   });
   assert.equal(r401.status, 401);
 
-  // JSON lỗi có chữ ký hợp lệ -> 400
+  // JSON lỗi có chữ ký hợp lệ kèm X-OZ-Timestamp -> 400
   const badJson = '{bad';
   const r400 = await fetch(`${base}/api/webhooks/khach-outbox`, {
-    method: 'POST', headers: { 'x-khach-signature': taoChuKyOutbox(badJson, secret) }, body: badJson,
+    method: 'POST', headers: { 'x-khach-signature': taoChuKyOutbox(badJson, secret, tsSec), 'x-oz-timestamp': tsSec }, body: badJson,
   });
   assert.equal(r400.status, 400);
 
@@ -329,9 +330,9 @@ test('048: createKhachOutboxWebhookHandler xác thực HMAC, xoá toàn bộ d�
       ],
     },
   });
-  const sig = taoChuKyOutbox(payload, secret);
+  const sig = taoChuKyOutbox(payload, secret, tsSec);
   const r200 = await fetch(`${base}/api/webhooks/khach-outbox`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OZ-Chu-Ky': sig }, body: payload,
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-OZ-Chu-Ky': sig, 'X-OZ-Timestamp': tsSec }, body: payload,
   });
   assert.equal(r200.status, 200);
   const resBody = await r200.json();
@@ -362,19 +363,19 @@ test('048: createKhachOutboxWebhookHandler xác thực HMAC, xoá toàn bộ d�
 
   // Idempotent khi gửi lại cùng outboxId (và giả lập restart với handler mới dùng chung store.meta)
   const rDup1 = await fetch(`${base}/api/webhooks/khach-outbox`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-khach-signature': sig }, body: payload,
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-khach-signature': sig, 'x-oz-timestamp': tsSec }, body: payload,
   });
   const dupBody1 = await rDup1.json();
   assert.equal(dupBody1.duplicate, true);
   assert.deepEqual(dupBody1.erasedConvs, []);
   assert.equal(store.audit.byChat('zb_99', 10).length, 1);
 
-  const handlerRestarted = createKhachOutboxWebhookHandler({ outboxSecret: secret, store });
+  const handlerRestarted = createKhachOutboxWebhookHandler({ outboxSecret: secret, store, now: () => new Date(nowIso) });
   const srv2 = http.createServer((req, res) => { if (!handlerRestarted(req, res)) { res.writeHead(404); res.end(); } });
   await new Promise((r) => srv2.listen(0, '127.0.0.1', r));
   t.after(() => srv2.close());
   const rDup2 = await fetch(`http://127.0.0.1:${srv2.address().port}/api/webhooks/khach-outbox`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-khach-signature': sig }, body: payload,
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-khach-signature': sig, 'x-oz-timestamp': tsSec }, body: payload,
   });
   assert.equal((await rDup2.json()).duplicate, true);
   assert.equal(store.audit.byChat('zb_99', 10).length, 1);
