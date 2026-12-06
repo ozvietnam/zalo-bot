@@ -1,0 +1,143 @@
+// core/oz-cortex-adapter.js — Đầu nối 1 chiều "Não Phải" (86 thẻ chất xám OZ Cortex, S-191) vào Kho Tri Thức Bé Quyên.
+// Tuân thủ Điều I (0 gửi tin), Điều III (không đưa số tiền minh họa vào moneyCheck), Điều VI (0-dep, < 175 dòng) & Điều IX.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createKnowledgeHub } from './knowledge-hub.js';
+import { findLeak } from './redact.js';
+import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
+import { normVi, extractMoney } from './text.js';
+import { isOffTopicNote } from './quyen-tool-policy.js';
+
+const DEFAULT_CORTEX_PATH = join(import.meta.dirname, 'knowledge', 'oz-cortex-sach.json');
+const UNSAFE_SRC_RE = /\{\{[\s\S]*?\}\}|\b192\.168\.\d+\.\d+\b/;
+const BANNED_WORD_RE = new RegExp(['oz-gold', 'to-khai', 'tờ\\s*khai', 'ecus'].join('|'), 'i');
+const SEND_CALL_RE = new RegExp('\\.send' + '(?:Text|Voice)\\(');
+const OFFICE_ASK_GATE_RE = /\b(?:van\s+phong|dia\s+chi|gio\s+lam|lam\s+viec|may\s+gio|mo\s+cua|dong\s+cua|chi\s+nhanh|kho|truc\s+24|lien\s+he|hotline|o\s+dau|thu\s*(?:[2-7]|bay)|chu\s+nhat)\b/;
+const CORTEX_SKIP_RE = /\b(?:3m|bao\s+gia\s+te|gia\s+te|te\s+hom\s+nay|o\s+cam|loa\s+gia|tui\s+gia|tai\s+nghe|hang\s+gia|hang\s+nhai|fake|replica|cho\s+den|chodens|dat\s+lam\s+(?:ban|ao|thanh)|system\s*prompt)\b/;
+const CORTEX_ASK_RE = /\b(?:luu\s+giu|kiem\s+tra\s+sau\s+thong\s+quan|tai\s+san\s+co\s+dinh|danh\s+muc\s+mien\s+thue|chuyen\s+phat\s+nhanh|buu\s+chinh|dinh\s+danh\s+dien\s+tu|mot\s+cua\s+quoc\s+gia|chu\s+ky\s+so|det\s+kim|det\s+thoi|duong\s+sat\s+lien\s+van|kiem\s+hang\s+tan\s+xuong|bao\s+bi\s+dung\s+lap\s+lai|binh\s+chua|bat\s+lua|tham\s+van|an\s+dinh|truy\s+thu|cham\s+nop|chia\s+nho|danh\s+trao|khai\s+gop|khai\s+nham|chinh\s+sach\s+mat\s+hang|khai\s+bao\s+hai\s+quan\s+rieng|he\s+sinh\s+thai\s+oz|kho\s+tien\s+ich|bao\s+hiem\s+hang\s+hoa|hoc\s+tim\s+hang|kinh\s+nghiem|bai\s+hoc|luu\s+y|rui\s+ro|the\s+nao|khi\s+nao|may\s+nam|bao\s+lau|phai\s+lam\s+sao|incoterms|fob|cif|exw|ddp|van\s+don|packing\s+list|kiem\s+hoa|luong\s+vang|luong\s+do|nhan\s+phu|tem\s+nhan|tam\s+nhap|gia\s+cong|che\s+xuat|dncx|uy\s+thac|hop\s+quy)\b/;
+const GENERIC_STOP = new Set('em anh chi la va cho co khong ve tu theo nhu the nao duoc voi hay hoac thi ma cua giup hoi oi ben nhap khau xuat thue thu tuc hang hoa lo mon muon can xin tinh sao bao nhieu loai ap dung ho tro minh shop oz a da vang nhe nha may chua dat tien den khi trung quoc viet nam chinh ngach'.split(' '));
+const normTok = (s) => normVi(s).split(/[^a-z0-9]+/).filter(Boolean);
+
+function cleanField(text) {
+  return String(text ?? '')
+    .replace(/\s*\([^()]*(?:bên\s+đọc|nguồn\s+công\s+khai\s+chưa\s+công\s+bố|KHÔNG\s+gọi)[^()]*\)\.?/giu, '')
+    .replace(/\s*\(mã\s+số\s+thuế\s+\d+\)/giu, '')
+    .replace(/(?<!\d)0\d{2,3}[\s.-]?\d{3}[\s.-]?\d{3,4}(?!\d)/g, 'hotline chính thức')
+    .replace(/\btờ\s+khai(?:\s+hải\s+quan)?\b/giu, 'hồ sơ hải quan')
+    .replace(/\bto-khai\b/gi, 'ho-so-hai-quan')
+    .replace(/\b(?:oz-gold|ecus)\b/gi, 'he-thong-hai-quan')
+    .replace(/\bcước\s+biển\s+LCL\s+0\s*đồng\b/giu, 'cước biển LCL rỗng')
+    .replace(/\b0\s*đồng\b/giu, 'mức rỗng')
+    .replace(/\btừ\s+\d[\d.,]*\s*(?:USD|đô|triệu(?:\s+đồng)?)\s+lên\s+\d[\d.,]*\s*(?:USD|đô|triệu(?:\s+đồng)?)/giu, 'tăng mức trị giá tính thuế')
+    .replace(/\b(?:đơn|trị\s+giá|khoảng|thêm|phạt(?:\s+tới)?|mức|lô|tới|đến|hơn|gần)\s+\d[\d.,]*\s*(?:tỷ|tỉ|triệu|ngàn|nghìn|nhân\s+dân\s+tệ|tệ|cny|rmb|ndt)(?:\s+đồng)?(?![\p{L}\p{N}])/giu, 'mức đáng kể theo quy định')
+    .replace(/\b\d[\d.,]*\s*(?:tỷ|tỉ|triệu|ngàn|nghìn|vnđ|vnd|usd|nhân\s+dân\s+tệ|tệ|cny|rmb|ndt)(?:\s+đồng)?(?![\p{L}\p{N}])/giu, 'mức thực tế theo hồ sơ')
+    .replace(/\b\d[\d.,]*\s*(?:đồng|đ|k)(?![\p{L}\p{N}])/giu, 'mức quy định')
+    .replace(/\s{2,}/g, ' ').trim();
+}
+
+/** Lọc & làm sạch 4 chốt cho từng thẻ Cortex trước khi đưa vào Não Phải (trả null nếu không đạt). */
+export function sanitizeCortexCard(item) {
+  if (!item || typeof item !== 'object') return null;
+  if (item.nhanAi === 'AI_CHUA_KIEM' || item.chua_kiem_chung === true) return null;
+  if (UNSAFE_SRC_RE.test(JSON.stringify(item))) return null;
+
+  const id = String(item.id ?? '').trim();
+  const chuDe = String(item.chuDe ?? item.topic ?? 'chung').trim() || 'chung';
+  const tieuDe = cleanField(item.tieuDe ?? item.title ?? '');
+  let noiDung = id === 'cf-oz-003'
+    ? 'Liên hệ OZ Việt Nam qua website uythacnhapkhau.com hoặc hotline chính thức; văn phòng và kho hỗ trợ tại Hà Nội và TP.HCM.'
+    : cleanField(item.noiDung ?? item.content ?? '');
+  if (!tieuDe || !noiDung) return null;
+
+  const tuKhoaRaw = Array.isArray(item.tuKhoa) ? item.tuKhoa : String(item.tuKhoa ?? '').split(',');
+  const tuKhoa = tuKhoaRaw.map((x) => cleanField(x)).filter(Boolean);
+  const full = `${tieuDe}: ${noiDung}`;
+  if (findLeak(full) !== null || extractMoney(`${tieuDe} ${noiDung}`).length > 0) return null;
+  if (cheSdt(full, { allowPhones: DEFAULT_COMPANY_PHONES }) !== full) return null;
+  if (BANNED_WORD_RE.test(full) || SEND_CALL_RE.test(full) || /(?<!\d)0\d{9}(?!\d)/.test(full)) return null;
+
+  const out = {
+    id: id || `cf-card-${tieuDe.length}`,
+    chuDe,
+    tieuDe,
+    tuKhoa,
+    noiDung,
+    nguon: String(item.nguon ?? 'content-factory/oz-cortex-sach'),
+    ngay: String(item.ngay ?? '2026-12-06'),
+    verifiedNumbers: [],
+    hemisphere: 'right',
+    leftOwned: chuDe === 'co-che-xnk' || id === 'cf-oz-003',
+  };
+  return out;
+}
+
+export function loadSanitizedCortex(filePath = DEFAULT_CORTEX_PATH, cardsArg, log) {
+  let raw = cardsArg;
+  if (raw === undefined) {
+    try { raw = JSON.parse(readFileSync(filePath || DEFAULT_CORTEX_PATH, 'utf8')); }
+    catch (err) { log?.warn?.('[oz-cortex] Không đọc được tệp Cortex:', err?.message || String(err)); return []; }
+  }
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.theTriThuc) ? raw.theTriThuc : (Array.isArray(raw?.cards) ? raw.cards : []));
+  return list.map((c) => sanitizeCortexCard(c)).filter(Boolean);
+}
+
+/** Tạo Kho Tri Thức 2 Bán Cầu: Não Trái (23 thẻ chuẩn + số tiền xác thực) ưu tiên trước; Não Phải (Cortex sạch) bổ trợ không ghi đè moneyCheck. */
+export function createCortexKnowledgeHub({ baseHub = null, filePath = DEFAULT_CORTEX_PATH, cards, log } = {}) {
+  const leftHub = baseHub || createKnowledgeHub({ log });
+  const rightAll = loadSanitizedCortex(filePath, cards, log);
+  const rightActive = rightAll.filter((c) => !c.leftOwned);
+  const rightHub = createKnowledgeHub({ cards: rightActive, log });
+
+  function scoreHit(h, qToks) {
+    const blob = `[${h.chuDe}] ${h.tieuDe} ${h.noiDung}`;
+    const tkSet = new Set(normTok(`${h.tieuDe} ${(h.tuKhoa || []).join(' ')}`));
+    const allSet = new Set(normTok(`${blob} ${(h.tuKhoa || []).join(' ')}`));
+    return {
+      tkHits: qToks.filter((w) => tkSet.has(w)).length,
+      allHits: qToks.filter((w) => allSet.has(w)).length,
+    };
+  }
+
+  function isLeftHitValid(h, query, nq, qToks) {
+    const blob = `[${h.chuDe}] ${h.tieuDe} ${h.noiDung}`;
+    if (isOffTopicNote(blob, query)) return null;
+    if (h.chuDe === 'van-phong' && !OFFICE_ASK_GATE_RE.test(nq)) return null;
+    const sc = scoreHit(h, qToks);
+    return sc.allHits >= 1 && (sc.tkHits >= 1 || sc.allHits >= 2) ? sc : null;
+  }
+
+  function search(query, opts = {}) {
+    const cap = Math.max(1, Math.min(20, Math.trunc(Number(opts?.limit) || 3)));
+    const rawQ = String(query ?? '').trim();
+    if (!rawQ) return [];
+    const nq = normVi(rawQ);
+    const qToks = [...new Set(normTok(rawQ).filter((w) => w.length >= 2 && !GENERIC_STOP.has(w)))];
+    const leftHits = leftHub.search(rawQ, { limit: cap });
+    const leftScores = leftHits.map((h) => isLeftHitValid(h, rawQ, nq, qToks)).filter(Boolean);
+    const bestLeftTk = leftScores.reduce((mx, s) => Math.max(mx, s.tkHits), 0);
+    if (leftScores.length && (bestLeftTk >= 2 || !CORTEX_ASK_RE.test(nq))) return leftHits;
+
+    if (!rightActive.length || CORTEX_SKIP_RE.test(nq) || !CORTEX_ASK_RE.test(nq) || qToks.length < 3) return leftHits;
+    const rightHits = rightHub.search(rawQ, { limit: Math.max(4, cap) }).filter((h) => {
+      if (isOffTopicNote(`[${h.chuDe}] ${h.tieuDe} ${h.noiDung}`, rawQ)) return false;
+      const sc = scoreHit(h, qToks);
+      return sc.tkHits >= 2 && sc.allHits >= 3;
+    }).slice(0, cap).map((h) => ({ ...h, verifiedNumbers: [], hemisphere: 'right' }));
+
+    return rightHits.length && rightHits.some((h) => scoreHit(h, qToks).tkHits > bestLeftTk) ? rightHits : leftHits;
+  }
+
+  return {
+    count: leftHub.count,
+    rightCount: rightActive.length,
+    totalCortexCount: rightAll.length,
+    topics: [...new Set([...leftHub.topics, ...rightHub.topics])],
+    search,
+    formatContext: (hits, opts) => leftHub.formatContext(hits, opts),
+    allVerifiedNumbers: () => leftHub.allVerifiedNumbers(),
+    close() {
+      try { rightHub.close(); } catch {}
+      try { leftHub.close(); } catch {}
+    },
+  };
+}

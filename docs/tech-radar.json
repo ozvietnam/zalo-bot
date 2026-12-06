@@ -117,6 +117,27 @@
       "lastReviewedAt": "2026-12-05",
       "xemLaiNgay": "2026-12-19",
       "dieuKienXemLai": "Chu kỳ 14 ngày theo ORD-2026-12-05-02 trước khi triển khai đa khách thuê Postgres bên ngoài"
+    },
+    {
+      "id": "zalo-bot:quyen-cortex-right-brain",
+      "repo": "zalo-bot",
+      "noiDau": "Trước Spec 045 Bộ Não Quyên chỉ đọc 23 thẻ tĩnh trong oz-tri-thuc-co-so.json, thiếu vốn tình huống thực chiến và dịch vụ XNK từ kho tri thức đã làm sạch bên content-factory.",
+      "nhuCau": "Đầu nối 1 chiều đọc gói 86 thẻ chất xám OZ Cortex (S-191) vào FTS5 SQLite làm Não Phải, cách ly số tiền minh họa khỏi moneyCheck và bảo toàn ưu tiên Não Trái.",
+      "trangThai": "DUNG",
+      "dangDung": "core/oz-cortex-adapter.js (sanitizeCortexCard 4 chốt + createCortexKnowledgeHub 0-dep Node >=22.13) + core/knowledge/oz-cortex-sach.json (86 thẻ)",
+      "daBo": [
+        "Gọi API ngoài hoặc đồng bộ 2 chiều ghi đè vào kho Cổng OZ (phá Điều V & tăng độ trễ)",
+        "Nhồi thẳng số tiền trong câu chuyện tình huống vào allVerifiedNumbers() gây hổng moneyCheck Điều III"
+      ],
+      "adapterFile": "core/oz-cortex-adapter.js",
+      "nguonCanh": [
+        "Đợt bàn giao gói thẻ chất xám mới từ ozvietnam/content-factory (S-191+)",
+        "Báo cáo kiểm thử hồi quy XNK & V19+ trên zalo-bot"
+      ],
+      "reviewCycleDays": 30,
+      "lastReviewedAt": "2026-12-06",
+      "xemLaiNgay": "2027-01-05",
+      "dieuKienXemLai": "Khi content-factory phát hành gói thẻ mới hoặc mở rộng sang kênh ai-live v2"
     }
   ]
 }

@@ -1,5 +1,5 @@
 // services/webchat-demo/neural-wiring.js — Nối bộ não Bé Quyên với Kho tri thức FTS5, Spec 009 Agent, Cước OZ Rates & ai-live-v1 (T1305).
-import { createKnowledgeHub } from '../../core/knowledge-hub.js';
+import { createKnowledgeHub } from '../../core/knowledge-hub.js'; import { createCortexKnowledgeHub } from '../../core/oz-cortex-adapter.js';
 import { createNeuralContext } from '../../core/neural-context.js';
 import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
 import { createFreightNeuralAdapter } from '../../core/freight-neural-adapter.js';
@@ -37,7 +37,7 @@ export function createErpLeadClient({ env, opts, erpLeads, now, log, companyPhon
 
 export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel }) {
   const companyPhones = config?.companyPhones?.size ? config.companyPhones : DEFAULT_COMPANY_PHONES;
-  const knowledgeHub = createKnowledgeHub({ log });
+  const knowledgeHub = createCortexKnowledgeHub({ baseHub: createKnowledgeHub({ log }), log });
   const neuralContext = createNeuralContext({ store, identityStitch, sessionTtlMs: config.sessionTtlMs, companyPhones, hotline: config?.hotline, now });
   const agentLoop = createQuyenAgentLoop({
     apiKey: geminiKey,

@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 650f5e5
 > Cập nhật: 2026-12-06 · commit: b95daf4
 > Cập nhật: 2026-12-06 · commit: f62bada
 > Cập nhật: 2026-12-06 · commit: 15ef0aa
@@ -46,6 +47,13 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 045 (Nối "Não Phải" `86` thẻ chất xám OZ Cortex `S-191` 1 chiều, đối chiếu từ commit `650f5e5`)
+
+- **Lý do:** Tiếp nhận gói `86` thẻ chất xám sạch từ `oz/content-factory` (`S-191`, tin `ai-memory` `01a249a5`) theo kiến trúc **2 Bán Cầu Não** (`Não Trái` giữ `23` thẻ chuẩn + Cổng OZ quyết định mã HS/thuế/văn bản/giá cước; `Não Phải` bổ trợ tình huống thực chiến & dịch vụ XNK `< 15 ms` cho 6 kênh Lễ tân + `ai-live-v1`):
+  - Tạo `core/oz-cortex-adapter.js:1` (`143` dòng `< 175`, `0-dep`): cổng lọc 4 chốt `sanitizeCortexCard` loại thẻ chưa kiểm/mẫu `{{...}}`/IP/SĐT/MST/email/từ cấm/số tiền minh họa + `createCortexKnowledgeHub` ưu tiên `Não Trái` trước `Não Phải` (`CORTEX_ASK_RE` + `>= 3` từ khóa, `verifiedNumbers: []` giữ nguyên `allVerifiedNumbers()` Điều III).
+  - Xuất bản `core/knowledge/oz-cortex-sach.json:1` (`92` dòng `< 100`, đủ `86/86` thẻ sạch); nối tại `services/webchat-demo/neural-wiring.js:2,40` (giữ nguyên đúng `199` dòng) mà không chạm `core/knowledge/oz-tri-thuc-co-so.json` (`23` thẻ `< 180` dòng).
+  - Đồng bộ `docs/tech-radar.json:121-141`, `docs/ROADMAP.md:50-51`, `docs/wiki/an-toan.md:250`, `docs/wiki/tien-do.md:265-266`, `specs/044-va-bien-vong-19/tasks.md:7`, `specs/045-cortex-nao-phai/*` & TDD `test/core/cortex-nao-phai-045.test.mjs:1` (`0` tệp test cũ bị sửa).
 
 ## 2026-12-06 — Spec 044 (Vá biên Vòng 19 — `ZALO-R18-01..04` & `ZALO-R18-DOCS`, đối chiếu từ commit `b95daf4`)
 
