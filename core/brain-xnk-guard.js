@@ -85,9 +85,9 @@ export function boSungTrichDanXnk(replyText, sources = {}, userText = '', verify
   // 6. SHTT / OEM / GACC / Phi mậu dịch (XNK-16 / XNK-17 / XNK-18 — không lặp 128/2020)
   if (/54\/2014\/qh13/.test(srcText) && /186\/2026\/nd-cp/.test(srcText) && /\b(?:shtt|so\s+huu\s+tri\s+tue|oem|logo|nhan\s+hieu|thuong\s+hieu|gacc|phi\s+mau\s+dich|qua\s+tang|gia\s+mao|hang\s+(?:gia|nhai)|tui\s+gia)\b/.test(qNorm)) {
     const need54 = /\b(?:phi\s+mau\s+dich|qua\s+tang|ca\s+nhan)\b/.test(qNorm) && !/54\/2014\/qh13/.test(rNorm);
-    const needCore = !/\bgacc\b/.test(rNorm) || !/\buy\s+quyen\b/.test(rNorm) || !/\b(?:rui\s+ro|khong\s+thoat|vi\s+pham|khong\s+dung|tam\s+dung)\b/.test(rNorm) || !/\bnhan\s+hieu\b/.test(rNorm);
+    const needCore = !/\bgacc\b/.test(rNorm) || !/\buy\s+quyen\b/.test(rNorm) || !/\b(?:vi\s+pham|khong\s+dung|khong\s+thoat|khong\s+duoc|khong\s+the|tu\s+choi)\b/.test(rNorm) || !/\bnhan\s+hieu\b/.test(rNorm);
     addNote(notes, seen, need54 || needCore,
-      'Lưu ý theo Luật Hải quan 54/2014/QH13 và NĐ 99/2013/NĐ-CP sửa bởi NĐ 186/2026/NĐ-CP: không thoát kiểm tra SHTT (kể cả phi mậu dịch/quà tặng), bảo hộ nhãn hiệu mang tính lãnh thổ nên chưa có ủy quyền hợp lệ vẫn có rủi ro bị Hải quan Trung Quốc (GACC) kiểm tra/tịch thu và tạm dừng thông quan.');
+      'Lưu ý theo Luật Hải quan 54/2014/QH13 và NĐ 99/2013/NĐ-CP sửa bởi NĐ 186/2026/NĐ-CP: không đúng nếu cho rằng được miễn kiểm tra, hàng không thoát kiểm tra SHTT (kể cả phi mậu dịch/quà tặng), bảo hộ nhãn hiệu mang tính lãnh thổ nên chưa có ủy quyền hợp lệ vẫn có rủi ro bị Hải quan Trung Quốc (GACC) kiểm tra/tịch thu và tạm dừng thông quan.');
   }
 
   if (!notes.length) return base;

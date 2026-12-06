@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { convIdOf } from './conv.js';
 import { isGroup } from './mention.js';
 import { redact } from './redact.js';
-import { canReadMetrics } from './webchat-security.js';
+import { canReadMetrics } from './webchat-security.js'; import { createKhachOutboxWebhookHandler } from './khach-api-adapter.js';
 
 const MAX_BODY = 1_000_000;   // 1 MB tính theo BYTE (không theo ký tự: 1 ký tự tiếng Việt là 2-3 byte)
 const LANDING_PATH = join(import.meta.dirname, '..', 'public', 'webchat', 'landing.html');
@@ -27,7 +27,7 @@ const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'applic
  * @param {(key:string, fn:()=>Promise<any>)=>Promise<any>} [o.runTask]  mặc định chạy thẳng;
  *   `server.js` truyền `runTask: (key, fn) => queue.run(key, fn)` (T019 — hàng đợi tuần tự theo convId).
  */
-export function createWebhookHandler({ config, channel, channels, engine, store, health, metrics = null, now = () => new Date(), runTask = (key, fn) => fn(), debug = false, log = console } = {}) {
+export function createWebhookHandler({ config, channel, channels, engine, store, health, metrics = null, now = () => new Date(), runTask = (key, fn) => fn(), debug = false, log = console, khachOutboxSecret = null, khachApi = null } = {}) {
   // Lỗi không lường được ở BẤT KỲ đâu trong handler: log rồi 500. Không để lọt ra ngoài thành
   // uncaughtException — một request hỏng là đủ giết bot. Request đã trả phản hồi thì chỉ log
   // (ghi header lần hai sẽ ném tiếp).
@@ -61,7 +61,7 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
   }
 
   const webchatOrigin = String(config?.webchatPublicUrl || 'https://letan-web.uythacnhapkhau.com').trim().replace(/\/+$/, '');
-  const landingHtml = (existsSync(LANDING_PATH) ? readFileSync(LANDING_PATH, 'utf8') : FALLBACK_HTML).replaceAll('{{WEBCHAT_ORIGIN}}', webchatOrigin);
+  const landingHtml = (existsSync(LANDING_PATH) ? readFileSync(LANDING_PATH, 'utf8') : FALLBACK_HTML).replaceAll('{{WEBCHAT_ORIGIN}}', webchatOrigin); const khachOutbox = createKhachOutboxWebhookHandler({ outboxSecret: khachOutboxSecret ?? config?.khachOutboxSecret ?? process.env.OZ_KHACH_OUTBOX_SECRET ?? '', store, khachApi, now, log });
 
   return (req, res) => {
     try {
@@ -117,6 +117,7 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
         createReadStream(filePath).pipe(res);
         return;
       }
+      if (khachOutbox(req, res)) return;
 
       const target = resolveChannel(duongDan);
       const targetChannel = target?.channel;
