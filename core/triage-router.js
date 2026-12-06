@@ -3,6 +3,7 @@
 import { normVi } from './text.js';
 import { redact } from './redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
+import { FORBIDDEN_CSKH_QUESTION_RE, nhanDienChanDungKhach, nhanDienPhanDoi } from './hermes-cskh-playbook.js';
 
 export const TRIAGE_LANES = Object.freeze(['VIP_CHOT_NONG', 'TIEM_NANG_HOI_GAN', 'TU_PHUC_VU_NUOI_DUONG', 'SPAM_DO_GIA']);
 export const SPAM_STATIC_REPLY = 'Dạ cảm ơn anh/chị đã nhắn tin ạ. Em là Lễ tân tự động của OZ Việt Nam, chuyên hỗ trợ vận chuyển TQ→VN, tìm nguồn hàng, ủy thác chính ngạch và tra mã HS. Anh/chị có nhu cầu đúng mảng này cứ nhắn em hỗ trợ nhé!';
@@ -98,7 +99,7 @@ export function chamDiemPhanLan({
   const isSymbolFlood = [...nonWs].length >= 20 && !/[\p{L}\p{N}]/u.test(nonWs) && !hasPhoto;
   if (isSymbolFlood || SPAM_RE.test(n)) {
     return {
-      lane: 'SPAM_DO_GIA', intentScore: isSymbolFlood ? 5 : 2, shouldPushErpLead: false, skipLlm: true,
+      lane: 'SPAM_DO_GIA', intentScore: isSymbolFlood ? 5 : 2, shouldPushErpLead: false, skipLlm: true, chanDung: 'CHUA_RO', phanDoi: null,
       reasons: [isSymbolFlood ? 'symbol_flood' : 'spam_keyword'], do_not_ask_again: [], next_best_questions: [],
       elapsedMs: Number((performance.now() - t0).toFixed(3)),
     };
@@ -135,7 +136,8 @@ export function chamDiemPhanLan({
   }
   const ordered = lane === 'VIP_CHOT_NONG' && !s.phoneKnown ? ['so_dien_thoai', ...missingGolden.filter((k) => k !== 'so_dien_thoai')] : missingGolden;
   const next_best_questions = (lane === 'VIP_CHOT_NONG' || lane === 'TIEM_NANG_HOI_GAN') ? ordered.slice(0, 2).map((k) => QUESTION_BANK[k]).filter(Boolean) : [];
-  return { lane, intentScore, shouldPushErpLead: lane === 'VIP_CHOT_NONG', skipLlm: false, reasons, do_not_ask_again, next_best_questions, elapsedMs: Number((performance.now() - t0).toFixed(3)) };
+  const chanDung = nhanDienChanDungKhach(raw), phanDoi = nhanDienPhanDoi(raw);
+  return { lane, intentScore, shouldPushErpLead: lane === 'VIP_CHOT_NONG', skipLlm: false, chanDung, phanDoi, reasons, do_not_ask_again, next_best_questions, elapsedMs: Number((performance.now() - t0).toFixed(3)) };
 }
 
 function dedupClean(items, allowPhones, cap, maxLen = 180) {
@@ -175,12 +177,13 @@ export function buildAgentBriefingCard({
     logi.length && `Quy mô: ${logi.join(', ')}`, neuralSnapshot?.episodicSummary && `Tóm tắt: ${neuralSnapshot.episodicSummary}`,
     ...(Array.isArray(khachSnapshot?.traits) ? khachSnapshot.traits : []), ...(Array.isArray(khachSnapshot?.verifiedFacts) ? khachSnapshot.verifiedFacts : []),
     ...(Array.isArray(khachSnapshot?.verified_facts) ? khachSnapshot.verified_facts : []), ...(Array.isArray(up?.verified_facts) ? up.verified_facts : []),
+    triage?.chanDung && triage.chanDung !== 'CHUA_RO' && `Chân dung: ${triage.chanDung}`, triage?.phanDoi?.goiYDongDieu && `Đồng điệu: ${triage.phanDoi.goiYDongDieu}`,
   ].filter(Boolean);
   const dna = dedupClean([...(triage?.do_not_ask_again || []), ...(khachNguCanh?.do_not_ask_again || []), ...(up?.do_not_ask_again || [])], allowPhones, 8, 80);
   const dnaSet = new Set(dna.map((x) => normVi(x)));
   const blocked = Object.entries(FIELD_TOPIC_PATTERNS).filter(([k]) => dnaSet.has(normVi(k))).map(([, re]) => re);
   const next_best_questions = dedupClean([...(triage?.next_best_questions || []), ...(up?.next_best_questions || [])], allowPhones, 6, 160)
-    .filter((q) => { const nq = normVi(q); return !dnaSet.has(nq) && !blocked.some((re) => re.test(nq)); }).slice(0, 2);
+    .filter((q) => { const nq = normVi(q); return !dnaSet.has(nq) && !FORBIDDEN_CSKH_QUESTION_RE.test(nq) && !blocked.some((re) => re.test(nq)); }).slice(0, 2);
 
   return trimCardToBudget({
     schemaVersion: '1.0.0', tokenBudgetMax: TOKEN_BUDGET_MAX,

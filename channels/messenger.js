@@ -2,6 +2,7 @@
 // Gửi nhận tin qua Meta Graph API Send API (v21.0).
 import { createHash, createHmac } from 'node:crypto';
 import { plain, balanceTags } from '../packs/hs/style.js';
+import { isMetaCommentMarkerOnly } from '../core/hermes-cskh-playbook.js';
 
 export const MESSENGER_MAX_TEXT = 2000;
 // Hạn giờ gửi tin mặc định (OZV-763). Gửi tin phải nhanh hơn tra cứu; `channels/zalo-bot.js`
@@ -107,6 +108,7 @@ function parseEvent(ev) {
   return {
     updateKey, event, chatId, userId, userName: null, chatType: 'PRIVATE',
     text, photoUrl, voiceUrl, caption: null, messageId, raw: ev, isEcho, appId,
+    ...(!isEcho && !photoUrl && !voiceUrl && isMetaCommentMarkerOnly(text) ? { isCommentMarker: true } : {}),
     ...(attribution ? { attribution } : {}),
   };
 }
@@ -240,11 +242,13 @@ export function createChannel({
     }
 
     if (!res.ok) {
-      let desc = `HTTP ${res.status}`;
+      let desc = `HTTP ${res.status}`, errCode = 0, errSub = 0;
       try {
         const raw = typeof res.text === 'function' ? await res.text() : '';
         try {
           const data = JSON.parse(raw);
+          errCode = Number(data?.error?.code || 0);
+          errSub = Number(data?.error?.error_subcode || 0);
           desc = data?.error?.message || data?.message || raw || desc;
         } catch {
           if (raw) desc = raw;
@@ -257,6 +261,10 @@ export function createChannel({
       }
       const err = new Error(`Messenger gửi tin lỗi: ${desc}`);
       err.status = res.status;
+      if (errCode === 10 || errSub === 2018278 || /outside of allowed window|24[\s-]*hour/i.test(desc)) {
+        err.outside24hWindow = true;
+        err.tamThoi = false;
+      }
       throw err;
     }
   }

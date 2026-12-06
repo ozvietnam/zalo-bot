@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 98d8dd1
 > Cập nhật: 2026-12-06 · commit: 91dc1a6
 > Cập nhật: 2026-12-06 · commit: aa575d9
 > Cập nhật: 2026-12-06 · commit: 1b1ede9
@@ -61,6 +62,12 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 056 (`056-ke-thua-bui-tam-fange-hermes`, nền `98d8dd1`)
+
+- **Lý do:** Tổng hợp và tích hợp các tài sản vận hành thực địa còn thiếu của người tiền nhiệm (`bot-zalo` / `Bùi Tâm` / kênh Fanpage `fange` `v1.45` / sổ tay `Hermes 201`) trực tiếp vào lõi `zalo-bot` mà vẫn cô lập `0` kết nối runtime tới máy CSKH cũ.
+- **Tích hợp & làm sạch:** tạo `core/hermes-cskh-playbook.js:1` (`108` dòng `< 180`), bổ sung `BUI_TAM_PERSONA` (`core/quyen-persona.js:84`), lọc banner/auto-reply `PHÒNG-NGƯỜI-GIẢ` (`core/human-detector.js:36`), gắn `isCommentMarker` & phân loại lỗi quá cửa sổ 24 giờ Meta (`channels/messenger.js:107,242`), giữ im `0` tin cho `comment-marker` + đáp ấm `[nhãn dán]`/`👍` + chặn đẩy STK ngân hàng trên Fanpage Nấc 4 (`packs/cskh/index.js:124,159`), nhận diện thụ động `DN_BAN`/`CA_NHAN` + 6 mẫu phản đối + lọc câu hỏi cấm (`core/triage-router.js:91,165`), nối `core/receptionist-brain.js` (`258` dòng), `services/webchat-demo/neural-wiring.js` (`199` dòng), `services/omnichannel/server.js` (`285` dòng) và bổ sung `8` thẻ sạch `cf-hm-201-01..08` (`190` thẻ `phienBan: "2.3.0"`, `core/knowledge/oz-cortex-sach.json:1`, `core/oz-cortex-adapter.js:1`).
+- **Tài liệu & kiểm thử:** cập nhật `docs/ROADMAP.md`, `docs/tech-radar.json`, `docs/wiki/{quan-he-vps-201,an-toan,tien-do,log}.md`, nâng bộ `test/core/cortex-*.test.mjs` và thêm `test/core/hermes-bui-tam-fange-056.test.mjs:1`.
 
 ## 2026-12-06 — Spec 055 (`055-cortex-w02-182-the-sach`, nền `91dc1a6`, `CORTEX-W02`)
 
