@@ -33,7 +33,7 @@ const collectArgHs = (root, tool = '') => { const out = [], st = [[root, '', fal
     if (typeof val === 'object') { if (seen.has(val)) continue; seen.add(val); const arr = Array.isArray(val), es = arr ? val : Object.entries(val);
       if (es.length >= 2 && es.length <= 16) { const ds = leafNums(val, ex), j = ds.length >= 2 ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3; if (j.length >= minL && j.length <= 10) pushHs(out, j); }
       for (let i = es.length - 1; i >= 0; i--) if (arr) st.push([es[i], key, hsKey, ex]); else if (ex || !isSmallPage(es[i][0], es[i][1])) st.push([es[i][1], es[i][0], true, ex]); continue; }
-    const rawStr = cleanArg(val), str = !ex && DOC_TOOL_RE.test(tool) && DOC_KEY_RE.test(key) ? rawStr.replace(DATE_DOC_RE, ' ') : rawStr, rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; }), nr = normVi(rest);
+    if (typeof val === 'string' && !/[\d\u0080-\uFFFF]/.test(val)) continue; const rawStr = cleanArg(val); if (!/\d/.test(rawStr)) continue; const str = !ex && DOC_TOOL_RE.test(tool) && DOC_KEY_RE.test(key) ? rawStr.replace(DATE_DOC_RE, ' ') : rawStr, rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; }), nr = normVi(rest);
     for (const m of str.matchAll(/(?<!\d)\d+(?:[\s.,/*_+:;~|–—\u2212'"()#@=&[\]!\x60\\^%{}*]+\d+){1,9}(?!\d)/g)) pushHs(out, m[0].replace(/\D/g, ''));
     if (hsKey) for (const m of nr.matchAll(/(?<!\d)\d{2,3}(?=x*(?![\da-z]))/gi)) if (ex || !UNIT_TAIL_RE.test(nr.slice(m.index + m[0].length))) pushHs(out, m[0]);
     for (const m of rest.matchAll(/(?<!\d)\d{4,10}(?!\d)/g)) pushHs(out, m[0]);
