@@ -1,11 +1,13 @@
 // Che bí mật khỏi log và phát hiện nội dung không được phép lộ ra khách (contracts/send-gate.md, mục 7).
 import { timKhoangStk } from './sanitizer.js';
 
-const TOKEN_BODY = String.raw`(?:\\?["'](?!\*{3}(?:\\?["'])?(?:$|[\s"',;)\]}]))[^\s"',;)\]}\[\\]+(?:\\?["'])?[^\s"',;)\]}\[\\]*|(?!\*{3}(?:\\?["'])?(?:$|[\s"',;)\]}]))[^\s"',;)\]}\[\\]+)`;
+const NOT_MASKED = String.raw`(?!(?:\\?"\*{3}\\?"|\\?'\*{3}\\?'|\*{3})(?:$|[\s"',;)\]}\[\\]))`;
+const TOKEN_BODY = String.raw`${NOT_MASKED}(?:\\"(?:\\\\|[^\s"',;)\]}\[\\])+(?:\\"[^\s"',;)\]}\[\\]*)?|\\'(?:\\\\|[^\s"',;)\]}\[\\])+(?:\\'[^\s"',;)\]}\[\\]*)?|"(?:\\[^\r\n]|[^\s"',;)\]}\[\\])+(?:"[^\s"',;)\]}\[\\]*)?|'(?:\\[^\r\n]|[^\s"',;)\]}\[\\])+(?:'[^\s"',;)\]}\[\\]*)?|[^\s"',;)\]}\[\\]+)`;
 const BEARER = new RegExp(`\\bBearer\\s+${TOKEN_BODY}`, 'gi');
-const AUTH_HEADER_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(authorization(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?(?:Basic|Token)\\s+)${TOKEN_BODY}`, 'giu');
+const AUTH_HEADER_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))(authorization(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["'])?(?:Basic|Token|ApiKey|Digest)\\s+)${TOKEN_BODY}`, 'giu');
 const COOKIE_HEADER_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:set-)?cookie(?:\\?["'])?\s*:\s*)(?:(\\?")(?!\*{3}(?:\\?")?(?:$|[\s"',;)\]}]))(?=(?:\\.|[^\r\n"\\])*=)(?:\\.|[^\r\n"\\])+|(\\?')(?!\*{3}(?:\\?')?(?:$|[\s"',;)\]}]))(?=(?:\\.|[^\r\n'\\])*=)(?:\\.|[^\r\n'\\])+|(?!\s*(?:\\?["']|\*{3}(?:$|[\s"',;)\]}])))(?=[^\r\n]*=)[^\r\n]+)/giu;
-const SECRET_KV_RE = /(?:(?<![\p{L}\p{N}_-])|(?<=\\[nrt]))((?:x-(?:goog-api-key|api-key|auth-token)|api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?key|auth[_-]?token|session(?:[_-]?(?:id|token|key))?|connect\.sid|token|secret|password|passwd|pwd)(?:\\?["'])?\s*[:=]\s*(?:\\?["']){0,2})(?!\*{3}(?:\\?["']){0,2}(?:$|[\s"',;)\]}]))(?!(?<!["'])[A-Za-z]+(?:\.[A-Za-z]+)+(?![\p{L}\p{N}_-]))(?:(?=[^\s"',;)\]}{\[<>&\\]*\d)[^\s"',;)\]}{\[<>&\\]{6,}|[^\s"',;)\]}{\[<>&\\]{10,}|[A-Za-z0-9_#?-]+\*{2,}[A-Za-z0-9_#?-]+[^\s"',;)\]}{\[<>&\\]*|[A-Za-z0-9_#?-]{2,}\*{2,}[^\s"',;)\]}{\[<>&\\]*|\*{2,}[A-Za-z0-9_#?-]{2,}[^\s"',;)\]}{\[<>&\\]*)/giu;
+const KV_ATOM = String.raw`(?:[^\s"',;)\]}{\[<>&\\]|\\["'\\](?!["'](?:$|[\s,;)\]}\[<>&]))|["'](?![\s,;)\]}\[<>&\\]|$))`;
+const SECRET_KV_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}_-])|(?<=\\\\[nrt]))((?:x-(?:goog-api-key|api-key|auth-token)|api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|id[_-]?token|private[_-]?key|auth[_-]?token|session(?:[_-]?(?:id|token|key))?|connect\\.sid|token|secret|password|passwd|pwd)(?:\\\\?["'])?\\s*[:=]\\s*(?:\\\\?["']){0,2})(?!\\*{3}(?:\\\\?["']){0,2}(?:$|[\\s"',;)\\]}]))(?!(?<!["'])[A-Za-z]+(?:\\.[A-Za-z]+)+(?![\\p{L}\\p{N}_-]))(?:(?=${KV_ATOM}*\\d)${KV_ATOM}{6,}|${KV_ATOM}{10,}|[A-Za-z0-9_#?-]+\\*{2,}[A-Za-z0-9_#?-]+[^\\s"',;)\\]}{\\[<>&\\\\]*|[A-Za-z0-9_#?-]{2,}\\*{2,}[^\\s"',;)\\]}{\\[<>&\\\\]*|\\*{2,}[A-Za-z0-9_#?-]{2,}[^\\s"',;)\\]}{\\[<>&\\\\]*)`, 'giu');
 const BOT_TOKEN = /\bbot[0-9]+:[A-Za-z0-9_-]+/gi;
 const KNOWN_SECRET_RE = /(?<![\p{L}\p{N}])(?:AIza[A-Za-z0-9_-]{30,}|sk-[\w-]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_-]{12,}|EAA[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})(?![\p{L}\p{N}])/gu;
 const LONG_RUN = /[A-Za-z0-9+/_]{32,}={0,2}/g;
@@ -14,19 +16,19 @@ const ENC_DELIM = '3[aAdDfF]|26|23|3[bB]|2[fF]|5[cC]|20|09';
 const pPre = (t) => `(?:\\/(?:home|opt|Users)(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))${t}|[A-Za-z](?::|%(?:25)?3[aA])(?:\\\\|\\/|%(?:25)?(?:5[cC]|2[fF]))${t})`;
 const pRaw = (t) => `(?:\\\\|%(?:25)?(?:2[fF]|5[cC]))(?:home|opt|Users)(?:\\/|\\\\|%(?:25)?(?:2[fF]|5[cC]))${t}`;
 const PATH = new RegExp(`(?:^|[\\s@"'(=:?&/;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('')}|${pRaw('')}`);
-const INTERNAL_PATH_RE = new RegExp(`(^|[\\s@"'(=:/?&;+\\[]|%(?:25)?(?:${ENC_DELIM}))${pPre('[^\\s"\'(),;\\]]*')}|${pRaw('[^\\s"\'(),;\\]]*')}`, 'g');
-const INTERNAL_URL_PATH_RE = new RegExp(`([/@=:(?&;+\\[]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#?\\s"\'()\\]]*')}|${pRaw('[^&#?\\s"\'()\\]]*')}`, 'g');
+const INTERNAL_PATH_RE = new RegExp(`(^|[\\s@"'(=:/?&;+\\[\\\\]|%(?:25)?(?:${ENC_DELIM}))${pPre('[^\\s"\'(),;\\]]*')}|${pRaw('[^\\s"\'(),;\\]]*')}`, 'g');
+const INTERNAL_URL_PATH_RE = new RegExp(`([/@=:(?&;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#?\\s"\'()\\]]*')}|${pRaw('[^&#?\\s"\'()\\]]*')}`, 'g');
 // Chỉ `at <tên> (<đường dẫn>:dòng:cột)` hoặc `at <tệp>.js|mjs|cjs:dòng:cột`; "at 9:30:00" không tính.
-const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/;
+const STACK = /\bat\s+(?:async\s+)?[^\s()]+\s+\([^()\s]+:\d+:\d+\)|\bat\s+[^\s()]+\.(?:js|mjs|cjs):\d+:\d+/g;
 // Dạng token rõ ràng; chuỗi dài chung chung xét riêng (phải có cả chữ và số).
 const SECRET_SHAPES = new RegExp(`${BEARER.source}|\\bbot\\d+:[\\w-]+|\\bAIza[A-Za-z0-9_-]{30,}|\\bsk-[\\w-]{16,}|\\bxox[baprs]-[A-Za-z0-9-]{10,}|\\bgh[pousr]_[A-Za-z0-9_]{16,}|\\bglpat-[A-Za-z0-9_-]{12,}|\\bEAA[A-Za-z0-9]{20,}|\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}`, 'i');
 const U_ = '(?:[_-]|%(?:25)?5f)';
 const SECRET_QUERY_RE = new RegExp(`((?:[?&#;=]|%(?:25)?(?:3[df]|26|23|3b))(?:access${U_}token|refresh${U_}?token|id${U_}?token|x-auth-token|auth${U_}?token|private${U_}?key|token|secret|client${U_}?secret|password|passwd|pwd|x-api-key|apikey|api${U_}?key|session(?:${U_}?id|${U_}?token|${U_}?key)?|cookie|connect\\.sid|sid|jwt|auth|signature|sig|x-amz-(?:signature|security-token|credential))(?:[=:]|%(?:25)?3[ad]))(?!\\*{3}(?:[&#;\\s,;"']|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%&#;\\s,;"']|%(?!(?:25)?(?:3[bf]|26|23)))+`, 'gi');
 const PII_QUERY_RE = new RegExp(`((?:[?&#;=]|%(?:25)?(?:3[df]|26|23|3b))(?:passport(?:${U_}?(?:no|num(?:ber)?|id))?|ho${U_}?chieu|cccd|cmnd|mst|stk|account${U_}?no|tk(?=(?:[=:]|%(?:25)?3[ad])[A-Za-z]{0,4}\\d{6,}))(?:[=:]|%(?:25)?3[ad]))(?!\\*{3}(?:[&#;\\s,;"']|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%&#;\\s,;"']|%(?!(?:25)?(?:3[bf]|26|23)))+`, 'gi');
-const URL_BEARER_RE = /(?:(?<![A-Za-z0-9_])|(?<=%(?:25)?(?:3[adf]|26|23|3b|2[0bf]|09)))(Bearer(?:\+|%(?:25)?(?:2[0b]|09))+)(?!\*{3}(?:[?&#;\s,;"'\[\])}]|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%?&#;\s,;"'\[\])}]|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
+const URL_BEARER_RE = /(?:(?<![A-Za-z0-9_])|(?<=%(?:25)?(?:3[adf]|26|23|3b|2[0bcf]|09)))(Bearer(?:\+|%(?:25)?(?:2[0b]|09))+)(?!\*{3}(?:[?&#;\s,;"'\[\])}\\]|%(?:25)?(?:3[bf]|26|23)|$))(?:[^%?&#;\s,;"'\[\])}\\]|%(?!(?:25)?(?:3[bf]|26|23)))+/gi;
 const URL_TAIL = '(?:[^\\s"\'<>,;|]|;(?!\\s))';
-const URL_TLDS = 'com|vn|net|org|cn|io|co|xyz|info|biz|me|app|dev|site|online|shop|top|cc|ai|edu|gov|uk|de|jp|kr|sg|hk|tw';
-const URL_RE = new RegExp(`https?:\\/\\/${URL_TAIL}+|(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d{1,5}|\\/|%(?:25)?2[fF])${URL_TAIL}*|\\[(?=[^\\]]*:)[0-9a-fA-F:]+\\](?::\\d{1,5}|\\/|%(?:25)?2[fF])${URL_TAIL}*|(?<![@\\p{L}\\p{N}._-])[\\w.-]+\\.(?:${URL_TLDS})(?![\\p{L}\\p{N}_-])${URL_TAIL}*`, 'giu');
+const URL_TLDS = 'com|vn|net|org|cn|io|co|xyz|info|biz|me|app|dev|site|online|shop|top|cc|ai|edu|gov|uk|de|jp|kr|sg|hk|tw|fr|ru|eu|local';
+const URL_RE = new RegExp(`https?:\\/\\/${URL_TAIL}+|(?<![\\d.])(?:\\d{1,3}\\.){3}\\d{1,3}(?:(?::|%(?:25)?3[aA])\\d{1,5}|\\/|%(?:25)?2[fF])${URL_TAIL}*|\\[(?=[^\\]]*:)[0-9a-fA-F:.]+(?:%[a-zA-Z0-9_.-]+)?\\](?:(?::|%(?:25)?3[aA])\\d{1,5}|\\/|%(?:25)?2[fF])${URL_TAIL}*|(?<![@\\p{L}\\p{N}._-])[\\w.-]+\\.(?:${URL_TLDS})(?![\\p{L}\\p{N}_-])${URL_TAIL}*`, 'giu');
 const URL_SPLIT_RE = new RegExp(`(${URL_RE.source})`, 'giu');
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const UUID_SPLIT_RE = /(\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b)/gi;
@@ -34,7 +36,7 @@ const SKIP_RE = new RegExp(`${URL_RE.source}|${UUID_RE.source}`, 'giu');
 
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const DOC_KW_RE = /(?:(?<![\p{L}\p{N}])|(?<=\\[nrt]))((?:cccd|cmnd|c[aă]n\s+c[uư][oớ]c(?:\s+c[oô]ng\s+d[aâ]n)?|[đd][iị]nh\s+danh(?:\s+c[aá]\s+nh[aâ]n)?)(?:\s+(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà)){0,3}(?:["']?\s*[:#=-]\s*["']?|[^\S\n]+["']?))(?!\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?)(?:\d[\s.-]*){8,11}\d(?![\p{L}\d]|\.\d)/giu;
-const PASSPORT_KW_RE = /(?:(?<![\p{L}\p{N}])|(?<=\\[nrt]))((?:passport(?:[_-]?(?:no|num(?:ber)?|id))?|h[oộ][\s_-]+chi[eế]u)(?:(?:[^\S\n]*[:#=-]\s*|\s+)(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà|no\.?|num(?:ber)?\.?|id\.?)){0,3}(?:["']?\s*[:#=-]\s*["']?|(?<=\.)[^\S\n]*["']?|[^\S\n]+["']?))(?:[A-Z]{1,2}[\s.-]?\d{6,9}|\d{7,12})(?![\p{L}\d])/giu;
+const PASSPORT_KW_RE = /(?:(?<![\p{L}\p{N}])|(?<=\\[nrt]))((?:passport(?:[_-]?(?:no|num(?:ber)?|id))?|h[oộ][\s_-]+chi[eế]u)(?:(?:[^\S\n]*[:#=-]\s*|\s+)(?:c[uủ]a|s[oố]|l[aà]|kh[aá]ch|h[aà]ng|anh|ch[iị]|em|m[iì]nh|b[ạa]n|ông|bà|no\.?|num(?:ber)?\.?|id\.?)){0,3}(?:["']?\s*[:#=-]\s*["']?|(?<=\.)[^\S\n]*["']?|[^\S\n]+["']?))(?:[A-Z]{1,2}(?:[ \t.-]*\d){6,9}|(?!\d{4}\.\d{2}\.\d{2}(?:\.\d{2})?)(?:\d[ \t.-]*){6,11}\d)(?![\p{L}\d]|\.\d)/giu;
 const CCCD_SPACED_RE = /(?<![\p{L}\d.])0\d{2}[\s.-]\d{3}[\s.-]\d{3}[\s.-]\d{3}(?![\p{L}\d]|\.\d)(?!\s*(?:đ|vn[dđ]|đồng|usd|t[eệ]|rmb|kg|g|mg|mm|cm|m|km|w|kw|v|kv|a|hz|l[ií]t|ml|cbm|m3|t[aấ]n|c[aá]i|chi[eế]c|b[oộ]|%)(?![\p{L}\p{N}]))/giu;
 const DOC12_RE = /(?<![\p{L}\d.])\d{12}(?![\p{L}\d]|\.\d)/gu;
 const MST_BRANCH_RE = /(?<![\d.])\d{10}-\d{3}(?![\d]|\.\d)/g;
@@ -44,7 +46,7 @@ const MST_KW_RE = new RegExp(`(?:(?<![\\p{L}\\p{N}])|(?<=\\\\[nrt]))(mst|m[aã]\
 const MST_TAIL_RE = new RegExp(`${MST_NUM}$`);
 const CUSTOMS_DOC_CTX_RE = /(?:t[oờơ]\s*khai|m[aã]\s*hs|hs\s*code|nh[oó]m\s*hs|m[aã]\s*h[aà]ng)(?:\s*tk)?\s*[:#-]?\s*$/iu;
 const URL_CCCD_Q_RE = /(?<!\d)0\d{11}(?!\d)/g;
-const URL_CCCD_PATH_RE = /([/:_;=.-]|%(?:25)?(?:2[fF]|3[bB])|(?:\/|;|%(?:25)?(?:2[fF]|3[bB]))(?![0-9a-f]{16,}(?![\p{L}\d]))[a-zA-Z]{1,24}[0-9=:._-]?)0\d{11}(?![\p{L}\d])/gu;
+const URL_CCCD_PATH_RE = /([/:_;=.-]|%(?:25)?(?:2[fF]|3[aAbBdD])|(?:\/|;|%(?:25)?(?:2[fF]|3[aAbBdD]))(?![0-9a-f]{16,}(?![\p{L}\d]))[a-zA-Z]{1,24}(?:[0-9]{1,4}|[=:._-])?)0\d{11}(?![\p{L}\d])/gu;
 const ECOM_HOSTS = /(?:^|\.)(?:1688|taobao|tmall|alicdn|alibaba)\.com$/i;
 const isEcomCccdSegment = (head, offset) => {
   if (!/\/imgextra(?:\/[^/?#]*)?$|\/(?:offer|item|product|goods)$/i.test(head.slice(0, offset))) return false;
@@ -56,16 +58,16 @@ const looksSecret = (run) => /\d/.test(run) && /[A-Za-z]/.test(run);
 const hasMatch = (re, s) => { re.lastIndex = 0; return re.test(s); };
 const isCustomsCtx = (str, offset) => CUSTOMS_DOC_CTX_RE.test(str.slice(Math.max(0, offset - 32), offset));
 
-const URL_TAIL_PATH_RE = new RegExp(`(^|[?&#=:(@/;+\\[]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#\\s"\'()\\]]*')}|${pRaw('[^&#\\s"\'()\\]]*')}`, 'g');
+const URL_TAIL_PATH_RE = new RegExp(`(^|[?&#=:(@/;+\\[\\\\]|(?<=%(?:25)?(?:${ENC_DELIM})))${pPre('[^&#\\s"\'()\\]]*')}|${pRaw('[^&#\\s"\'()\\]]*')}`, 'g');
 const scrubQuery = (urlPart) => {
   const u = urlPart.replace(URL_BEARER_RE, '$1***'), q = u.search(/[?#;]|%(?:25)?(?:3f|26|23|3b)/i);
-  const head = (q < 0 ? u : u.slice(0, q)).replace(INTERNAL_URL_PATH_RE, '$1***');
+  const head = (q < 0 ? u : u.slice(0, q)).replace(INTERNAL_URL_PATH_RE, '$1***').replace(SECRET_QUERY_RE, '$1***').replace(PII_QUERY_RE, '$1***');
   if (q < 0) return head;
   return head + u.slice(q).replace(SECRET_QUERY_RE, '$1***').replace(PII_QUERY_RE, '$1***').replace(EMAIL_RE, '[EMAIL]').replace(URL_CCCD_Q_RE, '***').replace(URL_TAIL_PATH_RE, '$1***').replace(LONG_RUN, (m) => (looksSecret(m) ? '***' : m));
 };
 const scrubUrlPath = (urlPart) => {
   const q = urlPart.search(/[?#;]|%(?:25)?(?:3f|26|23|3b)/i), head = q < 0 ? urlPart : urlPart.slice(0, q);
-  const cleanHead = head.replace(INTERNAL_URL_PATH_RE, '$1***').replace(URL_CCCD_PATH_RE, (m, sep, offset) => (isEcomCccdSegment(head, offset) ? m : `${sep}***`)).replace(EMAIL_RE, '[EMAIL]');
+  const cleanHead = head.replace(INTERNAL_URL_PATH_RE, '$1***').replace(URL_CCCD_PATH_RE, (m, sep, offset) => (isEcomCccdSegment(head, offset) ? m : `${sep}***`)).replace(PII_QUERY_RE, '$1***').replace(EMAIL_RE, '[EMAIL]');
   if (q < 0) return cleanHead;
   return cleanHead + urlPart.slice(q).replace(PII_QUERY_RE, '$1***').replace(EMAIL_RE, '[EMAIL]').replace(URL_CCCD_Q_RE, '***').replace(URL_TAIL_PATH_RE, '$1***');
 };
@@ -96,7 +98,7 @@ function redactSeg(part, { preserveCustomsDoc = false, maskSpacedOnly = false, i
 /** Chỉ che bí mật/token và đường dẫn nội bộ (giữ nguyên URL và số nghiệp vụ, vẫn che token/PII trong query/fragment URL). */
 export function redactSecrets(s) {
   const step1 = String(s ?? '').replace(SECRET_QUERY_RE, '$1***').replace(URL_BEARER_RE, '$1***').replace(BEARER, 'Bearer ***')
-    .replace(AUTH_HEADER_RE, '$1***').replace(COOKIE_HEADER_RE, '$1$2$3***').replace(SECRET_KV_RE, '$1***').replace(BOT_TOKEN, 'bot***').replace(KNOWN_SECRET_RE, '***');
+    .replace(AUTH_HEADER_RE, '$1***').replace(COOKIE_HEADER_RE, '$1$2$3***').replace(SECRET_KV_RE, '$1***').replace(BOT_TOKEN, 'bot***').replace(KNOWN_SECRET_RE, '***').replace(STACK, 'at [STACK]');
   return step1.split(URL_SPLIT_RE).map((part, i) => (
     i % 2 === 1 ? scrubQuery(part) : part.replace(INTERNAL_PATH_RE, '$1***').replace(LONG_RUN, (m) => (looksSecret(m) ? '***' : m))
   )).join('');
@@ -153,7 +155,7 @@ function hasUrlPii(text) {
 export function findLeak(s, banned = []) {
   const text = String(s ?? '');
   if (PATH.test(text)) return 'path';
-  if (STACK.test(text)) return 'stack';
+  if (hasMatch(STACK, text)) return 'stack';
   if (hasMatch(BOT_TOKEN, text) || hasMatch(KNOWN_SECRET_RE, text) || hasMatch(SECRET_QUERY_RE, text) || hasMatch(URL_BEARER_RE, text)) return 'secret';
   if (SECRET_SHAPES.test(text) || hasMatch(AUTH_HEADER_RE, text) || hasMatch(COOKIE_HEADER_RE, text) || hasMatch(SECRET_KV_RE, text)) return 'secret';
   const noUrl = text.replace(URL_RE, ' ');

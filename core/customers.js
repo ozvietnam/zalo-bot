@@ -32,7 +32,7 @@ export function extractPhone(text, companyPhones = new Set()) {
   const company = new Set([...(companyPhones ?? new Set())].map(normCompanyPhone).filter(Boolean));
   const src = String(text ?? '')
     .normalize('NFKC')
-    .replace(/\(\s*(\+?\d{2,5})\s*\)(?=\s*(?:\(\s*0\s*\)|\d))/g, '$1 ')
+    .replace(/\(\s*(\+?)\s*(\d{2,5})\s*\)(?=\s*(?:\(\s*0\s*\)|\d))/g, '$1$2 ')
     .replace(INTL_ZERO_PAREN_RE, '$1 ')
     .replace(EXT_KEYWORD_RE, ' ');
   // Mỗi "chạy" là một dãy số, các số trong chạy có thể nối bằng `.` `-` hoặc khoảng trắng.

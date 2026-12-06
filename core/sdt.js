@@ -59,7 +59,10 @@ export const isDomestic = (d) => d.length === 10 && d[0] === '0' && '35789'.incl
 /** SĐT quốc tế hợp lệ: `84` + 9 số (tổng 11 số) -> `0` + 9 số. */
 export const isInternational = (d) => d.length === 11 && d.startsWith('84') && '35789'.includes(d[2]);
 const VN_84_RE = /^84(?:3[2-9]|5[25689]|7[06-9]|8[1-9]|9\d)/;
+const VN_84_12_RE = /^84(?:2\d|0(?:3[2-9]|5[25689]|7[06-9]|8[1-9]|9\d))/;
 const HS_CH84_RE = /^84(?:0[1-9]|[1-7]\d|8[0-7])$/;
+const HS_44_11_RE = /^84(?:70\.1000|79\.8900)$/;
+const HS_44_12_RE = /^8421\.(?:1[129]|2[1239]|3[129]|9[19])(?:00|10|19|20|90|99)$|^8424\.(?:10|20|30|4[19]|8[29]|90)(?:00|90)$|^8428\.(?:1000|2000|3[123]00|39(?:10|90)|4000|6000|9000)$/;
 
 /** Chuẩn hoá dãy chữ số thành SĐT `0...` nếu hợp lệ (nội địa 10/11 số hoặc quốc tế 84/840/0084/00840); ngược lại null. */
 export function matchPhoneDigits(d, coMaHs = false) {
@@ -86,21 +89,24 @@ const CHAY = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
 export function batDauBangMaHs(nhom, i, j, seps = []) {
   const full = nhom.slice(i, j + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('');
   const g0 = typeof nhom[i] === 'string' ? nhom[i] : nhom[i].d;
+  const isVn422 = (full.length === 11 && VN_84_RE.test(full))
+    || (full.length === 12 && VN_84_12_RE.test(full))
+    || (full.length === 13 && /^8402/.test(full));
   for (let k = i; k <= j; k += 1) {
     const seg = nhom.slice(i, k + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('.');
     if (looksLikeHsCode(seg)) {
       if (seg.startsWith('84') && !HS_CH84_RE.test(seg.slice(0, 4))) continue;
-      if (k === i + 2 && full.length === 11 && VN_84_RE.test(full)) {
-        if (seps[i]?.trim() === '.' && seps[i + 1]?.trim() === '.') return true;
+      if (k === i + 2 && isVn422) {
+        if (seps[i]?.trim() === '.' && seps[i + 1]?.trim() === '.' && (j === k || seps[i + 2]?.trim() !== '.')) return true;
         continue;
       }
       return true;
     }
     if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0')) {
       if (seg.startsWith('84') && !HS_CH84_RE.test(g0)) continue;
-      if (full.length === 11) { if (!VN_84_RE.test(full) || /(?:00|90)$/.test(seg)) return true; continue; }
+      if (full.length === 11) { if (!VN_84_RE.test(full) || HS_44_11_RE.test(seg)) return true; continue; }
       if (/^840[235789]/.test(full)) continue;
-      if (/^842[48]/.test(full)) { if (/(?:00|90)$/.test(seg)) return true; continue; }
+      if (full.length === 12 && /^842\d/.test(full)) { if (HS_44_12_RE.test(seg)) return true; continue; }
       return true;
     }
   }
@@ -159,7 +165,7 @@ function spansTrong(src, allow = null) {
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
         if (d.length > 15) break; // số > 15 chữ số không phải SĐT
         // Chỉ lát bắt đầu bằng `84` mới cần biết nó có bắt đầu bằng mã HS không.
-        const hasPlus = nhom[i].s > 0 && scanSrc[nhom[i].s - 1] === '+';
+        const hasPlus = nhom[i].s > 0 && (scanSrc[nhom[i].s - 1] === '+' || (i === 0 && /\(\s*\+\s*$/.test(scanSrc.slice(Math.max(0, nhom[i].s - 6), nhom[i].s))));
         const coMaHs = !hasPlus
           && (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
           && batDauBangMaHs(nhom, i, j, seps);
@@ -181,12 +187,18 @@ function spansTrong(src, allow = null) {
   }
   // "+84 …" và "(+84) …" / "(024) …": che luôn `+` và `(` mở nếu `)` nằm gọn trong khoảng che.
   for (const sp of spans) {
-    if (sp[0] > 0 && scanSrc[sp[0] - 1] === '+' && scanSrc.startsWith('84', sp[0])) sp[0] -= 1;
-    if (sp[0] > 0 && scanSrc[sp[0] - 1] === '(') {
+    if (scanSrc.startsWith('84', sp[0])) {
+      let p = sp[0];
+      while (p > 0 && /\s/.test(scanSrc[p - 1])) p -= 1;
+      if (p > 0 && scanSrc[p - 1] === '+' && (p === sp[0] || /\(\s*$/.test(scanSrc.slice(Math.max(0, p - 6), p - 1)))) sp[0] = p - 1;
+    }
+    let q = sp[0];
+    while (q > 0 && /\s/.test(scanSrc[q - 1])) q -= 1;
+    if (q > 0 && scanSrc[q - 1] === '(') {
       let depth = 1;
       for (let k = sp[0]; k < sp[1]; k += 1) {
         if (scanSrc[k] === '(') depth += 1;
-        else if (scanSrc[k] === ')' && --depth === 0) { sp[0] -= 1; break; }
+        else if (scanSrc[k] === ')' && --depth === 0) { sp[0] = q - 1; break; }
       }
     }
   }

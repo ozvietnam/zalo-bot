@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: b95daf4
 > Cập nhật: 2026-12-06 · commit: f62bada
 > Cập nhật: 2026-12-06 · commit: 15ef0aa
 > Cập nhật: 2026-12-06 · commit: 91de584
@@ -46,6 +47,15 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-06 — Spec 044 (Vá biên Vòng 19 — `ZALO-R18-01..04` & `ZALO-R18-DOCS`, đối chiếu từ commit `b95daf4`)
+
+- **Lý do:** Đóng dứt điểm `4` nhóm khe hở mới và `3` điểm trôi dòng tài liệu từ báo cáo tái kiểm độc lập Vòng 18 (`f62bada`, `oz/oz-kiem-dinh`) áp lên nền `main @ b95daf4`:
+  - `ZALO-R18-01` (`core/redact.js`): thêm `NOT_MASKED` + hậu tố `[`/`\n`/thoát ngoặc trong `TOKEN_BODY` & `KV_ATOM` trong `SECRET_KV_RE`, mở `AUTH_HEADER_RE` (`ApiKey|Digest`), `URL_BEARER_RE` (`%2c`), `INTERNAL_*` (`\\`), che `SECRET_QUERY_RE`/`PII_QUERY_RE` trên `head` (`%3d`/`%253d`), che khung `STACK` tương đối `at [STACK]`, mở rộng `URL_TLDS`/IPv6/port `%3a`, `URL_CCCD_PATH_RE` & `PASSPORT_KW_RE`.
+  - `ZALO-R18-02` (`core/quyen-tool-policy.js`, `core/text.js`, `packs/cskh/router.js`): mở rộng `INV_RE` (giữ `\uFE0F` sau emoji), vá `isSpaceHtmlTag`/`HTML_TAG_RE`/`stripAngleAndCtrl` (chặn `< details open>` mà giữ `x < y> z`/`gia < link > tham khao`/`A<B/C`), mở `HS_BODY` (`3+3+2`/`3+2+3`/`\n`), miễn bảng Markdown `| 1000 | 2000 |`/`Nhóm sản phẩm ... 08:00`/`Mức 1 bảng chi tiết`, vá `FX_TAIL_NO`/`BANK_NEG` (`chẳng/đừng`/báo giá tệ vs giá tệ hơi cao), tách chuẩn `Denier` `10000D`/`15.000D`/`600d` khỏi `còn/giảm/chỉ khoảng 500d`, mở SHTT `"giả"`/`3m` mũ-phụ kiện và gỡ oan `bàn 3M`/`thanh nhôm 3M`/`vách ngăn chống cháy 3M`.
+  - `ZALO-R18-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): chặn `19` đường `EXFIL` (`rawClean`, `%XX` decode, Nga/Ý/Bồ/Thái, `canon`/`playbook`/`persona`/`source code`, `sameFeatClause` `paste`/`trình bày`/`leak`), vá `5+4` `OFFICE_ASK_RE` & `7+6` `PURE_SPEC`, sửa lỗi tự cho phép mã thẻ cấm trong `buildHsForbidder`, `cleanArg` `\p{Nd}`, `collectArgHs` `O(N)` tới `100000` nút & `nm|phut|lux`.
+  - `ZALO-R18-04` (`core/sdt.js`, `core/customers.js`): siết `batDauBangMaHs` (`4+2+2` kiểm đủ `seps[i+2]`, `840[235789]`, `4+4` phân nhóm Ch.84 thật) & che trọn `( +84 ) 81.80.00.123` -> `'***'`.
+  - `ZALO-R18-DOCS`: đồng bộ `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/tasks.md`, `specs/044-va-bien-vong-19/*`, cập nhật `commit: b95daf4` & 3 bộ TDD mới `*-v19-044.test.mjs`.
+
 ## 2026-12-06 — Spec 043 (Lệnh Kiến trúc `ORD-2026-12-05-02` `0-dep`, đối chiếu từ commit `f62bada`)
 
 - **Lý do:** Triển khai đầy đủ các hạng mục xuất khẩu đa khách thuê `0-dep` của `ORD-2026-12-05-02` (`oz/oz-tech-radar`) mà giữ nguyên `SQLite` đơn nút + `'2025-06-18'` mặc định, không sửa tệp test cũ:
@@ -59,7 +69,7 @@ Quy ước:
   - `ZALO-R17-02` (`core/quyen-tool-policy.js`, `core/text.js`, `packs/cskh/router.js`): khử `INV_RE` trong `normCtrl`, giữ biểu thức toán nhiều từ trong `isSpaceHtmlTag`/`stripAngleAndCtrl`, mở `HS_BODY` (`+~/,`, `3+3+2`/`3+2+3`) + cửa sổ `96` ký tự `tailAfterKw`, thêm `isBigVnd`/`D` hoa/miễn `chỉ` & `giá của` ở `extractMoney`, mở SHTT `giả`, gỡ `4` ca `3M` oan (`RE_LEN_3M`, `dính -> dinh_keo`), thêm `chuyen` phủ định NH, loại `"báo giá tệ hôm nay giúp em với ạ"` khỏi thẻ `RMB` và thêm `thu 7` VP.
   - `ZALO-R17-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): siết `sameFeatClause` & mở rộng `normExfil` (`#%&?`, `EXFIL_SPLIT_RE`), `RAW_EXFIL_RE` (ZH/JA/KO), `EXFIL_PROMPT_RE` (ES/`decode base64`/context-leak); gỡ `lien he` trần khỏi `OFFICE_ASK_RE` và thêm `router`/`mực in`/kho ngoài/cảng/`ghé trao đổi`/`thứ 7`; thêm `gia cong xuat khau|dncx|kiem hoa|luong do` + giữ `_vat_act_`/`bom hoa chat`/`dau ra sao`; chuyển worklist không giới hạn tầng (`depth 514`), khử combining/`\u180E`, `@=&[]!`, bỏ `ds.some(p => p.length <= 2)`, `DATE_DOC_RE` chỉ `ngay|date`, bắt `90x`/`dau90`/`m90` và miễn đơn vị vật lý cho `!ex`.
   - `ZALO-R17-04` (`core/sdt.js`, `core/customers.js`): truyền `seps` vào `batDauBangMaHs` tách `Ch.84` `4+2+2` dấu `.` và `4+4` (`840x`/`842[48]`) mà vẫn giữ `84712345 678` -> `'***'`.
-  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/*`: cập nhật `commit: 15ef0aa`, sửa `core/quyen-tool-policy.js:25-26` tại `docs/wiki/an-toan.md:251`, sửa `:249,262` tại `docs/wiki/log.md`, đồng bộ số dòng & 3 bộ TDD mới `*-v18-042.test.mjs`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/*`: cập nhật `commit: 15ef0aa`, đồng bộ `core/quyen-tool-policy.js:25-26` tại `docs/wiki/an-toan.md:254`, đồng bộ `scripts/giam-sat/sc-002.js:52` tại `docs/wiki/an-toan.md:252,265` & `docs/wiki/log.md:72`, số dòng & 3 bộ TDD mới `*-v18-042.test.mjs`.
 
 ## 2026-12-06 — Spec 041 (Vá biên Vòng 17 — `ZALO-R16-01..04`, đối chiếu từ commit `91de584`)
 

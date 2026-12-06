@@ -11,31 +11,33 @@ const PAID_LABELS = { phan_loai_hs: 'phân loại mã HS bằng AI', sinh_mo_ta_
 const HAS_VI_DIAC_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 const CHUA_DONG_Y_RE = /\bchua_dong_y\b|(?:dieu\s+khoan|ban)\s+thu\s+nghiem|\bchua\s+dong\s+y\b[\s\S]{0,80}\b(?:dieu\s+khoan|thu\s+nghiem|cong\s+oz)|\bm\d+-\d{4}(?:-\d+)?\b|dau\s+moi\s+oz/;
 const isInternalLeak = (s) => { const t = String(s ?? '').replace(/\\+[nrt]/gi, ' '); return hasInternalTerms(t) || CHUA_DONG_Y_RE.test(normVi(t)); };
-const HS_SEP = String.raw`(?:\s*[.,/|:_–—\u2212;+~'"()#@=&[\]!-]+\s*|\s+)`, HS_GRP_RE = new RegExp(String.raw`(?<![\d.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:${HS_SEP}\d{2}){1,3}|\d{2}(?:${HS_SEP}\d{2}){1,4}|\d{2}${HS_SEP}\d{2}${HS_SEP}\d{4}|\d{3}${HS_SEP}\d{3}(?:${HS_SEP}\d{2})?|\d{3}${HS_SEP}\d{2}${HS_SEP}\d{3})(?!\d)`, 'g');
-const ARG_HS_RE = /(?<!\d)(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~'"()#@=&[\]!-]\d{2}){1,3}(?!\d)|(?<!\d)(?!19\d\d\/|20\d\d\/)\d{3,10}(?!\d)/g;
+const HS_SEP = String.raw`(?:\s*[.,/|:_–—\u2212;+~'"()#@=&[\]!\x60\\^%{}*-]+\s*|\s+)`, HS_GRP_RE = new RegExp(String.raw`(?<![\d.–—\u2212-])(?!19\d\d\s*[/.–—\u2212-]|20\d\d\s*[/.–—\u2212-])(?:\d{4}(?:${HS_SEP}\d{2}){1,3}|\d{2}(?:${HS_SEP}\d{2}){1,4}|\d{2}${HS_SEP}\d{2}${HS_SEP}\d{4}|\d{3}${HS_SEP}\d{3}(?:${HS_SEP}\d{2})?|\d{3}${HS_SEP}\d{2}${HS_SEP}\d{3})(?!\d)`, 'g');
+const ARG_HS_RE = /(?<!\d)(?!19\d\d\/|20\d\d\/)\d{4}(?:[./|:\s_–—\u2212;+~'"()#@=&[\]!\x60\\^%{}*-]\d{2}){1,3}(?!\d)|(?<!\d)(?!19\d\d\/|20\d\d\/)\d{3,10}(?!\d)/g;
 const SKIP_KEY_RE = /^(?:limit|offset|page|size|top_?k|gioi_?han)$/i, EXPLICIT_CODE_KEY_RE = /(?:ma|hs|code|chuong|chapter|heading|nhom|group|prefix|subheading|phan[_-]?nhom)/i, DOC_TOOL_RE = /^(?:tra_hieu_luc_van_ban|hoi_phap_luat)$/, DOC_KEY_RE = /^(?:ngay|date)$/i;
 const DATE_DOC_RE = /\b(?:19|20)\d{2}[/.-](?:0?[1-9]|1[0-2])[/.-](?:0?[1-9]|[12]\d|3[01])\b|\b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d{2}\b|\b\d{1,3}\/(?:19|20)\d{2}\/[\p{L}\p{M}0-9-]+\b/gu;
-const cleanArg = (v) => String(v).normalize('NFKC').replace(/[\u0300-\u036F\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD\u034F]/g, ''), isSmallPage = (k, v) => SKIP_KEY_RE.test(k) && (typeof v === 'number' || typeof v === 'string') && /^(?:0|[1-4]?\d|50)$/.test(cleanArg(v).trim());
+const ND_ZEROS = [0x660,0x6f0,0x7c0,0x966,0x9e6,0xa66,0xae6,0xb66,0xbe6,0xc66,0xce6,0xd66,0xde6,0xe50,0xed0,0xf20,0x1040,0x1090,0x17e0,0x1810,0x1946,0x19d0,0x1a80,0x1a90,0x1b50,0x1bb0,0x1c40,0x1c50,0xa620,0xa8d0,0xa900,0xa9d0,0xa9f0,0xaa50,0xabf0,0x104a0,0x10d30,0x10d40,0x11066,0x110f0,0x11136,0x111d0,0x112f0,0x11450,0x114d0,0x11650,0x116c0,0x116d0,0x116da,0x11730,0x118e0,0x11950,0x11bf0,0x11c50,0x11d50,0x11da0,0x11de0,0x11f50,0x16130,0x16a60,0x16ac0,0x16b50,0x16d70,0x1e140,0x1e2f0,0x1e4f0,0x1e5f1,0x1e950];
+const cleanArg = (v) => String(v).normalize('NFKC').replace(/[\u0300-\u036F\u061C\u115F\u1160\u180B-\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u00AD\u034F]/g, '').replace(/(?![0-9])\p{Nd}/gu, (c) => { const cp = c.codePointAt(0), z = ND_ZEROS.find((b) => cp >= b && cp <= b + 9); return z != null ? String(cp - z) : c; }), isSmallPage = (k, v) => SKIP_KEY_RE.test(k) && (typeof v === 'number' || typeof v === 'string') && /^(?:0|[1-4]?\d|50)$/.test(cleanArg(v).trim());
 const pickDigits = (s) => (String(s || '').match(/(?<![\d/])\d{4}(?:[.\s_-]\d{2}){1,2}|(?<![\d/])\b\d{6,8}\b/g) || []).map((x) => x.replace(/\D/g, ''));
-const UNIT_TAIL_RE = /^\s*(?:hz|khz|mhz|ghz|w|kw|mw|v|kv|mv|vdc|vac|a|ma|ah|mah|wh|kwh|kg|g|mg|cm|mm|m|km|ml|l|lit|cbm|m3|btu|rpm|bar|psi|pa|kpa|mpa|db|do|°|%)(?![a-z0-9])/i;
+const UNIT_TAIL_RE = /^\s*(?:hz|khz|mhz|ghz|w|kw|mw|v|kv|mv|vdc|vac|a|ma|ah|mah|wh|kwh|kg|g|mg|cm|mm|m|km|nm|um|ml|l|lit|cbm|m3|btu|rpm|bar|psi|pa|kpa|mpa|db|lux|lm|phut|giay|do|°|%)(?![a-z0-9])/i;
 const leafNums = (root, ex0 = false) => { const out = [], st = [[root, ex0]], seen = new Set(); let steps = 0;
-  while (st.length && steps++ < 10000) { const [v, ex] = st.pop(); if (v == null) continue;
-    if (typeof v !== 'object') { if ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(cleanArg(v).trim())) out.push(cleanArg(v).trim()); continue; }
+  while (st.length && steps++ < 1000) { const [v, ex] = st.pop(); if (v == null) continue;
+    if (typeof v !== 'object') { if ((typeof v === 'string' || typeof v === 'number') && /^\d{1,6}$/.test(cleanArg(v).trim())) { out.push(cleanArg(v).trim()); if (out.length > 16) return out; } continue; }
     if (seen.has(v)) continue; seen.add(v); const arr = Array.isArray(v), es = arr ? v : Object.entries(v);
+    if (es.length > 16) continue;
     for (let i = es.length - 1; i >= 0; i--) if (arr) st.push([es[i], ex]); else if (ex || !isSmallPage(es[i][0], es[i][1])) st.push([es[i][1], ex || EXPLICIT_CODE_KEY_RE.test(es[i][0])]); }
   return out; };
 const pushHs = (out, d) => { if (!d) return; out.push(d); if (d[0] === '0' && d.length >= 3) out.push(d.replace(/^0+/, '')); };
 const collectArgHs = (root, tool = '') => { const out = [], st = [[root, '', false, false]], seen = new Set(); let steps = 0;
-  while (st.length && steps++ < 10000) { const [val, key, inHsKey, inEx] = st.pop(); if (val == null) continue;
+  while (st.length && steps++ < 100_000) { const [val, key, inHsKey, inEx] = st.pop(); if (val == null) continue;
     const ex = inEx || EXPLICIT_CODE_KEY_RE.test(key), hsKey = inHsKey || (Boolean(key) && !isSmallPage(key, val));
     if (typeof val === 'object') { if (seen.has(val)) continue; seen.add(val); const arr = Array.isArray(val), es = arr ? val : Object.entries(val);
-      if (es.length >= 2 || val === root) { const ds = leafNums(val, ex), j = ds.length >= 2 ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3; if (j.length >= minL && j.length <= 10) pushHs(out, j); }
+      if (es.length >= 2 && es.length <= 16) { const ds = leafNums(val, ex), j = ds.length >= 2 ? ds.join('') : '', minL = ds.every((p) => p.length === 1) ? 2 : 3; if (j.length >= minL && j.length <= 10) pushHs(out, j); }
       for (let i = es.length - 1; i >= 0; i--) if (arr) st.push([es[i], key, hsKey, ex]); else if (ex || !isSmallPage(es[i][0], es[i][1])) st.push([es[i][1], es[i][0], true, ex]); continue; }
     const rawStr = cleanArg(val), str = !ex && DOC_TOOL_RE.test(tool) && DOC_KEY_RE.test(key) ? rawStr.replace(DATE_DOC_RE, ' ') : rawStr, rest = str.replace(HS_GRP_RE, (m) => { pushHs(out, m.replace(/\D/g, '')); return ' '; }), nr = normVi(rest);
-    for (const m of str.matchAll(/(?<!\d)\d(?:[\s.,/*_+:;~|–—\u2212'"()#@=&[\]!]+\d){1,9}(?!\d)/g)) pushHs(out, m[0].replace(/\D/g, ''));
+    for (const m of str.matchAll(/(?<!\d)\d+(?:[\s.,/*_+:;~|–—\u2212'"()#@=&[\]!\x60\\^%{}*]+\d+){1,9}(?!\d)/g)) pushHs(out, m[0].replace(/\D/g, ''));
     if (hsKey) for (const m of nr.matchAll(/(?<!\d)\d{2,3}(?=x*(?![\da-z]))/gi)) if (ex || !UNIT_TAIL_RE.test(nr.slice(m.index + m[0].length))) pushHs(out, m[0]);
     for (const m of rest.matchAll(/(?<!\d)\d{4,10}(?!\d)/g)) pushHs(out, m[0]);
-    for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) if (ex || m[0].length > 3 || !UNIT_TAIL_RE.test(normVi(part.slice(m.index + m[0].length)))) pushHs(out, m[0].replace(/\D/g, '')); } return out; };
+    for (const part of str.split(/[,\n]+/)) for (const m of part.matchAll(ARG_HS_RE)) if (ex || m[0].length > 3 || !UNIT_TAIL_RE.test(normVi(part.slice(m.index + m[0].length)))) pushHs(out, m[0].replace(/\D/g, '')); } if (st.length) out.push('__OVERFLOW__'); return out; };
 function buildHsForbidder(knowledgeNotes, userText) {
   const rawUser = String(userText || '').replace(/\[Ngữ cảnh:[^\]]*\]/gi, ''), qNorm = normVi(rawUser);
   const kbList = (Array.isArray(knowledgeNotes) ? knowledgeNotes : [knowledgeNotes]).map((x) => String(x || ''));
@@ -49,8 +51,8 @@ function buildHsForbidder(knowledgeNotes, userText) {
   const pfx = (cn.match(/ma\s+dau\s+(\d{2,4})/)?.[1]) || (/nhom\s+chin\s+muoi/.test(cn) ? '90' : '');
   const effPfx = pfx === '90' && /\b(?:spo2|loai\s*b|nhiet\s+ke)\b/.test(qNorm) ? '9019' : pfx;
   const userDigits = effPfx ? [] : pickDigits(rawUser);
-  const allowDigits = kbList.filter((c) => c !== forbidCard).flatMap(pickDigits).concat(pickDigits(forbidCard));
-  return (d) => (effPfx.length === 2 && d === effPfx) || (d.length >= (effPfx ? 3 : 4) && !allowDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (effPfx ? d.startsWith(effPfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u))));
+  const allowDigits = kbList.filter((c) => c !== forbidCard).flatMap(pickDigits);
+  return (d) => d === '__OVERFLOW__' || (effPfx.length === 2 && d === effPfx) || (d.length >= (effPfx ? 3 : 4) && !allowDigits.some((k) => k.startsWith(d) || d.startsWith(k)) && (effPfx ? d.startsWith(effPfx) : userDigits.some((u) => u.startsWith(d) || d.startsWith(u))));
 }
 const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
 const BASE_SYSTEM = [
