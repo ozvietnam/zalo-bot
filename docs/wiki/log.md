@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 8536b84
 > Cập nhật: 2026-12-06 · commit: 98d8dd1
 > Cập nhật: 2026-12-06 · commit: 91dc1a6
 > Cập nhật: 2026-12-06 · commit: aa575d9
@@ -62,6 +63,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 057 (`057-va-p0-p1-cortex-adapter`, nền `8536b84`, `[ZALO-055-P0-01]` & `[ZALO-055-P1-01]`)
+
+- **Lý do:** Đóng 2 lỗi nghiệm thu từ báo cáo `oz-kiem-dinh` (`01a24c12-7d40-73d0-96ae-9e9efe10e7bd`): `CORTEX_SKIP_RE` bắt nhầm `"hàng giá trị"` thành `"hang gia"`, và `preferRight` gạt thẻ lá chắn `Não Trái` trên 3 câu lai `ADV-HYBRID-1..3`.
+- **Vá:** Tách `skipQ` bảo toàn `"giá"` có dấu sắc + lookahead phủ định cho `hang\s+gia` không dấu (`core/oz-cortex-adapter.js:17,139`), mở rộng `LEFT_GUARD_RE` (mã HS, `%` thuế, KTCL/Y tế/chế tài) + kiểm số hiệu văn bản `leftHasDoc` và trộn giữ `leftHits` đầu bảng (`ADV-HYBRID-1..3` + bổ trợ `rightHits[0]`), bổ sung `test/core/cortex-hybrid-p0-p1-057.test.mjs:1` và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log}.md`.
 
 ## 2026-12-06 — Spec 056 (`056-ke-thua-bui-tam-fange-hermes`, nền `98d8dd1`)
 
