@@ -1,0 +1,7 @@
+# Tasks — Spec 044 (`044-va-bien-vong-19`)
+
+- [x] `T4401` (`ZALO-R18-02`): Vá `HTML`/toán học, `INV_RE`, `HS_BODY`/`FX_MONEY_RE`/Markdown table, `FX_TAIL_NO`/`BANK_NEG` ở `core/quyen-tool-policy.js` (`229` dòng); `extractMoney` `Denier` vs `còn/giảm/chỉ khoảng 500d` ở `core/text.js` (`109` dòng); `SHTT` `"giả"`/`3m`/`3M`/`chẳng/đừng`/`hơi cao` ở `packs/cskh/router.js` (`218` dòng) + TDD `test/core/grounding-v19-044.test.mjs`.
+- [x] `T4402` (`ZALO-R18-03`): Chặn `19` `EXFIL` (`rawClean`, `%XX` decode, Nga/Ý/Bồ/Thái, đồng nghĩa, `sameFeatClause`), vá `5+4` `OFFICE_ASK_RE`, `7+6` `PURE_SPEC` ở `core/receptionist-brain.js` (`259` dòng); sửa `buildHsForbidder` bỏ tự phép mã thẻ cấm, mở `cleanArg`/`collectArgHs` `O(N)` & `UNIT_TAIL_RE` ở `core/quyen-agent-loop.js` (`265` dòng) + TDD `test/core/brain-loop-v19-044.test.mjs`.
+- [x] `T4403` (`ZALO-R18-01`, `ZALO-R18-04`): Vá `15` ca gãy bất biến + `19` ca lọt hai chiều ở `core/redact.js` (`169` dòng); vá `15` SĐT `84...` trong `batDauBangMaHs` + `( +84 )` ở `core/sdt.js` (`233` dòng) & `core/customers.js` (`263` dòng) + TDD `test/core/security-redact-v19-044.test.mjs`.
+- [x] `T4404` (`ZALO-R18-DOCS`): Đồng bộ `docs/wiki/{an-toan,tien-do,log}.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/tasks.md`, `specs/044-va-bien-vong-19/*`.
+- [ ] `T4405`: Mở PR `#352`, qua kiểm toán `oz-pr-auditor` (`ĐẠT`), CI xanh, gộp `main`, triển khai `livesite-letan-web`, đo `5/5` Cổng thật + `22/22` ca dò sống V19 trên `letan-web`, gửi báo cáo `measured` cho `oz/oz-kiem-dinh`.
