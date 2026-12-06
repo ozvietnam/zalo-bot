@@ -87,4 +87,23 @@ describe('Spec 047 — Cortex 4 Mảng Ra Đơn (134/134 thẻ sạch S-192)', (
       hub.close();
     }
   });
+
+  it('3. Hồi quy: đổi tên Ngân→Quyên không được ăn vào "ngân hàng" (0 "Quyên hàng", ≥7 "ngân hàng", giữ nguyên 2 câu người dẫn chuyện Quyên)', () => {
+    const raw = readFileSync(join(ROOT, 'core', 'knowledge', 'oz-cortex-sach.json'), 'utf8');
+    assert.equal(raw.split('Quyên hàng').length - 1, 0, 'Còn sót "Quyên hàng" — sai tên ngân hàng trong dữ liệu thô');
+    assert.ok(raw.split('ngân hàng').length - 1 >= 7, 'Mất "ngân hàng" — dữ liệu bị mổ thay vì sửa');
+
+    const cards = loadSanitizedCortex();
+    const byId = new Map(cards.map((c) => [c.id, c]));
+    for (const id of ['cf-tt-008', 'cf-tc-008', 'cf-tc-036', 'cf-co-che-cv-w01-13', 'cf-kn-005']) {
+      const c = byId.get(id);
+      assert.ok(c, `Thiếu thẻ ${id}`);
+      assert.doesNotMatch(c.noiDung, /Quyên hàng/i, `${id} còn "Quyên hàng"`);
+      assert.match(c.noiDung, /ngân hàng/i, `${id} mất "ngân hàng"`);
+    }
+
+    // 2 câu hợp lệ: "Quyên" là người dẩn chuyện, không phải tên ngân hàng
+    assert.match(byId.get('cf-kn-002').noiDung, /Quyên giải thích ngắn gọn/i);
+    assert.match(byId.get('cf-kn-007').noiDung, /Quyên chủ động hỏi sớm/i);
+  });
 });
