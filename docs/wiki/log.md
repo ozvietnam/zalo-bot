@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 0ce5417
 > Cập nhật: 2026-12-06 · commit: 7eb08a8
 > Cập nhật: 2026-12-06 · commit: 554bb81
 > Cập nhật: 2026-12-06 · commit: 0e43750
@@ -54,6 +55,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 052b (`052b-khoa-24xnk-va-outbox-webhook`, nền `0ce5417`)
+
+- **Lý do:** Đo sống `PR #363` (`0ce5417`) trên `letan-web.uythacnhapkhau.com` đạt `23/24 PASS_TIER1` + `R21-GUCCI PASS`; riêng `XNK-18` bị `MISSING_MANDATORY_REFUSAL` vì Gemini trả `"không chính xác... rủi ro... tạm dừng"` làm `core/brain-xnk-guard.js:88` tưởng đã có từ từ chối dù chưa khớp `REFUSAL_RE`. Đồng thời `oz-infra-codex` báo `chatbot.uythacnhapkhau.com/api/webhooks/khach-outbox` trả `404` vì `server.js` qua `core/webhook.js` chưa gắn `createKhachOutboxWebhookHandler`.
+- **Vá:** Chỉnh `needCore` ở `core/brain-xnk-guard.js:88` kiểm đúng tập từ `REFUSAL_RE` (`vi pham|khong dung|khong thoat|khong duoc|khong the|tu choi`) kèm `"không đúng nếu cho rằng được miễn kiểm tra"` và nối `createKhachOutboxWebhookHandler` vào `core/webhook.js:13,30,64,120` (`209` dòng `< 300`, giữ nguyên các mốc dòng `:40,:63,:70` trong wiki). Bổ sung test HTTP thật `/api/webhooks/khach-outbox` (`503/401/200`) và `XNK-18` trong `test/core/r21-xnk-shtt-052.test.mjs`.
 
 ## 2026-12-06 — Spec 052 (`052-va-tai-kiem-v21-xnk-redos`, nền `7eb08a8`)
 

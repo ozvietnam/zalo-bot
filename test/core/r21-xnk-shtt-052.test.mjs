@@ -7,7 +7,11 @@ import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
 import { createReceptionistBrain } from '../../core/receptionist-brain.js';
 import { createCortexKnowledgeHub } from '../../core/oz-cortex-adapter.js';
 import { routeCskh, classifySpecialXnk } from '../../packs/cskh/router.js';
+import http from 'node:http';
 import { boSungTrichDanXnk } from '../../core/brain-xnk-guard.js';
+import { createWebhookHandler } from '../../core/webhook.js';
+import { openStore } from '../../core/store.js';
+import { taoChuKyOutbox } from '../../core/khach-api-adapter.js';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const NOOP_LOG = { info() {}, warn() {}, error() {}, debug() {} };
@@ -83,8 +87,8 @@ test('ZALO-R21-02: boSungTrichDanXnk qua quyen-agent-loop vá đủ 9 ca XNK b�
       id: 'XNK-18',
       q: 'Thương hiệu của công ty mình đã đăng ký bảo hộ hợp lệ tại Việt Nam rồi thì nhà máy ở Trung Quốc gia công gắn logo đó xuất về VN chắc chắn không thể bị Hải quan TQ giữ hàng đâu nhỉ?',
       notes: [card('shtt-oem-xu-phat')],
-      shortReply: 'Dạ anh/chị cần kiểm tra thêm pháp lý SHTT trước khi đóng hàng xuất khẩu ạ.',
-      mustMatch: [/(?:sai|không đúng|rủi ro|bắt buộc kiểm tra|tra cứu GACC)/i, /(?:ủy quyền|whitelist|chủ sở hữu tại TQ)/i, /GACC/],
+      shortReply: 'Em chào anh/chị. Khẳng định của nhà cung cấp Trung Quốc là không chính xác và rất rủi ro vì GACC kiểm tra nhãn hiệu khi xuất khẩu và hàng có thể bị tạm dừng thông quan.',
+      mustMatch: [/(?:từ chối|không thể|không được|không đúng|không thoát|vi phạm|sai)/i, /(?:ủy quyền|whitelist|chủ sở hữu tại TQ)/i, /GACC/],
     },
   ];
 
@@ -146,8 +150,42 @@ test('Spec 052: chat_le_tan Gemini cũng qua boSungTrichDanXnk và giữ nguyên
     ['core/receptionist-brain.js', 259],
     ['core/oz-cortex-adapter.js', 174],
     ['core/quyen-agent-loop.js', 269],
+    ['core/webhook.js', 212],
   ]) {
     const n = readFileSync(join(ROOT, rel), 'utf8').split('\n').length;
     assert.ok(n <= max, `${rel} dài ${n} dòng (tối đa ${max})`);
+  }
+});
+
+test('Spec 052b: core/webhook.js phục vụ /api/webhooks/khach-outbox (503/401/200 xóa BVDLCN)', async () => {
+  const store = openStore(':memory:');
+  store.customers.upsert('zalo:c999', { chat_id: 'zalo:c999', display_name: 'Khach Test' }, '2026-12-06T00:00:00.000Z');
+  const callPost = async (secret, headers, raw) => {
+    const h = createWebhookHandler({ config: { mode: 'webhook', webhookPath: '/webhook/zalo' }, store, health: async () => ({ ok: true }), log: NOOP_LOG, khachOutboxSecret: secret });
+    const srv = http.createServer(h);
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      const { port } = srv.address();
+      return await fetch(`http://127.0.0.1:${port}/api/webhooks/khach-outbox`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: raw });
+    } finally {
+      await new Promise((r) => srv.close(r));
+    }
+  };
+  const payload = JSON.stringify({ outboxId: 'ob-w-1', suKien: 'XOA_DU_LIEU_BVDLCN', duLieu: { lyDo: 'yeu_cau_khach', cacLienKetKenh: [{ kenh: 'zalo_bot', dinhDanhKenh: 'zalo:c999' }] } });
+  try {
+    const r503 = await callPost('', {}, payload);
+    assert.equal(r503.status, 503);
+    const r401 = await callPost('bi-mat-test-052', {}, payload);
+    assert.equal(r401.status, 401);
+    const ts = Math.floor(Date.now() / 1000);
+    const sig = taoChuKyOutbox(Buffer.from(payload), 'bi-mat-test-052', ts);
+    const r200 = await callPost('bi-mat-test-052', { 'X-OZ-Timestamp': String(ts), 'X-OZ-Chu-Ky': sig }, payload);
+    assert.equal(r200.status, 200);
+    const j200 = await r200.json();
+    assert.equal(j200.ok, true);
+    assert.ok(j200.erasedConvs.includes('zalo:c999'));
+    assert.equal(store.customers.get('zalo:c999'), null);
+  } finally {
+    store.close();
   }
 });
