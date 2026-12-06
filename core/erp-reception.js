@@ -83,7 +83,7 @@ function readJsonBody(req, maxBodyBytes) {
   });
 }
 
-export function createErpReceptionHandler({ adminToken = '', store, handoff, gate, identityStitch = null, companyPhones = DEFAULT_COMPANY_PHONES, maxBodyBytes = 64_000, now = () => new Date(), log = console } = {}) {
+export function createErpReceptionHandler({ adminToken = '', store, handoff, gate, identityStitch = null, attributionStore = null, companyPhones = DEFAULT_COMPANY_PHONES, maxBodyBytes = 64_000, now = () => new Date(), log = console } = {}) {
   const token = typeof adminToken === 'string' ? adminToken : '';
   const sseClients = new Set();
 
@@ -122,6 +122,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
       const displayName = rawName ? (maskText(rawName, companyPhones) || null) : null;
       if (qLower && ![rawName, displayName, convId, rawPhone, maskedPhone].some((v) => v && String(v).toLowerCase().includes(qLower))) continue;
       const lastMsg = store.messages.recent(convId, 1)[0] ?? null;
+      const attr = attributionStore?.getByConv?.(convId) ?? null;
       matched.push({
         convId, chatId, userId: row.user_id ?? null, channel, state, displayName,
         hasPhone: Boolean(rawPhone || identity?.hasPhone), maskedPhone,
@@ -133,6 +134,7 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
         lastMessageSpeaker: lastMsg?.speaker ?? null,
         lastInboundAt: row.last_inbound_at ?? null, stateAt: row.state_at ?? null,
         personId: identity?.personId ?? null,
+        ...(attr ? { attribution: { nguonFirstTouch: attr.nguonFirstTouch, nguonLastTouch: attr.nguonLastTouch, referralNote: attr.referralNote ?? null } } : {}),
       });
     }
     return json(res, 200, { ok: true, items: matched.slice(0, limit), total: matched.length });
@@ -145,11 +147,13 @@ export function createErpReceptionHandler({ adminToken = '', store, handoff, gat
       speaker: m.speaker, speakerId: m.speaker_id ?? null,
       text: m.text == null ? null : maskRaw(m.text, companyPhones), outboxId: m.outbox_id ?? null, at: m.at,
     }));
+    const attr = attributionStore?.getByConv?.(convId) ?? null;
     return json(res, 200, {
       ok: true, convId, state: handoff.stateOf(convId),
       ticket: formatTicket(store.tickets.openFor(convId)),
       customer: formatCustomer(store.customers.get(convId), companyPhones),
       identity: identityStitch?.getProfileByConv?.(convId) ?? null,
+      ...(attr ? { attribution: attr } : {}),
       messages,
     });
   }

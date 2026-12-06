@@ -101,8 +101,8 @@ export async function createOmnichannelApp(opts = {}) {
   let handoff;
 
   const neural = createWebchatNeuralWiring({
-    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot' },
-    mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel: Boolean(opts.demoPanel),
+    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot', toHuman: (id, by, r, o) => handoff?.toHuman?.(id, by, r, o) },
+    mcp, geminiKey, env, opts: { ...opts, attributionDbPath: opts.attributionDbPath ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'omnichannel-attr.db')) }, config, now, log, brainDecisions, erpLeads, demoPanel: Boolean(opts.demoPanel),
   });
 
   const observeInbound = async (chatId, merged, acc = null) => {
@@ -164,6 +164,7 @@ export async function createOmnichannelApp(opts = {}) {
     ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
     ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
     publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
+    attributionStore: neural.attributionStore, onAttribution: neural.syncAttribution, onTurnDone: neural.onTurnDone,
     formatText: (s) => formatWebchatText(s),
     beforeEngine: neural.beforeEngine,
     now, log,
@@ -173,10 +174,10 @@ export async function createOmnichannelApp(opts = {}) {
     isExcludedUser: adapters.isExcludedUser,
     getMessengerChannel: adapters.getMessengerChannel,
     getZaloOaChannel: adapters.getZaloOaChannel,
-    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: observeInbound,
+    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, handoff,
     runTask: (k, fn) => queue.run(k, fn), now, log,
   });
-  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, companyPhones: config.companyPhones, now, log });
+  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, attributionStore: neural.attributionStore, companyPhones: config.companyPhones, now, log });
   const ops = createOps({ store, gate, config, mcp, channel: adapters.zaloBotChannel || adapters.multiChannel, now, log });
   const backup = createBackup({ store, dataDir: config.dataDir, now, log });
   const zaloWebhook = adapters.zaloBotChannel ? createWebhookHandler({
@@ -238,6 +239,7 @@ export async function createOmnichannelApp(opts = {}) {
     if (gateway.handler(req, res)) return;
     if (omnichannelWebhooks(req, res)) return;
     if (adapters.personalBridgeGateway.handler(req, res)) return;
+    if (neural.khachOutboxWebhook(req, res)) return;
     if (pathName.startsWith('/api/staff/')) {
       const mStaff = /^\/api\/staff\/convs\/([^/]+)\/(state|reply)$/.exec(pathName);
       if (req.method === 'POST' && mStaff) {

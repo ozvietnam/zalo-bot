@@ -20,12 +20,35 @@ export function safeEqual(a, b) {
   return diff === 0;
 }
 
+const cleanMeta = (v, max = 300) => {
+  if (typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v))) return null;
+  const s = String(v).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
+  return s || null;
+};
+
+/** Chuẩn hoá referral / quảng cáo / reply_to từ sự kiện Meta Messenger. */
+export function chuanHoaReferralMeta(ev, msg) {
+  const r = ev?.referral || ev?.postback?.referral || msg?.referral || msg?.reply_to?.referral || null;
+  const reply = msg?.reply_to || null;
+  if (!r && !reply) return null;
+  const adId = cleanMeta(r?.ad_id);
+  const postId = cleanMeta(r?.ads_context_data?.post_id ?? r?.post_id ?? reply?.story?.id);
+  const ctwaClid = cleanMeta(r?.ctwa_clid);
+  const refTag = cleanMeta(r?.ref);
+  const adTitle = cleanMeta(r?.ads_context_data?.ad_title);
+  const sourceUrl = cleanMeta(r?.referer_uri || r?.source_url || reply?.story?.url, 400);
+  const replyToMid = cleanMeta(reply?.mid);
+  if (!adId && !postId && !ctwaClid && !refTag && !adTitle && !sourceUrl && !replyToMid && !r?.source) return null;
+  const kenhCon = (adId || ctwaClid || r?.source === 'ADS') ? 'facebook_ads'
+    : (postId ? 'facebook_post' : (r ? 'messenger_referral' : 'messenger_reply'));
+  return { nguonChinh: 'facebook', kenhCon, adId, postId, ctwaClid, refTag, adTitle, sourceUrl, replyToMid };
+}
+
 /** Chuẩn hóa một sự kiện messaging thô thành Update chuẩn của hệ thống. */
 function parseEvent(ev) {
   if (!ev || typeof ev !== 'object') return null;
-  const msg = ev.message;
-  const unsend = ev.message_unsend;
-  if (!msg && !unsend) return null;
+  const msg = ev.message, unsend = ev.message_unsend, postback = ev.postback, standAloneRef = ev.referral;
+  if (!msg && !unsend && !postback && !standAloneRef) return null;
 
   const isEcho = Boolean(msg?.is_echo);
   const senderId = ev.sender?.id != null ? String(ev.sender.id) : null;
@@ -42,6 +65,12 @@ function parseEvent(ev) {
     event = 'message.unsend';
   } else if (isEcho) {
     event = 'message.echo';
+  } else if (postback && !msg) {
+    event = 'message.postback.received';
+    text = postback.title || postback.payload || '[postback]';
+  } else if (standAloneRef && !msg && !postback) {
+    event = 'message.referral.received';
+    text = standAloneRef?.ads_context_data?.ad_title || (standAloneRef?.ref ? `Xin chào (${String(standAloneRef.ref).slice(0, 80)})` : 'Xin chào');
   }
 
   if (msg && !unsend) {
@@ -67,36 +96,18 @@ function parseEvent(ev) {
       }
     }
 
-    if (!isEcho) {
-      if (voiceUrl) {
-        event = 'message.voice.received';
-      } else if (photoUrl) {
-        event = 'message.photo.received';
-      } else if (text != null) {
-        event = 'message.text.received';
-      }
-    }
+    if (!isEcho) event = voiceUrl ? 'message.voice.received' : (photoUrl ? 'message.photo.received' : (text != null ? 'message.text.received' : event));
   }
 
   const messageId = msg?.mid != null ? String(msg.mid) : (unsend?.mid != null ? String(unsend.mid) : null);
   const appId = msg?.app_id != null ? String(msg.app_id) : null;
   const updateKey = messageId ?? createHash('sha1').update(JSON.stringify(ev)).digest('hex');
+  const attribution = chuanHoaReferralMeta(ev, msg);
 
   return {
-    updateKey,
-    event,
-    chatId,
-    userId,
-    userName: null,
-    chatType: 'PRIVATE',
-    text,
-    photoUrl,
-    voiceUrl,
-    caption: null,
-    messageId,
-    raw: ev,
-    isEcho,
-    appId,
+    updateKey, event, chatId, userId, userName: null, chatType: 'PRIVATE',
+    text, photoUrl, voiceUrl, caption: null, messageId, raw: ev, isEcho, appId,
+    ...(attribution ? { attribution } : {}),
   };
 }
 
@@ -112,7 +123,7 @@ export function parseAll(raw) {
     }
   } else if (Array.isArray(raw.messaging)) {
     for (const ev of raw.messaging) events.push(ev);
-  } else if (raw.sender && (raw.message || raw.message_unsend)) {
+  } else if (raw.sender && (raw.message || raw.message_unsend || raw.postback || raw.referral)) {
     events.push(raw);
   }
 

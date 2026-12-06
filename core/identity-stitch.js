@@ -104,6 +104,7 @@ export function createIdentityStitch({ dbPath = ':memory:', store = null, compan
     linksByPerson: db.prepare('SELECT conv_id, channel, linked_at FROM person_links WHERE person_id = ? ORDER BY linked_at ASC, conv_id ASC'),
     insertLink: db.prepare('INSERT INTO person_links (conv_id, person_id, channel, linked_at) VALUES (?, ?, ?, ?)'),
     updateLinkChan: db.prepare('UPDATE person_links SET channel = ? WHERE conv_id = ?'),
+    deleteLinkByConv: db.prepare('DELETE FROM person_links WHERE conv_id = ?'),
     relinkAll: db.prepare('UPDATE person_links SET person_id = ? WHERE person_id = ?'),
     getProfile: db.prepare('SELECT * FROM person_profiles WHERE person_id = ?'),
     getByPhone: db.prepare('SELECT * FROM person_profiles WHERE phone = ?'),
@@ -227,7 +228,16 @@ export function createIdentityStitch({ dbPath = ':memory:', store = null, compan
     });
   }
 
+  function eraseConv(convId) {
+    if (!convId) return { deletedLink: false, deletedProfile: false };
+    return tx(() => {
+      const id = String(convId), link = q.getLink.get(id);
+      if (!link) return { deletedLink: false, deletedProfile: false };
+      const deletedLink = Number(q.deleteLinkByConv.run(id)?.changes ?? 0) > 0;
+      return { deletedLink, deletedProfile: q.linksByPerson.all(link.person_id).length === 0 && Number(q.deleteProfile.run(link.person_id)?.changes ?? 0) > 0 };
+    });
+  }
   function close() { if (!closed) { closed = true; db.close(); } }
 
-  return { observeTurn, verifyPhone, getProfileByConv, getRawPhoneForLead, updateSummary, close };
+  return { observeTurn, verifyPhone, getProfileByConv, getRawPhoneForLead, updateSummary, eraseConv, close };
 }

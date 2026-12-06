@@ -109,7 +109,7 @@ export async function createWebchatDemoApp(opts = {}) {
   const brainDecisions = new Map();
   let handoff;
   const neural = createWebchatNeuralWiring({
-    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot' }, mcp, geminiKey, env, opts, config, now, log, brainDecisions, erpLeads, demoPanel,
+    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot', toHuman: (id, by, r, o) => handoff?.toHuman?.(id, by, r, o) }, mcp, geminiKey, env, opts: { ...opts, attributionDbPath: opts.attributionDbPath ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-attr.db')) }, config, now, log, brainDecisions, erpLeads, demoPanel,
   });
   const adapters = buildOmnichannelAdapters({
     env, opts: { ...opts, zaloBotToken: opts.zaloBotToken ?? '' }, dataDir, webChatChannel,
@@ -157,15 +157,16 @@ export async function createWebchatDemoApp(opts = {}) {
     ...(opts.maxPerMin !== undefined ? { maxPerMin: opts.maxPerMin } : {}),
     ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
     publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
+    attributionStore: neural.attributionStore, onAttribution: neural.syncAttribution, onTurnDone: neural.onTurnDone,
     formatText: (s) => formatWebchatText(s), beforeEngine: neural.beforeEngine, now, log,
   });
   const omnichannelWebhooks = createOmnichannelWebhooks({
     getAccount: adapters.getAccount, isExcludedUser: adapters.isExcludedUser,
     getMessengerChannel: adapters.getMessengerChannel, getZaloOaChannel: adapters.getZaloOaChannel,
-    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: neural.beforeEngine,
+    engine, debouncer, mediaMinio: adapters.mediaMinio, beforeEngine: neural.beforeEngine, onTurnDone: neural.onTurnDone,
     runTask: (k, fn) => queue.run(k, fn), now, log,
   });
-  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, companyPhones: config.companyPhones, now, log });
+  reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, attributionStore: neural.attributionStore, companyPhones: config.companyPhones, now, log });
 
   const widgetJs = readFileSync(WIDGET_FILE, 'utf8');
   const landingHtml = existsSync(LANDING_FILE) ? readFileSync(LANDING_FILE, 'utf8').replaceAll('{{WEBCHAT_ORIGIN}}', '') : '';
@@ -212,6 +213,7 @@ export async function createWebchatDemoApp(opts = {}) {
     if (gateway.handler(req, res)) return;
     if (omnichannelWebhooks(req, res)) return;
     if (adapters.personalBridgeGateway.handler(req, res)) return;
+    if (neural.khachOutboxWebhook(req, res)) return;
     if (demoPanel && req.method === 'GET' && pathName === '/demo-api/neural-status') {
       void neural.getNeuralStatus().then((s) => {
         res.writeHead(200, { 'Content-Type': 'application/json' });

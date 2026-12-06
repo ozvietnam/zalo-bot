@@ -67,6 +67,8 @@ export function createOmnichannelWebhooks({
   debouncer = null,
   mediaMinio = null,
   beforeEngine = null,
+  onTurnDone = null,
+  handoff = null,
   runTask = (_k, fn) => fn(),
   maxBodyBytes = 1_000_000,
   now = () => new Date(),
@@ -98,7 +100,10 @@ export function createOmnichannelWebhooks({
     });
 
     if (u.isEcho === true) {
-      await runTask(convId, () => engine.process(u));
+      await runTask(convId, async () => {
+        await engine.process(u);
+        if (typeof onTurnDone === 'function') await onTurnDone({ chatId: u.chatId, merged: u, state: handoff?.stateOf?.(u.chatId) ?? 'human' });
+      });
       return;
     }
 
@@ -115,8 +120,10 @@ export function createOmnichannelWebhooks({
 
     const flushFn = (merged) => Promise.resolve()
       .then(() => runTask(convId, async () => {
-        if (typeof beforeEngine === 'function') await beforeEngine(merged?.chatId ?? u.chatId, merged, acc);
-        return engine.process(merged);
+        const targetId = merged?.chatId ?? u.chatId;
+        if (typeof beforeEngine === 'function') await beforeEngine(targetId, merged, acc);
+        await engine.process(merged);
+        if (typeof onTurnDone === 'function') await onTurnDone({ chatId: targetId, merged, state: handoff?.stateOf?.(targetId) });
       }))
       .catch((e) => log.error?.('[omnichannel-webhooks] xử lý lượt lỗi:', redact(e?.message)));
 
