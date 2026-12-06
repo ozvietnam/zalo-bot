@@ -31,7 +31,7 @@ describe('Spec 045 — Nối Não Phải 134 thẻ chất xám OZ Cortex (S-192)
     baseHub.close();
 
     const cards = loadSanitizedCortex();
-    assert.equal(cards.length, 182, 'Nạp sạch trọn 182/182 thẻ Cortex');
+    assert.equal(cards.length, 190, 'Nạp sạch trọn 190/190 thẻ Cortex');
 
     const bannedRe = new RegExp(['oz-gold', 'to-khai', 'tờ\\s*khai', 'ecus', '192\\.168\\.\\d+\\.\\d+', '(?<!\\d)0\\d{9}(?!\\d)', '\\.send(?:Text|Voice)\\('].join('|'), 'i');
     for (const c of cards) {

@@ -1,4 +1,5 @@
 // core/human-detector.js — đối chiếu outbox nhận diện nhân viên gõ tay (T504, Điều II, VII).
+import { isMetaSystemOrAutoEcho } from './hermes-cskh-playbook.js';
 
 /**
  * Chuẩn hoá nội dung tin nhắn để đối chiếu:
@@ -36,6 +37,8 @@ export function createHumanDetector({
     isHumanReply(update) {
       // 1. Không phải sự kiện echo (tin khách nhắn thường) -> không phải nhân viên gõ tay
       if (!update || update.isEcho !== true) return false;
+      // 1b. Echo hệ thống bình luận / mẫu auto-reply của Meta Page -> tránh khóa oan PHÒNG-NGƯỜI-GIẢ
+      if (isMetaSystemOrAutoEcho(update.text, update.raw)) return false;
 
       // 2. Tiêu chí 1: Khớp appId của bot (SC-003)
       if (update.appId) {

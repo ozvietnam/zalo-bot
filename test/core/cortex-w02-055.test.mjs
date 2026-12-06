@@ -16,13 +16,13 @@ describe('Spec 055 — CORTEX-W02 182/182 thẻ sạch (+48 cụm Thuế/FTA/SHT
   it('1. Đủ 182 thẻ (181 hoạt động + 48 thẻ cf-co-che-cortex-01..48), 0 tag nội bộ, 0 tiêu đề cụt, 0 văn bản hết hiệu lực & giữ sạch allVerifiedNumbers', () => {
     const raw = readFileSync(join(ROOT, 'core/knowledge/oz-cortex-sach.json'), 'utf8');
     const json = JSON.parse(raw);
-    assert.equal(json.phienBan, '2.2.0');
-    assert.equal(json.theTriThuc.length, 182);
+    assert.equal(json.phienBan, '2.3.0');
+    assert.equal(json.theTriThuc.length, 190);
     assert.doesNotMatch(raw, /VONG_DAO_SAU_|2026-12-06-ord-06/i, 'Không được rò tag mẻ nội bộ');
     assert.doesNotMatch(raw, /mức\s+quy\s+định\s+theo\s+hồ\s+sơ|tra\s+tại\s+biểu\s+thuế\s+trên\s+Cổng\s+OZ/i, 'Còn sót chuỗi placeholder thô');
 
     const cards = loadSanitizedCortex();
-    assert.equal(cards.length, 182);
+    assert.equal(cards.length, 190);
     const ids = new Set(cards.map((c) => c.id));
     for (let i = 1; i <= 48; i++) {
       const id = `cf-co-che-cortex-${String(i).padStart(2, '0')}`;
@@ -54,8 +54,8 @@ describe('Spec 055 — CORTEX-W02 182/182 thẻ sạch (+48 cụm Thuế/FTA/SHT
     const leftHub = createKnowledgeHub();
     const cortexHub = createCortexKnowledgeHub();
     try {
-      assert.equal(cortexHub.rightCount, 181);
-      assert.equal(cortexHub.totalCortexCount, 182);
+      assert.equal(cortexHub.rightCount, 189);
+      assert.equal(cortexHub.totalCortexCount, 190);
       assert.deepEqual(cortexHub.allVerifiedNumbers(), leftHub.allVerifiedNumbers(), 'Não Phải không được bơm thêm số vào allVerifiedNumbers()');
     } finally {
       cortexHub.close();

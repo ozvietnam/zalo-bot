@@ -5,7 +5,7 @@ import { evidenceNumbers } from './gate-decide.js';
 import { redact } from './redact.js';
 import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { extractPhone } from './customers.js';
-import { buildQuyenSystemHeader } from './quyen-persona.js';
+import { buildQuyenSystemHeader, isIconOrStickerOnly, ICON_ACK_REPLY } from './quyen-persona.js';
 import { CONFIRM_PAID_RE } from './quyen-agent-loop.js';
 import { verifyGroundedReply, stripAngleAndCtrl, isOffTopicNote } from './quyen-tool-policy.js';
 import { plain, balanceTags } from '../packs/hs/style.js';
@@ -225,7 +225,7 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
     const personaHeader = buildQuyenSystemHeader({ channel, accountConfig });
     const knowledgeNotes = kbHits.map((h) => `[${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`);
 
-    if (!raw && hasPhoto) return { intent: 'hs_lookup' };
+    if (!raw && hasPhoto) return { intent: 'hs_lookup' }; if (!hasPhoto && isIconOrStickerOnly(raw)) return { intent: 'chat_le_tan', reply: ICON_ACK_REPLY, personaPrompt: personaHeader, knowledgeNotes: [], evidence: [] };
     if (canUseAgent && neuralSnapshot?.pendingPaidCall?.name && CONFIRM_PAID_RE.test(raw)) return { intent: 'hs_agent', reason: 'confirm-paid-call', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
     if (neuralSnapshot?.pendingPaidCall?.name && DECLINE_PAID_RE.test(normText)) return { intent: 'chat_le_tan', reply: 'Dạ vâng ạ, em đã huỷ yêu cầu tra cứu tính điểm này. Anh/chị cần hỗ trợ thêm về thuế tham khảo, báo cước hay tìm nguồn cứ nhắn em nhé!', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence };
     if (HS_CMD_RE.test(normText) || (hsSession?.lastHs && /^[0-7]$/.test(normText)) || BARE_HS_CODE_RE.test(raw)) return { intent: 'hs_lookup' };

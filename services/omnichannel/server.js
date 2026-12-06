@@ -115,7 +115,7 @@ export async function createOmnichannelApp(opts = {}) {
         labels: acc?.persona?.labels || [],
       });
     } catch (e) { log?.warn?.('[omnichannel] observeTurn:', redact(e?.message)); }
-    await neural.beforeEngine(chatId, merged);
+    await neural.beforeEngine(chatId, merged, acc);
   };
 
   const adapters = buildOmnichannelAdapters({

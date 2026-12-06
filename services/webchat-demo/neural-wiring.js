@@ -7,7 +7,7 @@ import { currentTenant } from '../../core/cache-singleflight.js';
 import { createFreightNeuralAdapter } from '../../core/freight-neural-adapter.js';
 import { createAiLiveBridge } from '../../core/ai-live-bridge.js';
 import { createReceptionistBrain, VERIFIED_OZ_EVIDENCE } from '../../core/receptionist-brain.js';
-import { QUYEN_PERSONA, buildQuyenSystemHeader } from '../../core/quyen-persona.js';
+import { QUYEN_PERSONA, buildQuyenSystemHeader, isMetaCommentMarkerOnly } from '../../core/quyen-persona.js';
 import { classifyTool } from '../../core/quyen-tool-policy.js';
 import { createAttributionStore, docAttributionAnToan, trichNguoiGioiThieu } from '../../core/attribution-store.js';
 import { createKhachApiAdapter, createKhachOutboxWebhookHandler, chuanKenhKhachApi } from '../../core/khach-api-adapter.js';
@@ -98,8 +98,8 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     return row;
   }
 
-  async function beforeEngine(chatId, merged) {
-    if (merged.isEcho || handoff.stateOf(chatId) !== 'bot') return;
+  async function beforeEngine(chatId, merged, acc = null) {
+    if (merged.isEcho || handoff.stateOf(chatId) !== 'bot' || merged.isCommentMarker || (!merged.photoUrl && !merged.voiceUrl && isMetaCommentMarkerOnly(merged.text))) return;
     const rawText = merged.text || merged.caption || '';
     const channel = merged.channel || (chatId.startsWith('fb:') ? 'messenger' : chatId.startsWith('oa:') ? 'zalo-oa' : 'web-chat');
     const attr = docAttributionAnToan(merged.attribution || (merged.pageUrl ? { landingUrl: merged.pageUrl } : null));
@@ -133,7 +133,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     const contextText = [neuralContext.formatPromptContext(snap), formatBriefingCardPrompt(briefingCard, companyPhones), room?.nguCanh?.nguCanhLoiNhac ? String(room.nguCanh.nguCanhLoiNhac).slice(0, 700) : ''].filter(Boolean).join('\n').slice(0, 2400);
     const enrichedText = neuralContext.enrichQuery(rawText, snap);
     const hasOpenQuestion = Boolean(sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai) || sess?.choKhachTraLoi || sess?.choKetQuaGoi1 != null || snap?.openHsQuestion);
-    const dec = await receptionBrain.decide({ text: enrichedText, hasPhoto: Boolean(merged.photoUrl), recentMessages: snap.recentMessages, hsSession: { hasOpenQuestion, lastHs: sess?.last?.maHs || null }, summary: snap.episodicSummary || '', neuralSnapshot: snap, contextText, channel: 'kenh11', companyPhones });
+    const dec = await receptionBrain.decide({ text: enrichedText, hasPhoto: Boolean(merged.photoUrl), recentMessages: snap.recentMessages, hsSession: { hasOpenQuestion, lastHs: sess?.last?.maHs || null }, summary: snap.episodicSummary || '', neuralSnapshot: snap, contextText, channel: channel === 'messenger' ? 'messenger' : 'kenh11', accountConfig: acc, companyPhones });
     if (brainDecisions.size > 500) brainDecisions.clear();
     brainDecisions.set(merged.updateKey, {
       ...dec, companyPhones, enrichedText, contextText, triage, briefingCard, recentMessages: snap.recentMessages,
