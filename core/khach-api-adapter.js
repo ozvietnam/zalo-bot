@@ -22,7 +22,7 @@ const INJECT_TAG_RE = /<\/?(?:system|developer|assistant|tool_call|untrusted_his
 const FAIL_CLOSED_RES = [/\bOZ_KHACH_INTERNAL_KEY\b/, /\b(?:system_prompt|developer_prompt)\b/i];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const chuanUuid = (v) => (typeof v === 'string' && UUID_RE.test(v.trim()) ? v.trim() : null);
+const chuanUuid = (v) => (typeof v === 'string' && UUID_RE.test(v.trim()) ? v.trim() : null), cleanOb = (v) => (typeof v === 'string' && !v.includes(',') ? v.replace(CTRL_INVIS_RE, '').trim().slice(0, 128) : '');
 const redLog = (e) => cheSdt(redact(e?.message || String(e ?? '')), { allowPhones: DEFAULT_COMPANY_PHONES });
 const maskText = (s) => cheSdt(redact(String(s ?? '').replace(CTRL_INVIS_RE, '')), { allowPhones: DEFAULT_COMPANY_PHONES });
 const pickDefined = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
@@ -227,7 +227,7 @@ export function createKhachOutboxWebhookHandler({
     try { body = JSON.parse(bodyRes.rawBuf.toString('utf8')); } catch {}
     if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res, 400, { ok: false, error: 'invalid-json' });
 
-    const outboxId = String(body.outboxId ?? body.id ?? body.suKienId ?? '').trim() || createHash('sha256').update(bodyRes.rawBuf).digest('hex');
+    const outboxId = cleanOb(h['x-oz-outbox-id']) || cleanOb(String(body.outboxId ?? body.id ?? body.suKienId ?? '')) || createHash('sha256').update(bodyRes.rawBuf).digest('hex');
     const metaKey = `bvdlcn:${outboxId}`;
     if (seenOutbox.has(outboxId) || store?.meta?.get?.(metaKey)) return sendJson(res, 200, { ok: true, outboxId, duplicate: true, erasedConvs: [] });
 

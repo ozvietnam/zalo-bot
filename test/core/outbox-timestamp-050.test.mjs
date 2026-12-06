@@ -152,4 +152,34 @@ test('050: POST /api/webhooks/khach-outbox fail-closed thiếu/hết hạn/trộ
     assert.deepEqual(j.erasedConvs.sort(), [`vis_${tag}`, `web:vis_${tag}`]);
     assert.equal(store.messages.recent(cid, 10).length, 0);
   }
+
+  // 6. Khử trùng lặp (dedupe) theo header X-OZ-Outbox-Id kể cả khi body không gửi outboxId và qua restart (Spec 053)
+  const cidHdr = 'web:vis_hdr_dedupe';
+  store.messages.add({ conv_id: cidHdr, chat_id: cidHdr, speaker: 'khach', text: 'Tin mẫu', at: new Date(nowMs).toISOString() });
+  const pHdr = JSON.stringify({ suKien: 'XOA_DU_LIEU_BVDLCN', duLieu: { lyDo: 'YEU_CAU_KHACH', cacLienKetKenh: [{ kenh: 'web_letan', dinhDanhKenh: 'vis_hdr_dedupe' }] } });
+  const rHdr1 = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-OZ-Timestamp': tsOk, 'X-OZ-Chu-Ky': taoChuKyOutbox(pHdr, secret, tsOk), 'X-OZ-Outbox-Id': 'hdr-ob-901' },
+    body: pHdr,
+  });
+  assert.equal(rHdr1.status, 200);
+  const jHdr1 = await rHdr1.json();
+  assert.equal(jHdr1.outboxId, 'hdr-ob-901');
+  assert.equal(jHdr1.duplicate, undefined);
+
+  const pHdrRetry = JSON.stringify({ suKien: 'XOA_DU_LIEU_BVDLCN', duLieu: { lyDo: 'RETRY', cacLienKetKenh: [{ kenh: 'web_letan', dinhDanhKenh: 'vis_hdr_dedupe' }] } });
+  const handlerRestarted = createKhachOutboxWebhookHandler({ outboxSecret: secret, store, now: () => new Date(nowMs) });
+  const srvRestarted = http.createServer((req, res) => { if (!handlerRestarted(req, res)) { res.writeHead(404); res.end(); } });
+  await new Promise((r) => srvRestarted.listen(0, '127.0.0.1', r));
+  t.after(() => srvRestarted.close());
+  const rHdrDup = await fetch(`http://127.0.0.1:${srvRestarted.address().port}/api/webhooks/khach-outbox`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-OZ-Timestamp': tsOk, 'X-OZ-Chu-Ky': taoChuKyOutbox(pHdrRetry, secret, tsOk), 'X-OZ-Outbox-Id': 'hdr-ob-901' },
+    body: pHdrRetry,
+  });
+  assert.equal(rHdrDup.status, 200);
+  const jHdrDup = await rHdrDup.json();
+  assert.equal(jHdrDup.outboxId, 'hdr-ob-901');
+  assert.equal(jHdrDup.duplicate, true);
+  assert.deepEqual(jHdrDup.erasedConvs, []);
 });
