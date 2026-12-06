@@ -53,6 +53,12 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-06 — Spec 051 (`051-du-phong-mien-phi-vuot-han-muc`, nền `c9be713`)
+
+- **Lý do:** Khi kiểm thử sống `letan-web.uythacnhapkhau.com`, khóa dùng chung `OZ_MCP_TOKEN` chạm trần `300/300` lượt/ngày khiến `phan_loai_hs` và `tra_thu_tuc_nhap_khau` trả lỗi `VUOT_HAN_MUC` kèm câu thô `"Đã dùng hết 300 lượt hôm nay cho khoá này..."` (lộ nội dung vận hành khóa nội bộ — Điều IX Hiến pháp), dù `tim_ma_hs` + `tra_thue` miễn phí vẫn trả kết quả tốt (`172–340ms`). Song song gửi đề nghị nâng hạn mức & tách khóa sang `oz-infra-codex` + `ozplugin`, cần vá triệt để ngay trong `zalo-bot`.
+- **Vá:** Tạo `packs/hs/vuot-han-muc.js:4,9,20,27` (`68` dòng `< 90`, `0-dep`): nhận diện `laVuotHanMuc`, làm sạch từ khóa qua `lamSachTuKhoaTimHs` (không dùng `\b` trên chữ tiếng Việt có dấu) và chuyển sang `tim_ma_hs` + `tra_thue` (`traDuPhongVuotHanMuc`, cập nhật `ctx.session.last.maHs`). Nối vào `packs/hs/packages.js:3,367` (giữ `729` dòng), che `VUOT_HAN_MUC` ở `renderError` (`packs/hs/render.js:3,203`, giữ `614` dòng) và chặn `VUOT_HAN_MUC`/`cho khoa nay` trong `INTERNAL_TERMS_RE` (`core/quyen-tool-policy.js:24`, giữ `229` dòng).
+- **Kiểm thử & đồng bộ docs:** Bổ sung `test/core/vuot-han-muc-051.test.mjs`, cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,log,an-toan}.md` và lập `specs/051-du-phong-mien-phi-vuot-han-muc/{spec,plan,tasks}.md`.
+
 ## 2026-12-06 — Spec 050 (`050-outbox-timestamp-300s`, nền `7fd2016`)
 
 - **Lý do:** Kho `@oz/khach-api` (`PR #1 @ d1aeded`, đồng bộ với `erp-xnk PR #762`) gửi webhook `XOA_DU_LIEU_BVDLCN` kèm header `X-OZ-Timestamp` (epoch giây) và ký `X-OZ-Chu-Ky: sha256=<HMAC-SHA256(secret, "${timestamp}.${rawBody}")>` với cửa sổ chống replay `300` giây.

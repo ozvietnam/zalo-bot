@@ -1,6 +1,6 @@
 // packs/hs/packages.js — các GÓI tra cứu hiển thị cho người dùng Zalo.
-// Mỗi gói gom 1 hoặc nhiều công cụ của Cổng OZ (MCP). Muốn thêm gói khi Cổng có công cụ mới:
-// thêm một mục vào PACKAGES (so, ten, congCu, mau, chay). Gói chỉ hiện khi Cổng có đủ công cụ bắt buộc.
+// Mỗi gói gom 1 hoặc nhiều công cụ của Cổng OZ (MCP); thêm gói bằng cách bổ sung PACKAGES (chỉ hiện khi Cổng đủ công cụ).
+import { laVuotHanMuc, traDuPhongVuotHanMuc } from './vuot-han-muc.js';
 // Gói có việc nền (1, 4) tách chay thành batDau (gọi Cổng, không chờ) + xong (dựng chữ từ kết quả) để index.js giao việc cho lõi.
 import { parseLabeled, firstHs8, allHs8, soHieuList, countryCode, norm, laNhanChung, xuatXuCua, chuHoSoChoXuatXu, tenNuoc, VIET_TAT_KHONG_PHAI_NUOC, ALIAS_TRONG_CAU, aliasCuoiCau, maCuoiCau } from './input.js';
 import { renderResult, renderClassify, nhacPhongVe, renderPhanLoaiDayDu, nhanXuatXu } from './render.js';
@@ -363,11 +363,11 @@ export const PACKAGES = [
       const tenNgan = String(tenHang || '');
       const tenHien = tenNgan.length > 120 ? `${tenNgan.slice(0, 120).replace(/\s+\S*$/, '')}…` : tenNgan;
       const LUU_Y = '{orange}ℹ️ Mã HS là GỢI Ý tham khảo, không thay thế ý kiến phân loại của Hải quan.{/orange}';
-      // Đã chốt mã (không còn hỏi dữ kiện) → form đầy đủ do code dựng (mẫu chủ repo chọn 06/11), không qua AI biên tập:
-      // tự kèm mô tả khai báo (gói 3) + thuế + chính sách; Cổng lỗi mục nào thì bỏ mục đó.
+      // Đã chốt mã (không còn hỏi dữ kiện) → form đầy đủ do code dựng (tự kèm mô tả, thuế, chính sách; lỗi mục nào bỏ mục đó).
+      const fbVhm = laVuotHanMuc(r) ? await traDuPhongVuotHanMuc({ tenHang, tenHien, cauMoi, ctx, has, xuatXuCuaMach, fmtHs, nhanXuatXu, renderResult }) : null;
+      if (fbVhm) return fbVhm;
       if (maHs && st !== 'CAN_DU_KIEN' && r?.ok !== false) {
-        // Xuất xứ: lấy nước khách NÓI; chưa nói thì vẫn phải có một nước để gọi Cổng, nhưng mang
-        // theo cờ `giaDinh` để tin nói rõ đó là giả định (issue #177, yêu cầu 3 — không in "xuất xứ CN" trơ).
+        // Xuất xứ lấy theo nước khách nêu hoặc giả định có báo rõ (issue #177, mục 3).
         const { ma: xx, giaDinh: xxGiaDinh } = xuatXuCuaMach(ctx, String(tenHang || ''), cauMoi);
         const ml = UUID.test(maLuot || '') ? maLuot : null;
         const [thue, thuTuc, moTa] = await Promise.all([
