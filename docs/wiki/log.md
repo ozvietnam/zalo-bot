@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 15ef0aa
 > Cập nhật: 2026-12-06 · commit: 91de584
 > Cập nhật: 2026-12-06 · commit: 9be4db1
 > Cập nhật: 2026-12-06 · commit: 9bfb023
@@ -44,6 +45,15 @@ Quy ước:
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
 
+## 2026-12-06 — Spec 042 (Vá biên Vòng 18 — `ZALO-R17-01..04`, đối chiếu từ commit `15ef0aa`)
+
+- **Lý do:** Đóng dứt điểm `4` nhóm khe hở biên từ báo cáo tái kiểm độc lập Vòng 17 (`15ef0aa`, `oz/oz-kiem-dinh`) và đồng bộ `2` trích dẫn còn lệch ở `docs/wiki/an-toan.md` & `docs/wiki/log.md`:
+  - `ZALO-R17-01` (`core/redact.js`): vá `TOKEN_BODY` hậu tố ngoặc đóng (`Bearer "abc"def`), thay `shadow` cố định bằng `SKIP_RE`/`collapsed` chiếu khoảng trong `redactIdentity` giữ bất biến `findLeak(redact(s)) === null` khi PII tách qua URL/UUID, mở rộng `URL_RE` (`;(?!\s)`, `IPv4`/`IPv6`, `TLD`), `PII_QUERY_RE` (`%5F`, `tk`), `URL_CCCD_PATH_RE`, `URL_BEARER_RE` (`%09`) và `PATH`.
+  - `ZALO-R17-02` (`core/quyen-tool-policy.js`, `core/text.js`, `packs/cskh/router.js`): khử `INV_RE` trong `normCtrl`, giữ biểu thức toán nhiều từ trong `isSpaceHtmlTag`/`stripAngleAndCtrl`, mở `HS_BODY` (`+~/,`, `3+3+2`/`3+2+3`) + cửa sổ `96` ký tự `tailAfterKw`, thêm `isBigVnd`/`D` hoa/miễn `chỉ` & `giá của` ở `extractMoney`, mở SHTT `giả`, gỡ `4` ca `3M` oan (`RE_LEN_3M`, `dính -> dinh_keo`), thêm `chuyen` phủ định NH, loại `"báo giá tệ hôm nay giúp em với ạ"` khỏi thẻ `RMB` và thêm `thu 7` VP.
+  - `ZALO-R17-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): siết `sameFeatClause` & mở rộng `normExfil` (`#%&?`, `EXFIL_SPLIT_RE`), `RAW_EXFIL_RE` (ZH/JA/KO), `EXFIL_PROMPT_RE` (ES/`decode base64`/context-leak); gỡ `lien he` trần khỏi `OFFICE_ASK_RE` và thêm `router`/`mực in`/kho ngoài/cảng/`ghé trao đổi`/`thứ 7`; thêm `gia cong xuat khau|dncx|kiem hoa|luong do` + giữ `_vat_act_`/`bom hoa chat`/`dau ra sao`; chuyển worklist không giới hạn tầng (`depth 514`), khử combining/`\u180E`, `@=&[]!`, bỏ `ds.some(p => p.length <= 2)`, `DATE_DOC_RE` chỉ `ngay|date`, bắt `90x`/`dau90`/`m90` và miễn đơn vị vật lý cho `!ex`.
+  - `ZALO-R17-04` (`core/sdt.js`, `core/customers.js`): truyền `seps` vào `batDauBangMaHs` tách `Ch.84` `4+2+2` dấu `.` và `4+4` (`840x`/`842[48]`) mà vẫn giữ `84712345 678` -> `'***'`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`, `docs/ROADMAP.md`, `specs/042-va-bien-vong-18/*`: cập nhật `commit: 15ef0aa`, sửa `core/quyen-tool-policy.js:25-26` tại `docs/wiki/an-toan.md:251`, sửa `:249,262` tại `docs/wiki/log.md`, đồng bộ số dòng & 3 bộ TDD mới `*-v18-042.test.mjs`.
+
 ## 2026-12-06 — Spec 041 (Vá biên Vòng 17 — `ZALO-R16-01..04`, đối chiếu từ commit `91de584`)
 
 - **Lý do:** Đóng dứt điểm `4` nhóm khe hở biên từ báo cáo tái kiểm độc lập Vòng 16 (`91de584`, `oz/oz-kiem-dinh`) và đồng bộ `2` trích dẫn còn lệch trong `docs/wiki/an-toan.md`:
@@ -51,7 +61,7 @@ Quy ước:
   - `ZALO-R16-02` (`packs/cskh/router.js`, `core/quyen-tool-policy.js`, `core/text.js`): xuất `SHTT_ITEMS`, chuẩn hóa `k/ko` với `he|phai|di`, đồng bộ FX/SHTT, giữ biểu thức toán học (`<`, `<=`) trong `stripTags`/`stripAngleAndCtrl`, mở rộng `HS_BODY`/ngày/giờ, và tách `sợi chỉ`/`áo chống nắng` khỏi `giá chỉ`/`giá áo`/`giá của túi 600d`.
   - `ZALO-R16-03` (`core/receptionist-brain.js`, `core/quyen-agent-loop.js`): chặn `14` đường `EXFIL` mới (`sameFeatClause`, `normExfil` `;:=`), vá `7` ca văn phòng bị cướp + `1` ca sót (`XNK_ADDR_EXCL`, `OFFICE_PROD_MOD`, `{0,3}`), bổ sung `5` mẫu `PURE_SPEC_BLOCK_RE`, và bịt `16` đường vượt `forbidTraThue`/`collectArgHs`.
   - `ZALO-R16-04` (`core/sdt.js`, `core/customers.js`): thêm `HS_CH84_RE` (`8401..8487`) tách mã HS Chương 84 khỏi SĐT VN, khử `(0)` qua `INTL_ZERO_PAREN_RE` và nới `d.length > 15` cho `00840...`.
-  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/041-va-bien-vong-17/*`: cập nhật `commit: 91de584`, sửa `scripts/giam-sat/sc-002.js:47` -> `:52` ở `:248,261`, đồng bộ số dòng & 3 bộ TDD `*-v17-041.test.mjs`.
+  - `docs/wiki/an-toan.md`, `docs/wiki/tien-do.md`, `docs/ROADMAP.md`, `specs/041-va-bien-vong-17/*`: cập nhật `commit: 91de584`, sửa `scripts/giam-sat/sc-002.js:47` -> `:52` ở `:249,262`, đồng bộ số dòng & 3 bộ TDD `*-v17-041.test.mjs`.
 
 ## 2026-12-06 — Spec 040 (`T4006`): Khóa động từ EXFIL tiếng Việt & đồng bộ `packs/hs/packages.js` trong `docs/wiki/an-toan.md` (gốc `9be4db1`)
 

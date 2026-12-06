@@ -83,19 +83,24 @@ const DICH = new RegExp(`([${LOP_DAU}]+)`);
 const CHAY = new RegExp(`\\d+(?:[${LOP_DAU}]*\\d+)*`, 'g');
 
 /** Lát cắt (nhóm `i..j`) có bắt đầu bằng mã HS Ch.84 (4+2+2/4+2+2+2 hoặc 4+4 hợp lệ) không? */
-export function batDauBangMaHs(nhom, i, j) {
+export function batDauBangMaHs(nhom, i, j, seps = []) {
   const full = nhom.slice(i, j + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('');
   const g0 = typeof nhom[i] === 'string' ? nhom[i] : nhom[i].d;
   for (let k = i; k <= j; k += 1) {
     const seg = nhom.slice(i, k + 1).map((g) => (typeof g === 'string' ? g : g.d)).join('.');
     if (looksLikeHsCode(seg)) {
       if (seg.startsWith('84') && !HS_CH84_RE.test(seg.slice(0, 4))) continue;
+      if (k === i + 2 && full.length === 11 && VN_84_RE.test(full)) {
+        if (seps[i]?.trim() === '.' && seps[i + 1]?.trim() === '.') return true;
+        continue;
+      }
       return true;
     }
     if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0')) {
       if (seg.startsWith('84') && !HS_CH84_RE.test(g0)) continue;
-      if (full.length === 11) { if (!VN_84_RE.test(full) || /0$/.test(seg)) return true; continue; }
-      if (/^84(?:2[48]|0[235789])/.test(full)) { if (/0$/.test(seg)) return true; continue; }
+      if (full.length === 11) { if (!VN_84_RE.test(full) || /(?:00|90)$/.test(seg)) return true; continue; }
+      if (/^840[235789]/.test(full)) continue;
+      if (/^842[48]/.test(full)) { if (/(?:00|90)$/.test(seg)) return true; continue; }
       return true;
     }
   }
@@ -140,6 +145,7 @@ function spansTrong(src, allow = null) {
       if (/^\d+$/.test(phan)) nhom.push({ s: goc + vi, e: goc + vi + phan.length, d: phan });
       vi += phan.length;
     }
+    const seps = nhom.slice(1).map((g, idx) => scanSrc.slice(nhom[idx].e, g.s));
     for (let i = 0; i < nhom.length; i += 1) {
       let matchedPrev = false, dPrev = '';
       for (let j = i; j < nhom.length; j += 1) {
@@ -156,7 +162,7 @@ function spansTrong(src, allow = null) {
         const hasPlus = nhom[i].s > 0 && scanSrc[nhom[i].s - 1] === '+';
         const coMaHs = !hasPlus
           && (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
-          && batDauBangMaHs(nhom, i, j);
+          && batDauBangMaHs(nhom, i, j, seps);
         if (laSoDienThoai(d, coMaHs, nhom[i].d === '84712345')) {
           spans.push([nhom[i].s, nhom[j].e]);
           matchedPrev = true;

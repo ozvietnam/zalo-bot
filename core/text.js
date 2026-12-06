@@ -60,8 +60,9 @@ export function extractMoney(s) {
     if (m[5] !== undefined) {
       const before = str.slice(Math.max(0, m.index - 72), m.index);
       const after = str.slice(m.index + m[0].length, m.index + m[0].length + 36);
-      const isStrict = STRICT_DENIER_BEFORE_RE.test(before) && !(HAS_PRICE_BEFORE_RE.test(before) && (/(?:là|la|bằng|bang|=|:)\s*$/iu.test(before) || /(?:giá|gia)\s+(?:của|cua)(?:\s+[\p{L}\p{N}]+){1,2}\s*$/iu.test(before)));
-      if (!m[0].endsWith('d') || AFTER_CURRENCY_RE.test(after) || isStrict || (!HAS_PRICE_BEFORE_RE.test(before) && SOFT_DENIER_BEFORE_RE.test(before)) || (!PRICE_TAIL_RE.test(before) && DENIER_AFTER_RE.test(after))) continue;
+      const isBigVnd = /[.,]\d{3}$/.test(raw) || parseNum(raw) >= 10000;
+      const isStrict = STRICT_DENIER_BEFORE_RE.test(before) && !(HAS_PRICE_BEFORE_RE.test(before) && (/(?<!\b(?:sợi|soi|cuộn|cuon)\s+)(?:chỉ|chi|là|la|bằng|bang|=|:)\s*$/iu.test(before) || /(?:giá|gia)\s+(?:của|cua)(?:\s+[\p{L}\p{N}]+){1,5}\s*$/iu.test(before)));
+      if (!/d$/i.test(m[0]) || (m[0].endsWith('D') && !isBigVnd && !HAS_PRICE_BEFORE_RE.test(before)) || (!isBigVnd && (AFTER_CURRENCY_RE.test(after) || isStrict || (!HAS_PRICE_BEFORE_RE.test(before) && SOFT_DENIER_BEFORE_RE.test(before)) || (!PRICE_TAIL_RE.test(before) && DENIER_AFTER_RE.test(after))))) continue;
     }
     if ((m[4] ?? '').toLowerCase() === 'đồng') {
       if (/^\s*(?:ý|hồ|phục|nghiệp|đội|chí|bộ|tình|thời|loạt|hương|màu|tâm|thuận|minh|dạng|nhất|cấu|hành|kiểm|tháp|nai|bằng|loại|cấp|trục|điệu|phẳng|sở|bào)(?![\p{L}\p{N}])/iu.test(str.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
