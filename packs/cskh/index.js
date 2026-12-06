@@ -3,7 +3,7 @@
 import { normVi } from '../../core/text.js';
 import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES, DEFAULT_HOTLINE } from '../../core/sdt.js';
 import { redact } from '../../core/redact.js';
-import { ICON_ACK_REPLY, isMetaCommentMarkerOnly, stripMetaCommentMarkers, isIconOrStickerOnly } from '../../core/hermes-cskh-playbook.js';
+import { ICON_ACK_REPLY, isMetaCommentMarkerOnly, stripMetaCommentMarkers, isIconOrStickerOnly, isMessengerOrFanpage } from '../../core/hermes-cskh-playbook.js';
 import { BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms } from './data.js';
 import { routeCskh } from './router.js';
 import { buildDraftLeadPayload, submitDraftLead, buildVietQrCard } from './order-handoff.js';
@@ -125,7 +125,7 @@ async function handleTier3(turn, ctx, route, { erpLeadClient, allowPhones = DEFA
 function handleTier4(turn, route, vietQrConfig, hotline = DEFAULT_HOTLINE) {
   const t = normVi(turn.text || '');
   const labels = ['cskh-nac-4'];
-  const isMessenger = turn?.channel === 'messenger' || String(turn?.chatId || '').startsWith('fb:');
+  const isMessenger = isMessengerOrFanpage(turn?.channel, turn?.chatId || turn?.convId);
   if (route.intent === 'nap-diem') {
     if (route.wantsHandoff || isMessenger) {
       const msg = isMessenger

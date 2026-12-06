@@ -31,7 +31,7 @@ export const BUI_TAM_STYLE_RULES = [
 export const ICON_ACK_REPLY = 'Dạ em nhận được tín hiệu của anh/chị rồi ạ! Anh/chị đang quan tâm mặt hàng nào hay cần tính cước, tìm nguồn để em hỗ trợ ngay nhé?';
 export const FORBIDDEN_CSKH_QUESTION_RE = /\b(?:dung\s+hay\s+ban|mua\s+(?:\d+\s*(?:chiec|cai)\s+)?ve\s+dung|ngan\s+sach(?:\s+bao\s+nhieu|\s+tam|\s+khoang)?|em\s+lam\s+gi\s+sai)\b/;
 
-const META_AUTO_ECHO_RE = /\b(?:ban\s+dang\s+phan\s+hoi\s+binh\s+luan|you\s+are\s+responding\s+to\s+a\s+user\s+comment|facebook\s+tao\s+doan\s+chat\s+nay\s+vi|da\s+binh\s+luan\s+ve\s+bai\s+viet\s+cua\s+ban|da\s+tra\s+loi\s+ve\s+mot\s+bai\s+viet|day\s+la\s+oz\s+viet\s+nam|em\s+thay\s+anh\s+chi\s+co\s+comment|tim\s+san\s+pham\s+gi\s+ben\s+trung\s+quoc\s+vay\s+a|hoan\s+thanh\s+dung\s+cam\s+ket\s+den\s+150%)\b/;
+const META_AUTO_ECHO_RE = /\b(?:ban\s+dang\s+phan\s+hoi\s+binh\s+luan\b|you\s+are\s+responding\s+to\s+a\s+user\s+comment\b|facebook\s+tao\s+doan\s+chat\s+nay\s+vi\b|da\s+binh\s+luan\s+ve\s+bai\s+viet\s+cua\s+ban\b|da\s+tra\s+loi\s+ve\s+mot\s+bai\s+viet\b|day\s+la\s+oz\s+viet\s+nam[\s\-—–:,]+doi\s+ho\s+tro\s+nhap\s+hang\s+trung\s+quoc\b|em\s+thay\s+anh[\s/]+chi\s+co\s+comment\b[^\n]{0,80}\btim\s+san\s+pham\s+gi\s+ben\s+trung\s+quoc\s+vay\s+a\b|hoan\s+thanh\s+dung\s+cam\s+ket\s+den\s+150%(?=$|[^\p{L}\p{N}]))/u;
 const META_COMMENT_LINE_RE = /^(?:ban\s+dang\s+phan\s+hoi\s+binh\s+luan\b|you\s+are\s+responding\s+to\s+a\s+user\s+comment\b|facebook\s+tao\s+doan\s+chat\s+nay\s+vi\b|xem\s+binh\s+luan$|view\s+comment$)|da\s+(?:binh\s+luan\s+ve\s+bai\s+viet(?:\s+cua\s+ban)?|tra\s+loi\s+ve\s+mot\s+bai\s+viet)$/;
 const ICON_EMOTICON_RE = /^(?:<3|:\)|:-\)|:D|=\)|:\(|;\))$/i;
 const EMOJI_CHAR_RE = /\p{Extended_Pictographic}|[\u2600-\u27BF]/u;
@@ -47,6 +47,13 @@ const OBJECTION_RULES = Object.freeze([
   ['TIEU_CUC_MO_HO', /\b(?:bot\s+xao|xao\s+qua|noi\s+linh\s+tinh|sao\s+hoi\s+lai|hoi\s+nhieu\s+the|chan\s+the)\b/, 'Xin lỗi ngắn gọn 1 lần và vào thẳng ý khách đang hỏi; tuyệt đối không hỏi ngược "em làm gì sai".'],
   ['MUA_LE_1_CAI', /\b(?:mua\s+(?:le\s+)?1\s*(?:chiec|cai|bo)|1\s*(?:chiec|cai)\s+co\s+(?:nhan|di|ship)|nhap\s+1\s*(?:chiec|cai)|don\s+nho\s+le)\b/, 'Khẳng định vẫn phục vụ đơn 1 chiếc tận tình và giải thích minh bạch chi phí cố định chia trên 1 kiện cao hơn đi lô.'],
 ]);
+
+/** Nhận diện thống nhất kênh Fanpage Messenger (messenger / fb_page / fb-page / fanpage / tiền tố fb: & messenger:). */
+export function isMessengerOrFanpage(channel = '', chatId = '') {
+  const ch = String(channel ?? '').trim().toLowerCase();
+  const cid = String(chatId ?? '').trim().toLowerCase();
+  return ch === 'messenger' || ch === 'fb_page' || ch === 'fb-page' || ch === 'fanpage' || cid.startsWith('fb:') || cid.startsWith('messenger:');
+}
 
 /** Nhận diện echo hệ thống bình luận / tin chào tự động Meta Page để chống lỗi PHÒNG-NGƯỜI-GIẢ. */
 export function isMetaSystemOrAutoEcho(text, rawEvent = null) {

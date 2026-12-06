@@ -13,7 +13,7 @@ export const TRUONG_CAM_ERP_CHUAN = new Set(['pricecny', 'rmb', 'orderledger', '
 
 const KENH_MAP = new Map([
   ['web-chat', 'web_letan'], ['webchat', 'web_letan'], ['web_letan', 'web_letan'],
-  ['messenger', 'messenger_fanpage'], ['facebook', 'messenger_fanpage'], ['messenger_fanpage', 'messenger_fanpage'],
+  ['messenger', 'messenger_fanpage'], ['facebook', 'messenger_fanpage'], ['fb_page', 'messenger_fanpage'], ['fb-page', 'messenger_fanpage'], ['fanpage', 'messenger_fanpage'], ['messenger_fanpage', 'messenger_fanpage'],
   ['zalo-oa', 'zalo_oa'], ['zalo_oa', 'zalo_oa'], ['zalo_personal', 'zalo_personal'], ['zalo-personal', 'zalo_personal'],
   ['ai-live', 'ai_live'], ['web-1-1', 'ai_live'], ['ai_live', 'ai_live'], ['zalo-bot', 'zalo_bot'], ['zalo', 'zalo_bot'], ['zalo_bot', 'zalo_bot'],
 ]);

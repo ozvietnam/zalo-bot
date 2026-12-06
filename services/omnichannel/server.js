@@ -21,6 +21,7 @@ import { createWebhookHandler } from '../../core/webhook.js';
 import { createOps } from '../../core/ops.js';
 import { createBackup } from '../../core/backup.js';
 import { formatWebchatText } from '../../core/receptionist-brain.js';
+import { isMetaCommentMarkerOnly, stripMetaCommentMarkers } from '../../core/hermes-cskh-playbook.js';
 import { createChannel as createWebChatChannel } from '../../channels/web-chat.js';
 import { createCskhPack } from '../../packs/cskh/index.js';
 import { createVision } from '../../packs/hs/vision.js';
@@ -106,12 +107,14 @@ export async function createOmnichannelApp(opts = {}) {
   });
 
   const observeInbound = async (chatId, merged, acc = null) => {
+    if (merged?.isCommentMarker || (!merged?.photoUrl && !merged?.voiceUrl && isMetaCommentMarkerOnly(merged?.text))) return;
+    const cleanText = typeof merged?.text === 'string' ? stripMetaCommentMarkers(merged.text) : (merged?.text || '');
     try {
       identityStitch.observeTurn({
         convId: chatId,
         channel: merged?.channel || 'zalo-bot',
         displayName: merged?.userName || null,
-        text: `${merged?.text || ''} ${merged?.caption || ''}`.trim(),
+        text: `${cleanText || ''} ${merged?.caption || ''}`.trim(),
         labels: acc?.persona?.labels || [],
       });
     } catch (e) { log?.warn?.('[omnichannel] observeTurn:', redact(e?.message)); }
