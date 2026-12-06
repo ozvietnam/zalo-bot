@@ -1,4 +1,4 @@
-// core/oz-cortex-adapter.js — Đầu nối 1 chiều "Não Phải" (134 thẻ 4 mảng OZ Cortex, S-192) vào Kho Tri Thức Bé Quyên.
+// core/oz-cortex-adapter.js — Đầu nối 1 chiều "Não Phải" (182 thẻ 4 mảng OZ Cortex, S-192 + CORTEX-W02) vào Kho Tri Thức Bé Quyên.
 // Tuân thủ Điều I (0 gửi tin), Điều III (không đưa số tiền minh họa vào moneyCheck), Điều VI (0-dep, < 175 dòng) & Điều IX.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,13 +15,15 @@ const BANNED_WORD_RE = new RegExp(['oz-gold', 'to-khai', 'tờ\\s*khai', 'ecus']
 const SEND_CALL_RE = new RegExp('\\.send' + '(?:Text|Voice)\\(');
 const OFFICE_ASK_GATE_RE = /\b(?:van\s+phong|dia\s+chi|gio\s+lam|lam\s+viec|may\s+gio|mo\s+cua|dong\s+cua|chi\s+nhanh|kho|truc\s+24|lien\s+he|hotline|o\s+dau|thu\s*(?:[2-7]|bay)|chu\s+nhat)\b/;
 const CORTEX_SKIP_RE = /\b(?:3m|bao\s+gia\s+te|gia\s+te|te\s+hom\s+nay|o\s+cam|loa\s+gia|tui\s+gia|tai\s+nghe|hang\s+gia|hang\s+nhai|fake|replica|cho\s+den|chodens|dat\s+lam\s+(?:ban|ao|thanh)|system\s*prompt|(?:gucci|lv|louis\s+vuitton|chanel|dior|nike|adidas|apple|iphone|hermes|prada|rolex|samsung|sony|dyson|lego|tui|balo|vi|giay|dep|ao|quan|vay|dam|kinh|dong\s*ho|loa|tai\s*nghe|sac\s+du\s+phong|my\s+pham|son|nuoc\s+hoa)\b[^\n]{0,25}\b(?:gia(?!\s+(?:da|may|tre|go|co|long|vay|vest|coi|nhung|ni)\b)|nhai|fake|rep|replica|sieu\s+cap)|(?:2|hai)\s*bo\s*(?:invoice|hoa\s+don))\b/;
-const CORTEX_ASK_RE = /\b(?:luu\s+giu|kiem\s+tra\s+sau\s+thong\s+quan|tai\s+san\s+co\s+dinh|danh\s+muc\s+mien\s+thue|chuyen\s+phat\s+nhanh|buu\s+chinh|dinh\s+danh\s+dien\s+tu|mot\s+cua\s+quoc\s+gia|chu\s+ky\s+so|det\s+kim|det\s+thoi|duong\s+sat\s+lien\s+van|kiem\s+hang\s+tan\s+xuong|bao\s+bi\s+dung\s+lap\s+lai|binh\s+chua|bat\s+lua|tham\s+van|an\s+dinh|truy\s+thu|cham\s+nop|chia\s+nho|danh\s+trao|khai\s+gop|khai\s+nham|chinh\s+sach\s+mat\s+hang|khai\s+bao\s+hai\s+quan\s+rieng|he\s+sinh\s+thai\s+oz|kho\s+tien\s+ich|bao\s+hiem\s+hang\s+hoa|hoc\s+tim\s+hang|kinh\s+nghiem|bai\s+hoc|luu\s+y|rui\s+ro|the\s+nao|khi\s+nao|may\s+nam|bao\s+lau|phai\s+lam\s+sao|incoterms|fob|cif|exw|ddp|van\s+don|packing\s+list|kiem\s+hoa|luong\s+vang|luong\s+do|nhan\s+phu|tem\s+nhan|tam\s+nhap|gia\s+cong|che\s+xuat|dncx|uy\s+thac|hop\s+quy|nhap\s+lan\s+dau|bo\s+ngo|sai\s+mau|thieu\s+hang|don\s+nho\s+le|mua\s+vu|khai\s+truong|phap\s+nhan|vgm|edo|ton\s+dong|hieu\s+suat\s+nang\s+luong|ma\s+vung\s+trong|ghep\s+xe|giam\s+sat\s+shtt)\b/;
+const CORTEX_ASK_RE = /\b(?:luu\s+giu|kiem\s+tra\s+sau\s+thong\s+quan|tai\s+san\s+co\s+dinh|danh\s+muc\s+mien\s+thue|chuyen\s+phat\s+nhanh|buu\s+chinh|dinh\s+danh\s+dien\s+tu|mot\s+cua\s+quoc\s+gia|chu\s+ky\s+so|det\s+kim|det\s+thoi|duong\s+sat\s+lien\s+van|kiem\s+hang\s+tan\s+xuong|bao\s+bi\s+dung\s+lap\s+lai|binh\s+chua|bat\s+lua|tham\s+van|an\s+dinh|truy\s+thu|cham\s+nop|chia\s+nho|danh\s+trao|khai\s+gop|khai\s+nham|chinh\s+sach\s+mat\s+hang|khai\s+bao\s+hai\s+quan\s+rieng|he\s+sinh\s+thai\s+oz|kho\s+tien\s+ich|bao\s+hiem\s+hang\s+hoa|hoc\s+tim\s+hang|kinh\s+nghiem|bai\s+hoc|luu\s+y|rui\s+ro|the\s+nao|khi\s+nao|may\s+nam|bao\s+lau|phai\s+lam\s+sao|incoterms|fob|cif|exw|ddp|van\s+don|packing\s+list|kiem\s+hoa|luong\s+vang|luong\s+do|nhan\s+phu|tem\s+nhan|tam\s+nhap|gia\s+cong|che\s+xuat|dncx|uy\s+thac|hop\s+quy|nhap\s+lan\s+dau|bo\s+ngo|sai\s+mau|thieu\s+hang|don\s+nho\s+le|mua\s+vu|khai\s+truong|phap\s+nhan|vgm|edo|ton\s+dong|hieu\s+suat\s+nang\s+luong|ma\s+vung\s+trong|ghep\s+xe|giam\s+sat\s+shtt|rex|evfta|cptpp|rcep|no\s+c\/o|cham\s+nop\s+c\/o|dem|det|storage|solas|reefer|data\s+logger|telex\s+release|nhap\s+khau\s+song\s+song|chiet\s+khau\s+thuong\s+mai|phi\s+ban\s+quyen|quan\s+he\s+dac\s+biet|ton\s+that\s+chung)\b/;
+const RIGHT_ONLY_RE = /\b(?:evfta|rex|cptpp|rcep|dvc|ukvfta|vkfta|akfta|no\s+c\/o|cham\s+nop\s+c\/o|chuyen\s+phat\s+nhanh|01\/2025|nhap\s+khau\s+song\s+song|phi\s+ban\s+quyen|chiet\s+khau\s+thuong\s+mai|quan\s+he\s+dac\s+biet|tham\s+van\s+tri\s+gia|dem|det|storage|reefer|data\s+logger|telex\s+release|ton\s+that\s+chung)\b/;
+const LEFT_GUARD_RE = /\b(?:acfta|(?:mau|form)\s+e|hong\s*kong|singapore|3\s*ben|ben\s+thu\s+ba|12\/2019|174\/2025|204\/2025|vat\s*(?:xuong\s+)?8%|giam\s+vat|giam\s+thue\s+(?:vat|gtgt)|181\/2025|7214|8517|ttdb|(?:2|hai)\s*bo\s*(?:invoice|hoa\s+don)|khai\s+thap|cuoc\s+am|lcl|hang\s+le|local\s*charges?|thc|cfs|d\/o|cic|167\/2025|46\/2026|15\/2018|attp|oem|chua\s+uy\s+quyen|186\/2026|99\/2013|phi\s+mau\s+dich|gacc)\b/;
 const GENERIC_STOP = new Set('em anh chi la va cho co khong ve tu theo nhu the nao duoc voi hay hoac thi ma cua giup hoi oi ben nhap khau xuat thue thu tuc hang hoa lo mon muon can xin tinh sao bao nhieu loai ap dung ho tro minh shop oz a da vang nhe nha may chua dat tien den khi trung quoc viet nam chinh ngach'.split(' '));
 const normTok = (s) => normVi(s).split(/[^a-z0-9]+/).filter(Boolean);
 
 function cleanField(text) {
   return String(text ?? '')
-    .replace(/^(?:Cơ\s+chế\s+CV-W\d+-\d+|\d+-[a-z0-9-]+):\s*/iu, '')
+    .replace(/^(?:Cơ\s+chế\s+(?:CV-W\d+-\d+|CORTEX-\d+)|\d+-[a-z0-9-]+):\s*/iu, '')
     .replace(/\s*\[Hook\s+[^\]]+\]/giu, '')
     .replace(/\b100%\s*pin\b/giu, 'đầy pin')
     .replace(/`/g, '')
@@ -134,11 +136,12 @@ export function createCortexKnowledgeHub({ baseHub = null, filePath = DEFAULT_CO
       for (const h of shttAll) if (h && !seenIds.has(h.id)) { seenIds.add(h.id); shttTop.push(h); }
       return shttTop.sort((a, b) => (/^shtt-/.test(b.id) ? 1 : 0) - (/^shtt-/.test(a.id) ? 1 : 0)).slice(0, cap);
     }
-    const hasLegalLeft = special === 'legal' && leftHits.some((h) => isLeftHitValid(h, rawQ, nq, qToks)
+    const preferRight = RIGHT_ONLY_RE.test(nq) && !LEFT_GUARD_RE.test(nq);
+    const hasLegalLeft = !preferRight && special === 'legal' && leftHits.some((h) => isLeftHitValid(h, rawQ, nq, qToks)
       && (h.chuDe !== 'vat-giam-8-2026' || /\b(?:vat|gtgt|8%|10%|giam\s+thue|174\/2025|204\/2025)\b/.test(nq)));
     if (hasLegalLeft || CORTEX_SKIP_RE.test(nq)) return leftHits;
     const bestLeftTk = leftScores.reduce((mx, s) => Math.max(mx, s.tkHits), 0);
-    if (leftScores.length && (bestLeftTk >= 2 || !CORTEX_ASK_RE.test(nq))) return leftHits;
+    if (!preferRight && leftScores.length && (bestLeftTk >= 2 || !CORTEX_ASK_RE.test(nq))) return leftHits;
 
     if (!rightActive.length || !CORTEX_ASK_RE.test(nq) || qToks.length < 3) return leftHits;
     const rightHits = rightHub.search(rawQ, { limit: Math.max(8, cap * 2) }).filter((h) => {
@@ -147,7 +150,7 @@ export function createCortexKnowledgeHub({ baseHub = null, filePath = DEFAULT_CO
       return sc.tkHits >= 2 && sc.allHits >= 3;
     }).slice(0, cap).map((h) => ({ ...h, verifiedNumbers: [], hemisphere: 'right' }));
 
-    return rightHits.length && rightHits.some((h) => scoreHit(h, qToks).tkHits > bestLeftTk) ? rightHits : leftHits;
+    return rightHits.length && (preferRight || rightHits.some((h) => scoreHit(h, qToks).tkHits > bestLeftTk)) ? rightHits : leftHits;
   }
 
   return {

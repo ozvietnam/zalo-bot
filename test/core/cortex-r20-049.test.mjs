@@ -54,11 +54,11 @@ describe('Spec 049 — Vá tái kiểm V20 Cortex, cleanField & clone verifiedNu
     }
   });
 
-  it('2. ZALO-R20-02: oz-cortex-sach.json sạch pháp lý/tiền tệ/văn phong & giữ đúng 134 thẻ (133 active)', () => {
+  it('2. ZALO-R20-02: oz-cortex-sach.json sạch pháp lý/tiền tệ/văn phong & giữ đúng 182 thẻ (181 active)', () => {
     const raw = readFileSync(join(ROOT, 'core/knowledge/oz-cortex-sach.json'), 'utf8');
     const json = JSON.parse(raw);
-    assert.equal(json.phienBan, '2.1.0');
-    assert.equal(json.theTriThuc.length, 134);
+    assert.equal(json.phienBan, '2.2.0');
+    assert.equal(json.theTriThuc.length, 182);
 
     assert.equal(raw.includes('1–mức quy định'), false);
     assert.equal(raw.includes('bên đọc nói rõ'), false);
@@ -75,7 +75,7 @@ describe('Spec 049 — Vá tái kiểm V20 Cortex, cleanField & clone verifiedNu
     }
 
     const cards = loadSanitizedCortex();
-    assert.equal(cards.length, 134);
+    assert.equal(cards.length, 182);
     const counts = {};
     for (const c of cards) {
       counts[c.mangTriThuc] = (counts[c.mangTriThuc] || 0) + 1;
@@ -84,7 +84,7 @@ describe('Spec 049 — Vá tái kiểm V20 Cortex, cleanField & clone verifiedNu
       assert.equal(vg.ok, true, `${c.id} trượt verifyGroundedReply: ${vg.reason}`);
     }
     assert.deepEqual(counts, {
-      nghiep_vu_hai_quan: 100,
+      nghiep_vu_hai_quan: 148,
       bao_gia_minh_bach: 10,
       cach_lam_cong_ty_oz: 12,
       ky_nang_dan_dat_ra_don: 12,
@@ -92,7 +92,7 @@ describe('Spec 049 — Vá tái kiểm V20 Cortex, cleanField & clone verifiedNu
 
     const hub = createCortexKnowledgeHub();
     try {
-      assert.equal(hub.rightCount, 133);
+      assert.equal(hub.rightCount, 181);
     } finally {
       hub.close();
     }

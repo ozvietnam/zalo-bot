@@ -42,7 +42,7 @@
       "dangDung": "Gemini Flash/Lite + core/quyen-agent-loop.js + core/knowledge-hub.js (SQLite FTS5) + core/ai-live-bridge.js + core/freight-neural-adapter.js + core/neural-context.js",
       "daBo": [
         "LangChain / LlamaIndex (nặng, phá bất biến 0-dependency)",
-        "Vector DB ngoài (Qdrant/pgvector) cho 23 thẻ tri thức cơ sở + 134 thẻ OZ Cortex (133 hoạt động) khi SQLite FTS5 có sẵn trong node:sqlite"
+        "Vector DB ngoài (Qdrant/pgvector) cho 23 thẻ tri thức cơ sở + 182 thẻ OZ Cortex (181 hoạt động) khi SQLite FTS5 có sẵn trong node:sqlite"
       ],
       "adapterFile": "core/quyen-agent-loop.js, core/freight-neural-adapter.js, core/ai-live-bridge.js",
       "nguonCanh": [
@@ -50,7 +50,7 @@
         "MCP Specification Streamable HTTP & Tasks"
       ],
       "reviewCycleDays": 30,
-      "lastReviewedAt": "2026-12-04",
+      "lastReviewedAt": "2026-12-06",
       "xemLaiNgay": "2027-01-03",
       "dieuKienXemLai": "Đánh giá lại sau 30 ngày khi có mô hình nhanh/rẻ hơn >= 2x hoặc thay đổi giao thức Cổng OZ"
     },
@@ -71,7 +71,7 @@
         "Zalo Official Account OpenAPI v3"
       ],
       "reviewCycleDays": 30,
-      "lastReviewedAt": "2026-12-04",
+      "lastReviewedAt": "2026-12-06",
       "xemLaiNgay": "2027-01-03",
       "dieuKienXemLai": "Đánh giá lại sau 30 ngày sau khi cắt chuyển đủ Zalo OA, Fanpage Messenger và cầu nối Nick chính chủ"
     },
@@ -122,9 +122,9 @@
       "id": "zalo-bot:quyen-cortex-right-brain",
       "repo": "zalo-bot",
       "noiDau": "Trước Spec 045 Bộ Não Quyên chỉ đọc 23 thẻ tĩnh trong oz-tri-thuc-co-so.json, thiếu vốn tình huống thực chiến và dịch vụ XNK từ kho tri thức đã làm sạch bên content-factory.",
-      "nhuCau": "Đầu nối 1 chiều đọc gói 134 thẻ 4 mảng ra đơn OZ Cortex (S-192) vào FTS5 SQLite làm Não Phải, cách ly số tiền minh họa khỏi moneyCheck và bảo toàn ưu tiên Não Trái.",
+      "nhuCau": "Đầu nối 1 chiều đọc gói 182 thẻ 4 mảng ra đơn OZ Cortex (S-192 + CORTEX-W02) vào FTS5 SQLite làm Não Phải, cách ly số tiền minh họa khỏi moneyCheck và bảo toàn ưu tiên Não Trái.",
       "trangThai": "DUNG",
-      "dangDung": "core/oz-cortex-adapter.js (sanitizeCortexCard 4 chốt + createCortexKnowledgeHub 0-dep Node >=22.13) + core/knowledge/oz-cortex-sach.json (134 thẻ 4 mảng S-192)",
+      "dangDung": "core/oz-cortex-adapter.js (sanitizeCortexCard 4 chốt + createCortexKnowledgeHub 0-dep Node >=22.13) + core/knowledge/oz-cortex-sach.json (182 thẻ 4 mảng S-192 + CORTEX-W02)",
       "daBo": [
         "Gọi API ngoài hoặc đồng bộ 2 chiều ghi đè vào kho Cổng OZ (phá Điều V & tăng độ trễ)",
         "Nhồi thẳng số tiền trong câu chuyện tình huống vào allVerifiedNumbers() gây hổng moneyCheck Điều III"
