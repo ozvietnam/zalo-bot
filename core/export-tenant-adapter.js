@@ -1,5 +1,5 @@
 // Đầu nối cấu hình xuất khẩu đa khách thuê quốc tế & định tuyến công cụ nhẹ (0-dependency).
-import { normVi } from './text.js';
+import { getLocalParts, isQuietMinuteWindow, nextLocalBoundaryUtc, rankToolsCausalBm25 } from './cache-singleflight.js';
 
 export const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
@@ -37,72 +37,49 @@ function sanitizeBrand(raw) {
   return cleaned || 'AI Assistant';
 }
 
-function scoreTool(tool, queryNorm, queryTokens) {
-  if (!queryTokens.length) return 0;
-  const nameNorm = normVi(String(tool?.name ?? '').replace(/_/g, ' '));
-  const hayNorm = normVi(`${String(tool?.name ?? '').replace(/_/g, ' ')} ${tool?.description || ''}`);
-  const nameWords = new Set(nameNorm.split(/[^a-z0-9]+/).filter(Boolean));
-  const hayWords = new Set(hayNorm.split(/[^a-z0-9]+/).filter(Boolean));
-  let score = 0;
-  if (queryNorm.length >= 3 && nameNorm.includes(queryNorm)) score += 10;
-  if (queryNorm.length >= 3 && hayNorm.includes(queryNorm)) score += 6;
-  for (const tok of queryTokens) {
-    if (nameWords.has(tok)) score += 5;
-    else if (hayWords.has(tok)) score += 3;
-    else if (tok.length >= 3 && hayNorm.includes(tok)) score += 1;
-  }
-  return score;
-}
-
 export function createTenantProfile({
   brandName = process.env.BOT_BRAND_NAME || 'AI Assistant',
   mcpEndpoint = process.env.MCP_SERVER_URL || '',
   timeZone = process.env.TENANT_TIMEZONE || DEFAULT_TIMEZONE,
   quietStartHour = 23,
   quietEndHour = 7,
+  quietStartMinute = null,
+  quietEndMinute = null,
   maxToolsPerTurn = 6,
 } = {}) {
   const resolvedTimeZone = resolveTimeZone(timeZone);
   const cleanBrand = sanitizeBrand(brandName);
   const rawLimit = Number(maxToolsPerTurn);
   const limit = Number.isFinite(rawLimit) ? Math.max(0, Math.trunc(rawLimit)) : 6;
-  const hourFormatter = new Intl.DateTimeFormat('en-US', { timeZone: resolvedTimeZone, hour: '2-digit', hourCycle: 'h23' });
+  const startMin = quietStartMinute != null ? Number(quietStartMinute) : Number(quietStartHour) * 60;
+  const endMin = quietEndMinute != null ? Number(quietEndMinute) : Number(quietEndHour) * 60;
 
-  /** Kiểm tra Giờ Yên theo đúng múi giờ IANA của khách thuê (mặc định 23:00–07:00). */
+  /** Kiểm tra Giờ Yên 2 bước IANA DST-safe [startMin, endMin) theo múi giờ khách thuê. */
   function isQuietHour(dateObj = new Date()) {
-    if (quietStartHour === quietEndHour || dateObj === null) return false;
+    if (startMin === endMin || dateObj === null) return false;
     const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
     if (Number.isNaN(d.getTime())) return false;
-    const hour = Number(hourFormatter.format(d)) % 24;
-    return quietStartHour > quietEndHour
-      ? hour >= quietStartHour || hour < quietEndHour
-      : hour >= quietStartHour && hour < quietEndHour;
+    const { minuteOfDay } = getLocalParts(resolvedTimeZone, d);
+    return isQuietMinuteWindow(minuteOfDay, startMin, endMin);
   }
+
+  /** Mã ngày YYYY-MM-DD, mốc 00:00 kế tiếp & mốc hết Giờ Yên theo DST IANA 2 bước. */
+  const localDateKey = (dateObj = new Date()) => getLocalParts(resolvedTimeZone, dateObj).dateKey;
+  const nextLocalMidnightUtc = (dateObj = new Date()) => nextLocalBoundaryUtc(resolvedTimeZone, dateObj, 0);
+  const nextQuietEndUtc = (dateObj = new Date()) => nextLocalBoundaryUtc(resolvedTimeZone, dateObj, endMin);
 
   /** Câu báo lỗi chung sạch 100%, không chứa URL/tên miền riêng và không vỡ thẻ màu. */
   const genericErrorMessage = () =>
     `{orange}⚠️ Hệ thống tra cứu ${cleanBrand} đang bận tạm thời{/orange}. Bạn thử lại sau ít phút nhé.`;
 
-  /** Rút gọn danh sách 25+ công cụ MCP xuống tối đa maxToolsPerTurn công cụ sát câu hỏi nhất. */
-  function selectRelevantTools(allTools, userText = '', stickyToolNames = []) {
-    if (!Array.isArray(allTools) || allTools.length === 0 || limit === 0) return [];
-    const queryNorm = normVi(userText);
-    const queryTokens = [...new Set(queryNorm.split(/[^a-z0-9]+/).filter((t) => t.length >= 2))];
-    const stickyRank = new Map();
-    for (const name of Array.isArray(stickyToolNames) ? stickyToolNames : []) {
-      if (typeof name === 'string' && !stickyRank.has(name)) stickyRank.set(name, stickyRank.size);
-    }
-    const scored = allTools.map((tool, idx) => ({
-      tool, idx,
-      sRank: stickyRank.has(tool?.name) ? stickyRank.get(tool.name) : Infinity,
-      score: scoreTool(tool, queryNorm, queryTokens),
-    }));
-    scored.sort((a, b) => (a.sRank !== b.sRank ? a.sRank - b.sRank : b.score - a.score || a.idx - b.idx));
-    return scored.slice(0, limit).map((x) => x.tool);
+  /** Tầng 0 Causal Precondition Gate + Tầng 1 BM25 rút gọn xuống <= maxToolsPerTurn công cụ. */
+  function selectRelevantTools(allTools, userText = '', stickyToolNames = [], opts = {}) {
+    return rankToolsCausalBm25(allTools, userText, stickyToolNames, { limit, ...opts });
   }
 
   return {
     brandName: cleanBrand, mcpEndpoint: String(mcpEndpoint ?? '').trim(), timeZone: resolvedTimeZone,
-    quietStartHour, quietEndHour, maxToolsPerTurn: limit, isQuietHour, genericErrorMessage, selectRelevantTools,
+    quietStartHour, quietEndHour, quietStartMinute: startMin, quietEndMinute: endMin, maxToolsPerTurn: limit,
+    isQuietHour, localDateKey, nextLocalMidnightUtc, nextQuietEndUtc, genericErrorMessage, selectRelevantTools,
   };
 }

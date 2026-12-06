@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: f62bada
 > Cập nhật: 2026-12-06 · commit: 15ef0aa
 > Cập nhật: 2026-12-06 · commit: 91de584
 > Cập nhật: 2026-12-06 · commit: 9be4db1
@@ -44,6 +45,12 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 043 (Lệnh Kiến trúc `ORD-2026-12-05-02` `0-dep`, đối chiếu từ commit `f62bada`)
+
+- **Lý do:** Triển khai đầy đủ các hạng mục xuất khẩu đa khách thuê `0-dep` của `ORD-2026-12-05-02` (`oz/oz-tech-radar`) mà giữ nguyên `SQLite` đơn nút + `'2025-06-18'` mặc định, không sửa tệp test cũ:
+  - Tạo `core/cache-singleflight.js` (ghi lý do tại `specs/001-nen-tang-chung/plan.md:96` & `specs/043-ord02-xuat-khau-da-khach/plan.md:1`): `AsyncLocalStorage` `tenantKey()` fail-closed + `Singleflight` `LRU`, SQL/giao dịch `PostgreSQL` `FORCE RLS` `set_config`, đồng hồ IANA 2 bước `DST`, `verifyWebhookHmac` trên `Buffer` thô `timingSafeEqual`, `Causal Gate + BM25 <= 6 < 1 ms`.
+  - Cập nhật `core/export-tenant-adapter.js:48-85`, `core/mcp.js:9-241` (`MCP 2026-07-28` + lùi `'2025-06-18'`, `Tasks`, `MRTR Elicitation` schema phẳng), `core/quyen-tool-policy.js:32,62,83`, `core/quyen-agent-loop.js:112,204,225,241` (`<= 6` công cụ, `maxToolRounds <= 3`, khử ảnh Markdown `![alt]` trỏ URL), `docs/tech-radar.json:78-119`, `docs/ROADMAP.md:49`, `docs/wiki/kien-truc.md:32,67`, `docs/wiki/an-toan.md:245-246`, `docs/wiki/tien-do.md:262`.
 
 ## 2026-12-06 — Spec 042 (Vá biên Vòng 18 — `ZALO-R17-01..04`, đối chiếu từ commit `15ef0aa`)
 

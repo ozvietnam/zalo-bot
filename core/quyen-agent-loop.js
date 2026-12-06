@@ -3,6 +3,7 @@ import { redact } from './redact.js';
 import { normVi } from './text.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks, collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl, hasInternalTerms, SAFE_ACCOUNT_MSG } from './quyen-tool-policy.js';
+import { currentTenant, tenantKey } from './cache-singleflight.js';
 export const CONFIRM_PAID_RE = /^(?:(?:đồng\s*ý|dong\s*y|ok(?:e|ie|ay)?|có|co|vâng|vang|dạ|da|ừ|u|duyệt|duyet|chốt|chot|chạy(?:\s*đi)?|chay(?:\s*di)?|tra(?:\s*đi|\s*giúp)?|tra(?:\s*di|\s*giup)?|làm\s*đi|lam\s*di)(?:[\s,]+(?:đồng\s*ý|dong\s*y|ok|có|đi|di|em|ạ|a|nhé|nhe|nha|luôn|luon|giúp|giup|anh|chị|chi|nhanh))*)[!.,?]*$/i;
 const PAID_TTL_MS = 30 * 60_000, TRANSIENT_HTTP = new Set([404, 429, 500, 502, 503, 504]);
 const RESULT_TOOL_BY_NAME = { phan_loai_hs: 'ket_qua_phan_loai', kiem_ma_to_khai: 'ket_qua_soat' };
@@ -65,10 +66,6 @@ const repairHint = (reason, allowPhones, forbidTraThue = false) => {
   if (reason?.startsWith('doc:')) { const d = sanitizeUntrusted(reason.slice(4), 60, allowPhones); return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì văn bản "${d}" chưa có trong công cụ hay Ghi chú tri thức. BỎ HẲN văn bản ${d}; chỉ giữ số hiệu văn bản có nguyên văn trong Ghi chú tri thức hoặc gọi hoi_phap_luat / tra_hieu_luc_van_ban.`; }
   return `[Tự sửa] Câu trước bị chặn (${cleanR}) vì chưa có căn cứ trong công cụ/Ghi chú tri thức. Chỉ nêu số liệu/văn bản đã có căn cứ hoặc gọi thêm công cụ Cổng OZ (viết hoa đầu câu, đúng chính tả).`;
 };
-const canonicalJson = (v) => (v == null || typeof v !== 'object' ? JSON.stringify(v)
-  : Array.isArray(v) ? `[${v.map(canonicalJson).join(',')}]`
-    : `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`).join(',')}}`);
-
 const paidConfirmText = (name) =>
   `Dạ để ${PAID_LABELS[name] || `dùng công cụ ${name}`}, hệ thống cần chạy công cụ tính điểm trên Cổng OZ ạ. Anh/chị đồng ý để em thực hiện thì nhắn "đồng ý" hoặc "ok" giúp em nhé!`;
 
@@ -109,7 +106,8 @@ function buildContents(recentMessages, userText, allowPhones) {
   return out;
 }
 
-export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fetchImpl = fetch, maxRounds = 5, timeoutMs = 20000, companyPhones = DEFAULT_COMPANY_PHONES, log = console } = {}) {
+export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fetchImpl = fetch, maxRounds = 5, maxToolRounds = 3, maxToolsPerTurn = 6, timeoutMs = 20000, companyPhones = DEFAULT_COMPANY_PHONES, log = console } = {}) {
+  const effMaxToolRounds = Math.min(Math.max(1, Number(maxToolRounds) || 3), 3), effMaxTools = Math.min(Math.max(1, Number(maxToolsPerTurn) || 6), 6);
   const defaultPhones = companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES;
   const modelList = (Array.isArray(models) && models.length ? models : DEFAULT_MODELS).map((m) => String(m || '').trim()).filter(Boolean);
 
@@ -166,7 +164,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
     return { handled: true, result: makeRes({ ok: v.ok, status: v.ok ? 'answered' : 'fallback', replyText: v.ok ? v.text : v.fallbackText, evidence, toolCalls, traces, fallbackReason: v.ok ? null : (ok ? `verify:${v.reason}` : 'paid-tool-error') }) };
   }
 
-  async function run({ text = '', tools = [], mcp = null, recentMessages = [], knowledgeNotes = [], contextText = '', personaPrompt = '', pendingPaidCall = null, nowIso, companyPhones: runPhones = null } = {}) {
+  async function run({ text = '', tools = [], mcp = null, recentMessages = [], knowledgeNotes = [], contextText = '', personaPrompt = '', pendingPaidCall = null, nowIso, companyPhones: runPhones = null, hasImage = false, activeJobResultTool = '', tenantId = '', locale = 'vi-VN' } = {}) {
     const allowPhones = runPhones?.size ? runPhones : defaultPhones;
     const nowStr = nowIso || new Date().toISOString(), nowMs = Date.parse(nowStr) || Date.now(), userText = String(text ?? '').trim();
     const msgs = Array.isArray(recentMessages) ? recentMessages : [];
@@ -182,12 +180,12 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
     if (!apiKey) return fail('no-api-key');
     let allTools = Array.isArray(tools) && tools.length ? tools : [];
     if (!allTools.length && mcp?.listTools) try { allTools = await mcp.listTools(); } catch { allTools = []; }
-    const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: 8 }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
+    const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: effMaxTools, hasImage, activeJobResultTool }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
     const systemText = buildSystemText({ personaPrompt, knowledgeNotes, contextText: mergedContext, allowPhones });
     const contents = buildContents(recentMessages, userText, allowPhones);
-    const traces = [], toolCalls = [], cache = new Map();
+    const traces = [], toolCalls = [], cache = new Map(), effTenant = String(currentTenant()?.tenantId || tenantId || 'default');
     const isRejectedUserHs = buildHsForbidder(knowledgeNotes, userText), forbidTraThue = Boolean(isRejectedUserHs);
-    let modelIdx = 0, repairCount = 0, timCount = 0;
+    let modelIdx = 0, repairCount = 0, timCount = 0, toolRounds = 0;
     const callModel = async (body) => {
       let lastErr = 'model-error';
       while (modelIdx < modelList.length) {
@@ -200,7 +198,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
     };
 
     for (let round = 0; round < maxRounds; round++) {
-      const synthOnly = round === maxRounds - 1 && traces.length > 0 && declarations.length > 0;
+      const synthOnly = (toolRounds >= effMaxToolRounds || round === maxRounds - 1) && traces.length > 0 && declarations.length > 0;
       const activeDecls = synthOnly ? [] : (timCount >= 2 ? declarations.filter((d) => d.name !== 'tim_ma_hs') : declarations);
       const turnContents = synthOnly ? [...contents, { role: 'user', parts: [{ text: 'Hết lượt gọi công cụ; hãy trả lời cuối cùng CHỈ từ kết quả công cụ và Ghi chú tri thức (nếu chưa chốt được mã thì hỏi lại 1 câu ngắn).' }] }] : contents;
       const res = await callModel({ systemInstruction: { parts: [{ text: systemText }] }, contents: turnContents, ...(activeDecls.length ? { tools: [{ functionDeclarations: activeDecls }] } : {}), generationConfig: { temperature: 0.1 } });
@@ -222,6 +220,8 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
         return fail(`verify:${v.reason}`, traces, toolCalls);
       }
 
+      if (toolRounds >= effMaxToolRounds) return fail('max-rounds', traces, toolCalls);
+      toolRounds++;
       const responseParts = [];
       for (const p of fnCalls) {
         const name = String(p.functionCall.name).trim();
@@ -237,7 +237,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
           responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Ghi chú tri thức đã từ chối mã khách nêu; KHÔNG tra hay lặp lại mã này, trả lời trực tiếp theo Ghi chú tri thức.' } } });
           continue;
         }
-        const key = `${name}:${canonicalJson(args)}`;
+        const key = tenantKey({ tenantId: effTenant, locale, dateKey: nowStr.slice(0, 10), toolName: name, args });
         const hit = cache.get(key);
         const { ok, cleaned } = hit || await invokeMcp(mcp, name, args);
         if (!hit) cache.set(key, { ok, cleaned });

@@ -1,5 +1,6 @@
 # Kiến trúc
 
+> Cập nhật: 2026-12-06 · commit: f62bada
 > Cập nhật: 2026-12-05 · commit: b56ea5c
 > Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
@@ -29,7 +30,7 @@ Thư mục `lib/` đã bị xoá hẳn, nên không còn "đường cũ" nào ch
 1. **Kênh** (`channels/zalo-bot.js`) — biết Zalo, không biết nghiệp vụ. Có hai lớp: `createChannel` theo contract lõi (`channels/zalo-bot.js:13`) và `createZaloClient` cho chế độ polling (`channels/zalo-bot.js:78`, dùng ở `channels/zalo-polling.js:10`).
 2. **Lõi** (`core/`) — không biết gói làm gì. `createEngine` xử lý một lượt khách (`core/engine.js:38`); `createGate` là cửa gửi (`core/gate.js:15`); hàm quyết định thuần nằm riêng ở `core/gate-decide.js:81`; `openStore` mở SQLite (`core/store.js:9`); `createRegistry` nạp và chọn gói (`core/registry.js:34`).
 3. **Gói** (`packs/`) — biết nghiệp vụ, không gửi tin. Gói khai báo ở `packs/hs/index.js:21`, trả về `replies` / `jobs` theo hợp đồng `core/types.js:54` (kèm `handoff`, `labels`, `interests`), không tự gọi kênh.
-4. **Cổng OZ (MCP)** (`core/mcp.js`) — client JSON-RPC 2.0 qua Streamable HTTP; `callTool` ở `core/mcp.js:106`.
+4. **Cổng OZ (MCP)** (`core/mcp.js`) — client JSON-RPC 2.0 qua Streamable HTTP (hỗ trợ cả `2025-06-18` mặc định và `2026-07-28` Stateless Core + Tasks + Elicitation schema phẳng); `callTool` ở `core/mcp.js:146`.
 5. **Não AI** (`packs/hs/brain.js`, `packs/hs/editor.js`, `packs/hs/llm2.js`) — hiểu câu hỏi, biên tập kết quả, có khoá dự phòng.
 
 ## Một đường xử lý
@@ -63,7 +64,7 @@ Zalo ──polling──► channels/zalo-polling.js:34 ─┘        │       
 | Lưu trữ SQLite | `core/store.js`, `core/store/schema.js` |
 | Chọn gói | `core/registry.js` |
 | Cấu hình đọc từ môi trường | `core/config.js` |
-| Đầu nối xuất khẩu đa khách thuê & chọn công cụ động | `core/export-tenant-adapter.js` |
+| Đầu nối xuất khẩu đa khách thuê, `Singleflight` + `FORCE RLS` & chọn công cụ động | `core/export-tenant-adapter.js`, `core/cache-singleflight.js` |
 | Kênh Zalo | `channels/zalo-bot.js` |
 | Client MCP Cổng OZ | `core/mcp.js` |
 | Gói hải quan | `packs/hs/index.js`, `packs/hs/packages.js` |

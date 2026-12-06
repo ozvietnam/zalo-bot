@@ -74,6 +74,49 @@
       "lastReviewedAt": "2026-12-04",
       "xemLaiNgay": "2027-01-03",
       "dieuKienXemLai": "Đánh giá lại sau 30 ngày sau khi cắt chuyển đủ Zalo OA, Fanpage Messenger và cầu nối Nick chính chủ"
+    },
+    {
+      "id": "zalo-bot:ord02-mcp-2026-07-28-routing",
+      "repo": "zalo-bot",
+      "noiDau": "Chế độ 2025-06-18 phụ thuộc bắt tay session trạng thái và thiếu cổng điều kiện nhân quả trước BM25 cho danh mục >30 công cụ (dễ tăng chi phí tiền tố & vượt 6 công cụ/lượt).",
+      "nhuCau": "[ORD-2026-12-05-02] Nâng client MCP lên 2026-07-28 Stateless Core + Tasks + MRTR Elicitation schema phẳng (tương thích ngược 2025-06-18 12 tháng) kèm Causal Gate + BM25 <= 6 công cụ < 1 ms.",
+      "trangThai": "THU",
+      "dangDung": "core/mcp.js (2025-06-18 mặc định, hỗ trợ 2026-07-28 mcp-method/mcp-name, _meta, ttlms/cachescope, Tasks, Elicitation phẳng) + core/cache-singleflight.js (rankToolsCausalBm25 <= 6 công cụ)",
+      "dangThu": "Chạy thử nghiệm MCP 2026-07-28 Stateless Core & Causal+BM25 < 1 ms tại core/mcp.js và core/export-tenant-adapter.js",
+      "daBo": [
+        "Ngắt sớm 2025-06-18 khi Cổng OZ chưa nâng cấp (bắt buộc lùi an toàn stateful 12 tháng)",
+        "Nhồi toàn bộ danh sách công cụ hay mở rộng mô tả động ngoài danh mục tất định"
+      ],
+      "adapterFile": "core/mcp.js, core/export-tenant-adapter.js, core/cache-singleflight.js",
+      "nguonCanh": [
+        "MCP 2026-07-28 Stateless Core & Tasks specification",
+        "Báo cáo ORD-2026-12-05-02 trên oz-deep-research (PR #18)"
+      ],
+      "reviewCycleDays": 14,
+      "lastReviewedAt": "2026-12-05",
+      "xemLaiNgay": "2026-12-19",
+      "dieuKienXemLai": "Chu kỳ VIP 14 ngày theo lệnh ORD-2026-12-05-02; bật mặc định 2026-07-28 sau khi Cổng OZ hỗ trợ"
+    },
+    {
+      "id": "zalo-bot:ord02-multitenant-rls-iana-guard",
+      "repo": "zalo-bot",
+      "noiDau": "Singleflight thiếu khóa AsyncLocalStorage fail-closed dễ rò chéo cache; cộng cứng 86400000 ms lệch ngày chuyển mùa DST 23h/25h; HMAC thiếu kiểm độ dài Buffer thô dễ lỗi RangeError.",
+      "nhuCau": "[ORD-2026-12-05-02] Lõi đa khách thuê 0-dep: tenantKey AsyncLocalStorage + Singleflight LRU, hợp đồng PostgreSQL FORCE RLS set_config, IANA 2 bước DST, HMAC Buffer timingSafeEqual, OWASP LLM01.",
+      "trangThai": "DUNG",
+      "dangDung": "core/cache-singleflight.js + core/export-tenant-adapter.js + core/quyen-tool-policy.js + core/quyen-agent-loop.js (0-dep Node.js >=22.13, SQLite node:sqlite cho bản đơn nút)",
+      "daBo": [
+        "Cài thêm pg / Redis / dotenv npm làm phá bất biến 0-dependency",
+        "Cộng cứng 86400000 ms qua chuyển mùa DST hoặc tin header tenant chưa xác thực"
+      ],
+      "adapterFile": "core/cache-singleflight.js, core/export-tenant-adapter.js, core/quyen-tool-policy.js",
+      "nguonCanh": [
+        "PostgreSQL FORCE RLS + security_invoker patterns",
+        "OWASP LLM01 Prompt Injection & Webhook HMAC timingSafeEqual CWE-208"
+      ],
+      "reviewCycleDays": 14,
+      "lastReviewedAt": "2026-12-05",
+      "xemLaiNgay": "2026-12-19",
+      "dieuKienXemLai": "Chu kỳ 14 ngày theo ORD-2026-12-05-02 trước khi triển khai đa khách thuê Postgres bên ngoài"
     }
   ]
 }
