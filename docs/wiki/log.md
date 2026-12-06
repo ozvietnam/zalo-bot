@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 1b1ede9
 > Cập nhật: 2026-12-06 · commit: fd47ed0
 > Cập nhật: 2026-12-06 · commit: f6c7c25
 > Cập nhật: 2026-12-06 · commit: d1b65f8
@@ -58,6 +59,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 053 (`053-dedupe-x-oz-outbox-id`, nền `1b1ede9`, `[OPS-KHACH-M3-01]`)
+
+- **Lý do:** `oz-khach-api` (`PR #2`/`#3` `main @ 9aba6bc`) và hạ tầng `.120` bật gửi webhook outbox đa URL về đồng thời `letan-web` và `chatbot`, kèm yêu cầu `[OPS-KHACH-M3-01]` khử trùng lặp (`dedupe`) theo HTTP header `x-oz-outbox-id` khi retry từng đích; bản `1b1ede9` tại `core/khach-api-adapter.js:230` mới đọc `body.outboxId`/`body.id`/`body.suKienId` mà chưa đọc header `x-oz-outbox-id`.
+- **Vá:** Ưu tiên `h['x-oz-outbox-id']` trước `body.outboxId`/`body.id`/`body.suKienId`/SHA-256 trong `createKhachOutboxWebhookHandler` (`core/khach-api-adapter.js:230`, giữ nguyên `267` dòng `< 275`, bền qua restart bằng `store.meta` `bvdlcn:<outboxId>` & `seenOutbox`) + TDD `test/core/outbox-timestamp-050.test.mjs`.
 
 ## 2026-12-06 — Spec 052e (`052e-viet-hoa-trang-thai-hieu-luc`, nền `fd47ed0`)
 
