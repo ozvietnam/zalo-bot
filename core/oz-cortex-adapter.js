@@ -127,9 +127,16 @@ export function createCortexKnowledgeHub({ baseHub = null, filePath = DEFAULT_CO
     const leftHits = leftHub.search(rawQ, { limit: cap });
     const leftScores = leftHits.map((h) => isLeftHitValid(h, rawQ, nq, qToks)).filter(Boolean);
     const special = classifySpecialXnk(nq, rawQ);
+    const isShttFake = special === 'shtt-prohibited' || classifySpecialXnk(nq.replace(/\b(?:luu\s+y|rui\s+ro|the\s+nao|ra\s+sao)\b/g, ' '), rawQ.replace(/\b(?:lưu\s+ý|rủi\s+ro|thế\s+nào|ra\s+sao)\b/giu, ' ')) === 'shtt-prohibited';
+    if (isShttFake) {
+      const shttAll = [...leftHits, ...leftHub.search('shtt oem uy quyen hang gia nhan hieu', { limit: 3 })];
+      const shttTop = []; const seenIds = new Set();
+      for (const h of shttAll) if (h && !seenIds.has(h.id)) { seenIds.add(h.id); shttTop.push(h); }
+      return shttTop.sort((a, b) => (/^shtt-/.test(b.id) ? 1 : 0) - (/^shtt-/.test(a.id) ? 1 : 0)).slice(0, cap);
+    }
     const hasLegalLeft = special === 'legal' && leftHits.some((h) => isLeftHitValid(h, rawQ, nq, qToks)
       && (h.chuDe !== 'vat-giam-8-2026' || /\b(?:vat|gtgt|8%|10%|giam\s+thue|174\/2025|204\/2025)\b/.test(nq)));
-    if (special === 'shtt-prohibited' || hasLegalLeft || CORTEX_SKIP_RE.test(nq)) return leftHits;
+    if (hasLegalLeft || CORTEX_SKIP_RE.test(nq)) return leftHits;
     const bestLeftTk = leftScores.reduce((mx, s) => Math.max(mx, s.tkHits), 0);
     if (leftScores.length && (bestLeftTk >= 2 || !CORTEX_ASK_RE.test(nq))) return leftHits;
 

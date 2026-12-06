@@ -1,6 +1,6 @@
 // core/quyen-agent-loop.js — Vòng lặp gọi công cụ động cho Bé Quyên (Spec 009: đa lượt Gemini, giữ thoughtSignature, xin phép tính điểm).
 import { redact } from './redact.js';
-import { normVi } from './text.js';
+import { normVi } from './text.js'; import { boSungTrichDanXnk } from './brain-xnk-guard.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks, collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl, hasInternalTerms, SAFE_ACCOUNT_MSG } from './quyen-tool-policy.js';
 import { currentTenant, tenantKey, TENANT_ID_RE, runWithTenant } from './cache-singleflight.js';
@@ -214,7 +214,7 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
         if (!fnCalls.length) {
           const evidence = collectEvidenceFromTraces(traces, extraEvidence);
           const v = verifyGroundedReply(replyRaw, { evidence, traces, allowPhones, userText, knowledgeNotes });
-          if (v.ok) return { ok: true, status: 'answered', replyText: v.text, evidence, toolCalls, traces, pendingPaidCall: null, clearPending, job: null, fallbackReason: null };
+          if (v.ok) return { ok: true, status: 'answered', replyText: boSungTrichDanXnk(v.text, { knowledgeNotes, extraEvidence }, userText, { evidence, traces, allowPhones }), evidence, toolCalls, traces, pendingPaidCall: null, clearPending, job: null, fallbackReason: null };
           if (repairCount < 2 && round < maxRounds - 1) {
             repairCount++;
             const hint = repairHint(v.reason, allowPhones, forbidTraThue);
@@ -264,6 +264,5 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
     };
     return argTid && alsTid !== argTid ? runWithTenant({ ...(currentTenant() || {}), tenantId: argTid, locale }, runCore) : runCore();
   }
-
   return { run };
 }
