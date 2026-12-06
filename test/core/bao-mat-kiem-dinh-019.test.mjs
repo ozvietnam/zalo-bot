@@ -163,7 +163,7 @@ describe('Spec 019 — Kiểm định toàn diện ZALO-R4-01..06', () => {
         return { ok: true, async json() { return { candidates: [{ content: { parts: [{ text: 'Dạ mã gợi ý tham khảo 8543.70.90 có thuế NK ưu đãi 0%, VAT 8% và pin lithium đi theo chuẩn UN3481.' }] } }] }; } };
       },
     });
-    const r = await loop.run({
+    const r = await loop.run({ tenantId: 'oz-test',
       text: 'may rua mat co pin lithium thue va giay phep sao',
       mcp: {
         async listTools() { return [{ name: 'tra_thue' }, { name: 'tim_ma_hs' }]; },

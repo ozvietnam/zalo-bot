@@ -1,9 +1,12 @@
 // core/mcp.js — MCP client (Streamable HTTP JSON-RPC 2.0, hỗ trợ 2025-06-18 stateful & 2026-07-28 Stateless Core + Tasks + MRTR Elicitation).
+import { normVi } from './text.js';
+
 export const MCP_PROTOCOL_2025 = '2025-06-18';
 export const MCP_PROTOCOL_2026 = '2026-07-28';
 
 const FLAT_TYPES = new Set(['string', 'number', 'integer', 'boolean']);
-const SENSITIVE_FIELD_RE = /\b(?:password|passcode|passwd|secret|token|api[-_\s]?key|private[-_\s]?key|cvv|cvc|card[-_\s]?number|credit[-_\s]?card|otp|pin[-_\s]?code|cccd|cmnd|ssn)\b/i;
+const SENSITIVE_FIELD_RE = /\b(?:password|passcode|passwd|mat khau|secret|bi mat|token|api key|private key|auth key|bearer|cookie|cvv|cvc|card number|credit card|otp|pin code|ma pin|cccd|cmnd|passport|ho chieu|ssn|so tai khoan)\b/;
+const hasSensitiveField = (s) => SENSITIVE_FIELD_RE.test(normVi(String(s ?? '').replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2').replace(/[_-]+/g, ' ')));
 
 /** Rào schema phẳng 1 cấp cho MRTR Elicitation: chỉ nhận kiểu nguyên thủy, cấm lồng nhau/$ref/trường nhạy cảm. */
 export function validateElicitationSchema(schema) {
@@ -16,6 +19,9 @@ export function validateElicitationSchema(schema) {
   if (!props || typeof props !== 'object' || Array.isArray(props) || Object.keys(props).length === 0) {
     return { ok: false, reason: 'empty-properties' };
   }
+  if (hasSensitiveField(schema.title) || hasSensitiveField(schema.description)) {
+    return { ok: false, reason: 'sensitive-schema-metadata-forbidden' };
+  }
   for (const [k, def] of Object.entries(props)) {
     if (!def || typeof def !== 'object' || Array.isArray(def)) return { ok: false, reason: `invalid-prop:${k}` };
     if (def.$ref || def.properties || def.items || def.oneOf || def.anyOf || def.allOf) {
@@ -23,7 +29,7 @@ export function validateElicitationSchema(schema) {
     }
     const t = String(def.type || '').toLowerCase();
     if (!FLAT_TYPES.has(t)) return { ok: false, reason: `non-primitive-type:${k}:${t}` };
-    if (SENSITIVE_FIELD_RE.test(k) || SENSITIVE_FIELD_RE.test(String(def.title || '')) || SENSITIVE_FIELD_RE.test(String(def.description || ''))) {
+    if (hasSensitiveField(k) || hasSensitiveField(def.title) || hasSensitiveField(def.description)) {
       return { ok: false, reason: `sensitive-field-forbidden:${k}` };
     }
   }
@@ -148,14 +154,15 @@ export function createMcpClient({
   }
 
   async function listTools(force = false) {
-    if (!force && toolsCache && Date.now() - toolsAt < effectiveTtlMs) return toolsCache;
+    if (!force && toolsCache && effectiveTtlMs > 0 && Date.now() - toolsAt < effectiveTtlMs) return toolsCache;
     await init();
     const all = [];
     let cursor;
     do {
       const r = await rpc('tools/list', cursor ? { cursor } : {}, { timeoutMs: 20000 });
-      const ttlCand = Number(r?.ttlms ?? r?._meta?.ttlms);
-      if (Number.isFinite(ttlCand) && ttlCand > 0) effectiveTtlMs = ttlCand;
+      const rawTtl = r?.ttlms ?? r?._meta?.ttlms;
+      const ttlCand = rawTtl === undefined || rawTtl === null || rawTtl === '' ? NaN : Number(rawTtl);
+      if (Number.isFinite(ttlCand) && ttlCand >= 0) effectiveTtlMs = ttlCand;
       if (r?.cachescope || r?._meta?.cachescope) cacheScope = String(r?.cachescope ?? r?._meta?.cachescope);
       all.push(...(r?.tools || []));
       cursor = r?.nextCursor;
@@ -165,15 +172,15 @@ export function createMcpClient({
     return toolsCache;
   }
 
-  async function callTool(name, args = {}, { timeoutMs = 150000, requeststate, onElicitation } = {}) {
+  async function callTool(name, args = {}, { timeoutMs = 150000, requeststate, onElicitation, eliDepth = 0 } = {}) {
     await init();
     const callParams = requeststate !== undefined ? { name, arguments: args, requeststate } : { name, arguments: args };
     const r = await rpc('tools/call', callParams, { timeoutMs });
     const unwrapped = unwrapToolResult(r);
-    if (unwrapped?.status === 'input_required' && typeof onElicitation === 'function') {
+    if (unwrapped?.status === 'input_required' && typeof onElicitation === 'function' && eliDepth < 5) {
       const extraArgs = await onElicitation(unwrapped);
       if (extraArgs && typeof extraArgs === 'object') {
-        return callTool(name, { ...args, ...extraArgs }, { timeoutMs, requeststate: unwrapped.requeststate });
+        return callTool(name, { ...args, ...extraArgs }, { timeoutMs, requeststate: unwrapped.requeststate, onElicitation, eliDepth: eliDepth + 1 });
       }
     }
     return unwrapped;
@@ -227,7 +234,7 @@ export function unwrapToolResult(r) {
   if (r.structuredContent && typeof r.structuredContent === 'object') {
     const scEli = checkElicitation(r.structuredContent, isErr);
     if (scEli) return scEli;
-    return { ...r.structuredContent, isError: isErr, ok: r.structuredContent.ok ?? !isErr, ...(r.task && !r.structuredContent.task ? { task: r.task } : {}) };
+    return { ...r.structuredContent, isError: isErr, ok: isErr ? false : (r.structuredContent.ok ?? true), ...(r.task && !r.structuredContent.task ? { task: r.task } : {}) };
   }
   const text = (r.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
   let parsed = null;
@@ -235,7 +242,7 @@ export function unwrapToolResult(r) {
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     const pEli = checkElicitation(parsed, isErr);
     if (pEli) return pEli;
-    return { ...parsed, isError: isErr, ok: parsed.ok ?? !isErr, ...(r.task && !parsed.task ? { task: r.task } : {}) };
+    return { ...parsed, isError: isErr, ok: isErr ? false : (parsed.ok ?? true), ...(r.task && !parsed.task ? { task: r.task } : {}) };
   }
   return { ok: !isErr, isError: isErr, text, data: parsed ?? null, ...(r.task ? { task: r.task } : {}) };
 }

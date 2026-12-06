@@ -219,7 +219,7 @@ describe('Spec 042 — Vá biên Vòng 18 (ZALO-R17-02.4 & ZALO-R17-03)', () => 
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ máy nâng cơ RF thiếu hồ sơ BYT tham khảo Chương 85 (8543.70) ạ.' }] } }] });
       },
     });
-    const r90 = await loop90.run({
+    const r90 = await loop90.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,
@@ -241,7 +241,7 @@ describe('Spec 042 — Vá biên Vòng 18 (ZALO-R17-02.4 & ZALO-R17-03)', () => 
         json: async () => ({ candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'tra_thue', args: cyclic } }] } }] }),
       }),
     });
-    await loopCyclic.run({
+    await loopCyclic.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,
@@ -264,7 +264,7 @@ describe('Spec 042 — Vá biên Vòng 18 (ZALO-R17-02.4 & ZALO-R17-03)', () => 
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ không áp mã khách nêu, kiểm tra Chương 21 ạ.' }] } }] });
       },
     });
-    const r1910 = await loop1910.run({
+    const r1910 = await loop1910.run({ tenantId: 'oz-test',
       text: 'Hàng chế biến có áp 1910.20.19 không?',
       knowledgeNotes: ['[tu-choi-1910] Không áp mã khách nêu, sang Chương 21. (KHÔNG gọi tra_thue cho mã khách nêu).'],
       tools,
@@ -300,7 +300,7 @@ describe('Spec 042 — Vá biên Vòng 18 (ZALO-R17-02.4 & ZALO-R17-03)', () => 
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ ngày 2026/10/10 văn bản 174/2025/NĐ-CP hiệu lực với mã 8543.70.90 ạ.' }] } }] });
       },
     });
-    const rOk = await loopOk.run({
+    const rOk = await loopOk.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,

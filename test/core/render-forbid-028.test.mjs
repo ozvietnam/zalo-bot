@@ -89,7 +89,7 @@ test('ZALO-R8-01 (1): Mixed RF + SpO2 chặn 9019 qua mọi dạng arg & tim_ma_
     },
   });
 
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Máy nâng cơ RF và máy đo SpO2 chưa có BYT áp 9019 được không?',
     tools: HS_TOOLS,
     knowledgeNotes: [KB_RF, KB_SPO2],
@@ -140,7 +140,7 @@ test('ZALO-R8-01 (2): RF/EMS + pin 8507.60.90 (không có SpO2) chặn 9019 & 90
     },
   });
 
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Máy RF/EMS dùng pin 8507.60.90 thiếu hồ sơ BYT khai 9019.10.10 được không?',
     tools: HS_TOOLS,
     knowledgeNotes: [KB_RF],
@@ -189,7 +189,7 @@ test('ZALO-R8-01 (3): Fallback userDigits khi card không ghi tiền tố, isInt
     },
   });
 
-  const r = await loop.run({
+  const r = await loop.run({ tenantId: 'oz-test',
     text: 'Áp mã 7326.90.99 được không?',
     tools: HS_TOOLS,
     knowledgeNotes: [KB_NO_PFX],
@@ -211,7 +211,7 @@ test('ZALO-R8-01 (3): Fallback userDigits khi card không ghi tiền tố, isInt
   assert.match(capturedSys, /132\/2008\/NĐ-CP/);
 
   // isInternalLeak chuẩn hóa \[nrt] trong phản hồi MCP (kể cả paid confirmation)
-  const rPaid = await loop.run({
+  const rPaid = await loop.run({ tenantId: 'oz-test',
     text: 'ok',
     pendingPaidCall: { name: 'phan_loai_hs', args: { tenHang: 'thép' }, createdAt: '2026-12-05T10:00:00.000Z' },
     nowIso: '2026-12-05T10:01:00.000Z',

@@ -4,6 +4,7 @@ import { redact } from '../../core/redact.js';
 import { normVi } from '../../core/text.js';
 import { firstValidHs } from '../../core/neural-context.js';
 import { stripUnverifiedAiBlocks, verifyGroundedReply } from '../../core/quyen-tool-policy.js';
+import { currentTenant } from '../../core/cache-singleflight.js';
 import { lookupFreightRate } from './router.js';
 
 const COMPANY_PHONES = DEFAULT_COMPANY_PHONES;
@@ -53,6 +54,7 @@ export async function runHsAgentTurn(turn, ctx, bd, agentLoop, snap) {
     pendingPaidCall: snap?.pendingPaidCall || null,
     nowIso: ctx.now?.().toISOString?.(),
     companyPhones: allowPhones,
+    tenantId: currentTenant()?.tenantId || ctx?.tenantId || 'oz-vn',
   });
   const sess = ctx.session?.get?.() || {};
   const next = {};

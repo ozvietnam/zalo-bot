@@ -152,7 +152,7 @@ test('ZALO-R7-05 (3a): runPaidConfirmation trả SAFE_ACCOUNT_MSG + fallbackReas
     { ok: false, loi: 'CHUA_DONG_Y', thongBao: 'Chua dong y ban thu nghiem (m2-2026).' },
     { ok: true, thongBao: 'Chua dong y ban thu nghiem (m2-2026).' },
   ]) {
-    const r = await loop.run({
+    const r = await loop.run({ tenantId: 'oz-test',
       text: 'đồng ý',
       pendingPaidCall: { name: 'phan_loai_hs', args: { tenHang: 'máy bơm' }, createdAt: '2026-12-05T10:00:00.000Z' },
       nowIso: '2026-12-05T10:01:00.000Z',
@@ -199,7 +199,7 @@ test('ZALO-R7-05 (3b): forbidTraThue theo chủ đề + tiền tố + chặn đ�
       }), { status: 200 });
     },
   });
-  const r1 = await loop1.run({
+  const r1 = await loop1.run({ tenantId: 'oz-test',
     text: 'Máy massage RF/EMS khai 9019 10 10 và pin lithium 8507.60.90 được không?',
     tools,
     knowledgeNotes: ['[vat-giam-8-2026] VAT 8% hết 2026.', KB_RF],
@@ -227,7 +227,7 @@ test('ZALO-R7-05 (3b): forbidTraThue theo chủ đề + tiền tố + chặn đ�
       }), { status: 200 });
     },
   });
-  const r2 = await loop2.run({
+  const r2 = await loop2.run({ tenantId: 'oz-test',
     text: 'Máy đo SpO2 loại B công nghệ RF khai 9018 được không?',
     tools,
     knowledgeNotes: [KB_RF],
@@ -260,7 +260,7 @@ test('ZALO-R7-05 (3b): forbidTraThue theo chủ đề + tiền tố + chặn đ�
       }), { status: 200 });
     },
   });
-  const r3 = await loop3.run({
+  const r3 = await loop3.run({ tenantId: 'oz-test',
     text: 'Máy nâng cơ chăm sóc da tại spa khai 9019.10.10 được không?',
     tools,
     knowledgeNotes: [KB_DAU_90],

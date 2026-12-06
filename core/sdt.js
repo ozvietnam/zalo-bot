@@ -11,6 +11,7 @@ const EXT_KW_PATTERN = '(?:(?:ext|m[aá]y\\s+(?:nh[aá]nh|l[eẻ])|nh[aá]nh|l[e
 export const EXT_KEYWORD_RE = new RegExp(`(?:\\(\\s*${EXT_KW_PATTERN}\\s*\\d{1,4}\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))`, 'giu');
 const EXT_TAIL_RE = new RegExp(`(?<=\\d[\\d\\s.()\\-–—\\u2212]{7,})(?:\\(\\s*(?:${EXT_KW_PATTERN}\\s*\\d{1,4}|\\d{1,3})\\s*\\)|(?<!\\p{L})${EXT_KW_PATTERN}\\s*\\d{1,4}(?!\\d))[\\s\\S]*$`, 'iu');
 export const INTL_ZERO_PAREN_RE = /(?<![\d])((?:\+?84|0084)(?:\s*\))?)\s*\(\s*0\s*\)\s*/gi;
+export const hasIntlPlus = (s, pos, allowSpace = true) => pos > 0 && (s[pos - 1] === '+' || (allowSpace && /(?:^|[^\d)\]])\s*\+\s*$/.test(s.slice(Math.max(0, pos - 8), pos))));
 
 /** Chuẩn hoá SĐT về chỉ chữ số; đầu 00840/0084/840/84 -> 0 + 9/10 số. */
 export function normPhoneDigits(raw) {
@@ -97,12 +98,14 @@ export function batDauBangMaHs(nhom, i, j, seps = []) {
     if (looksLikeHsCode(seg)) {
       if (seg.startsWith('84') && !HS_CH84_RE.test(seg.slice(0, 4))) continue;
       if (k === i + 2 && isVn422) {
-        if (seps[i]?.trim() === '.' && seps[i + 1]?.trim() === '.' && (j === k || seps[i + 2]?.trim() !== '.')) return true;
+        const g2 = typeof nhom[k] === 'string' ? nhom[k] : nhom[k].d;
+        if (seps[i]?.trim() === '.' && seps[i + 1]?.trim() === '.' && (j === k || (g2 === '00' && /^\s+$/.test(seps[i + 2] ?? '')))) return true;
         continue;
       }
       return true;
     }
     if (k === i + 1 && /^\d{4}\.\d{4}$/.test(seg) && !seg.startsWith('0')) {
+      if (j > k && (seps[i]?.trim() || seps[i + 1]?.trim())) continue;
       if (seg.startsWith('84') && !HS_CH84_RE.test(g0)) continue;
       if (full.length === 11) { if (!VN_84_RE.test(full) || HS_44_11_RE.test(seg)) return true; continue; }
       if (/^840[235789]/.test(full)) continue;
@@ -154,6 +157,7 @@ function spansTrong(src, allow = null) {
     const seps = nhom.slice(1).map((g, idx) => scanSrc.slice(nhom[idx].e, g.s));
     for (let i = 0; i < nhom.length; i += 1) {
       let matchedPrev = false, dPrev = '';
+      const hasPlus = nhom[i].d.startsWith('84') && hasIntlPlus(scanSrc, nhom[i].s, i === 0);
       for (let j = i; j < nhom.length; j += 1) {
         if (j > i) {
           const sep = scanSrc.slice(nhom[j - 1].e, nhom[j].s);
@@ -165,7 +169,6 @@ function spansTrong(src, allow = null) {
         for (let k = i; k <= j; k += 1) d += nhom[k].d;
         if (d.length > 15) break; // số > 15 chữ số không phải SĐT
         // Chỉ lát bắt đầu bằng `84` mới cần biết nó có bắt đầu bằng mã HS không.
-        const hasPlus = nhom[i].s > 0 && (scanSrc[nhom[i].s - 1] === '+' || (i === 0 && /\(\s*\+\s*$/.test(scanSrc.slice(Math.max(0, nhom[i].s - 6), nhom[i].s))));
         const coMaHs = !hasPlus
           && (((d.length === 11 || d.length === 12) && d.startsWith('84')) || (d.length === 13 && d.startsWith('840')))
           && batDauBangMaHs(nhom, i, j, seps);
@@ -190,7 +193,11 @@ function spansTrong(src, allow = null) {
     if (scanSrc.startsWith('84', sp[0])) {
       let p = sp[0];
       while (p > 0 && /\s/.test(scanSrc[p - 1])) p -= 1;
-      if (p > 0 && scanSrc[p - 1] === '+' && (p === sp[0] || /\(\s*$/.test(scanSrc.slice(Math.max(0, p - 6), p - 1)))) sp[0] = p - 1;
+      if (p > 0 && scanSrc[p - 1] === '+') {
+        let bp = p - 1;
+        while (bp > 0 && /\s/.test(scanSrc[bp - 1])) bp -= 1;
+        if (p === sp[0] || bp === 0 || !/[\d)\]]/.test(scanSrc[bp - 1])) sp[0] = p - 1;
+      }
     }
     let q = sp[0];
     while (q > 0 && /\s/.test(scanSrc[q - 1])) q -= 1;

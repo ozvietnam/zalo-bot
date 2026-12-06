@@ -174,7 +174,7 @@ describe('Spec 039 — Vá biên Vòng 15 (brain + agent-loop)', () => {
         });
       },
     });
-    const rRf = await loopRf.run({
+    const rRf = await loopRf.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,
@@ -208,7 +208,7 @@ describe('Spec 039 — Vá biên Vòng 15 (brain + agent-loop)', () => {
         });
       },
     });
-    const rOk = await loopOk.run({
+    const rOk = await loopOk.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,

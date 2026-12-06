@@ -180,7 +180,7 @@ describe('Spec 036 — Vá biên Vòng 13 (brain + agent-loop)', () => {
         });
       },
     });
-    const rBlock = await loopBlock.run({
+    const rBlock = await loopBlock.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,
@@ -215,7 +215,7 @@ describe('Spec 036 — Vá biên Vòng 13 (brain + agent-loop)', () => {
         });
       },
     });
-    const rRfOnly = await loopRfOnly.run({
+    const rRfOnly = await loopRfOnly.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [rfNote],
       tools,
@@ -249,7 +249,7 @@ describe('Spec 036 — Vá biên Vòng 13 (brain + agent-loop)', () => {
         });
       },
     });
-    const rMix = await loopMix.run({
+    const rMix = await loopMix.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF và máy đo SpO2 dùng 9018 hay 8543.70.90?',
       knowledgeNotes: [rfNote, spo2Note],
       tools,

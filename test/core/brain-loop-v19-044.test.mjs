@@ -223,7 +223,7 @@ describe('Spec 044 — Vá toàn diện Vòng 19 (ZALO-R18-03)', () => {
       },
     });
     const t0 = performance.now();
-    const res = await loop.run({
+    const res = await loop.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF thiếu hồ sơ BYT áp 9019.10.10 được không?',
       knowledgeNotes: [forbidSelfNote],
       tools,
@@ -245,7 +245,7 @@ describe('Spec 044 — Vá toàn diện Vòng 19 (ZALO-R18-03)', () => {
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ không áp mã khách nêu, sang Chương 21 ạ.' }] } }] });
       },
     });
-    await loop1910.run({
+    await loop1910.run({ tenantId: 'oz-test',
       text: 'Hàng chế biến áp 1910.20.19 được không?',
       knowledgeNotes: ['[tu-choi-1910] Không áp 1910.20.19, sang Chương 21. (KHÔNG gọi tra_thue cho mã khách nêu).'],
       tools,
@@ -280,7 +280,7 @@ describe('Spec 044 — Vá toàn diện Vòng 19 (ZALO-R18-03)', () => {
         return jsonResp({ candidates: [{ content: { role: 'model', parts: [{ text: 'Dạ SpO2 tham khảo 9018.19.00 (VAT 5%) ạ.' }] } }] });
       },
     });
-    const rOk = await loopOk.run({
+    const rOk = await loopOk.run({ tenantId: 'oz-test',
       text: 'Máy nâng cơ RF và máy đo SpO2 dùng 9018.19.00 hay 9019.10.10?',
       knowledgeNotes: [forbidSelfNote, spo2Note],
       tools,

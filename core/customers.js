@@ -2,7 +2,7 @@
 // Ràng buộc hiến pháp Điều IX: tệp này KHÔNG ghi log/audit và KHÔNG gửi tin — chỉ lưu hồ sơ.
 // Số điện thoại chỉ được lấy từ chính lời khách gõ (FR-025), không suy ra từ dữ liệu khác.
 import { normVi } from './text.js';
-import { looksLikeHsCode, batDauBangMaHs, matchPhoneDigits, normPhoneDigits, EXT_KEYWORD_RE, INTL_ZERO_PAREN_RE } from './sdt.js';
+import { looksLikeHsCode, batDauBangMaHs, matchPhoneDigits, normPhoneDigits, hasIntlPlus, EXT_KEYWORD_RE, INTL_ZERO_PAREN_RE } from './sdt.js';
 
 // Ngữ pháp số điện thoại nằm ở core/sdt.js (nguồn DUY NHẤT cho cả hồ sơ
 // khách lẫn che log) — hồ sơ khách chỉ dùng lại, không tự định nghĩa.
@@ -48,7 +48,7 @@ export function extractPhone(text, companyPhones = new Set()) {
         const d = dPrev + groups[j];
         dPrev = d;
         if (d.length > 15) break; // số dài hơn 15 không phải SĐT, thử cách chia khác
-        const hasPlus = i === 0 && m.index > 0 && src[m.index - 1] === '+';
+        const hasPlus = i === 0 && hasIntlPlus(src, m.index);
         const coMaHs = !hasPlus && (d.length === 11 || d.length === 12 || d.length === 13)
           && d.startsWith('84') && batDauBangMaHs(groups, i, j, seps);
         const phone = matchPhoneDigits(d, coMaHs);
