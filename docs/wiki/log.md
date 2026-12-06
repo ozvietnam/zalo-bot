@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: 91dc1a6
 > Cập nhật: 2026-12-06 · commit: aa575d9
 > Cập nhật: 2026-12-06 · commit: 1b1ede9
 > Cập nhật: 2026-12-06 · commit: fd47ed0
@@ -60,6 +61,12 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 055 (`055-cortex-w02-182-the-sach`, nền `91dc1a6`, `CORTEX-W02`)
+
+- **Cơ sở dữ liệu & động cơ:** nâng gói tri thức Não Phải từ `134` lên `182/182` thẻ sạch (`181` thẻ hoạt động tại Não Phải + `1` thẻ `leftOwned`; phân bổ `148` Nghiệp vụ · `10` Báo giá · `12` Cách làm OZ · `12` Kỹ năng dẫn dắt ra đơn, `phienBan: "2.2.0"`), giữ `core/oz-cortex-adapter.js:1` đúng `169` dòng (`< 175`) và `core/knowledge/oz-cortex-sach.json:1` đúng `67` dòng (`< 100`).
+- **Làm sạch & an toàn ngữ nghĩa:** vá `17` tiêu đề 90 ký tự bị cắt cụt đuôi từ nguồn, chuẩn hóa `4` dẫn chiếu thời gian (`cf-co-che-cortex-12/13/18/29`), diễn đạt `C/O` ở `cf-co-che-cortex-26` để không bị `isOffTopicNote` lọc nhầm truy vấn CPTPP, giữ nguyên sắp xếp BM25 FTS5 và cách ly `allVerifiedNumbers()` thuần Não Trái.
+- **Tài liệu & kiểm thử:** cập nhật `docs/tech-radar.json:45,125-127`, `docs/ROADMAP.md:58-60`, `docs/wiki/an-toan.md:261`, `docs/wiki/tien-do.md:287`; nâng bộ `test/core/cortex-{nao-phai-045,4-mang-047,r20-049}.test.mjs` và thêm `test/core/cortex-w02-055.test.mjs:1`.
 
 ## 2026-12-06 — Spec 054 (`054-va-p2-r22-vuot-han-muc-alicdn`, nền `aa575d9`, `[ZALO-R22-U01/U02]`)
 

@@ -13,10 +13,10 @@ const ROOT = join(import.meta.dirname, '..', '..');
 describe('Spec 047 — Cortex 4 Mảng Ra Đơn (134/134 thẻ sạch S-192)', () => {
   it('1. Phân bổ đủ 4 mảng 100 + 10 + 12 + 12 = 134 thẻ, 0 CJK, 0 [Hook]/slug, 134/134 qua verifyGroundedReply', () => {
     const cards = loadSanitizedCortex();
-    assert.equal(cards.length, 134);
+    assert.equal(cards.length, 182);
 
     const byMang = {};
-    const badPrefixRe = /^(?:Cơ\s+chế\s+CV-W\d+-\d+|\d+-[a-z0-9-]+):/i;
+    const badPrefixRe = /^(?:Cơ\s+chế\s+(?:CV-W\d+-\d+|CORTEX-\d+)|\d+-[a-z0-9-]+):/i;
     const cjkRe = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/;
     for (const c of cards) {
       byMang[c.mangTriThuc] = (byMang[c.mangTriThuc] || 0) + 1;
@@ -28,7 +28,7 @@ describe('Spec 047 — Cortex 4 Mảng Ra Đơn (134/134 thẻ sạch S-192)', (
       assert.equal(vg.ok, true, `${c.id} trượt verifyGroundedReply: ${vg.reason}`);
     }
     assert.deepEqual(byMang, {
-      nghiep_vu_hai_quan: 100,
+      nghiep_vu_hai_quan: 148,
       bao_gia_minh_bach: 10,
       cach_lam_cong_ty_oz: 12,
       ky_nang_dan_dat_ra_don: 12,
@@ -49,7 +49,7 @@ describe('Spec 047 — Cortex 4 Mảng Ra Đơn (134/134 thẻ sạch S-192)', (
     assert.equal(cleaned.noiDung, 'Giới hạn sạc <= 30% tra cứu');
 
     const rawMeta = JSON.parse(readFileSync(join(ROOT, 'core/knowledge/oz-cortex-sach.json'), 'utf8'));
-    assert.equal(rawMeta.phienBan, '2.1.0');
+    assert.equal(rawMeta.phienBan, '2.2.0');
   });
 
   it('2. Truy vấn thực tế trúng Mảng 4 (KN-001/004/008) & W03 (< 250 ms dưới tải song song), giữ ưu tiên Não Trái & không nhiễu V20-BANK-02', async () => {
@@ -58,8 +58,8 @@ describe('Spec 047 — Cortex 4 Mảng Ra Đơn (134/134 thẻ sạch S-192)', (
     try {
       hub.search('C/O mẫu E ưu đãi thuế ACFTA', { limit: 1 }); // làm nóng leftHub FTS5
       hub.search('lưu giữ hồ sơ hải quan mấy năm phục vụ kiểm tra sau thông quan', { limit: 1 }); // làm nóng rightHub FTS5
-      assert.equal(hub.rightCount, 133, '133 thẻ hoạt động ở Não Phải (trừ 1 thẻ leftOwned cf-oz-003)');
-      assert.equal(hub.totalCortexCount, 134);
+      assert.equal(hub.rightCount, 181, '181 thẻ hoạt động ở Não Phải (trừ 1 thẻ leftOwned cf-oz-003)');
+      assert.equal(hub.totalCortexCount, 182);
 
       for (const [q, expectedId, rx] of [
         ['Lần đầu hỏi nhập khẩu chính ngạch còn bỡ ngỡ ngại thủ tục phải làm sao', 'cf-kn-001', /nhập hàng|tư vấn|chính ngạch/i],
