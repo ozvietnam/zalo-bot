@@ -25,7 +25,7 @@ export function lamSachTuKhoaTimHs(tenHang) {
 
 /** Khi `phan_loai_hs` trả `VUOT_HAN_MUC`, tự chuyển sang `tim_ma_hs` + `tra_thue` (0 điểm) để khách vẫn có mã HS & thuế tham khảo. */
 export async function traDuPhongVuotHanMuc({
-  tenHang, tenHien, cauMoi, ctx, has, xuatXuCuaMach, fmtHs, nhanXuatXu, renderResult,
+  tenHang, tenHien, cauMoi, ctx, has, xuatXuCuaMach, fmtHs, nhanXuatXu, renderResult, cleanSafe,
 }) {
   if (!has(ctx, 'tim_ma_hs')) return null;
   const tuKhoa = lamSachTuKhoaTimHs(tenHang);
@@ -56,8 +56,9 @@ export async function traDuPhongVuotHanMuc({
     ctx.session.last = { ...(ctx.session.last || {}), tenHang, maHs: topHs.length === 8 ? topHs : (ctx.session.last?.maHs || null) };
   }
 
+  const safeTitle = (cleanSafe ? cleanSafe(tenHien) : '') || String(tenHien || '').slice(0, 120);
   const parts = [
-    `{b}🔎 Tra cứu nhanh biểu thuế: "${tenHien}"{/b}`,
+    `{b}🔎 Tra cứu nhanh biểu thuế: "${safeTitle}"{/b}`,
     renderResult(timRes, { renderer: 'search' }),
   ];
   if (thue && thue.ok !== false && !thue.isError) {

@@ -3,7 +3,7 @@
 import { laVuotHanMuc, traDuPhongVuotHanMuc } from './vuot-han-muc.js';
 // Gói có việc nền (1, 4) tách chay thành batDau (gọi Cổng, không chờ) + xong (dựng chữ từ kết quả) để index.js giao việc cho lõi.
 import { parseLabeled, firstHs8, allHs8, soHieuList, countryCode, norm, laNhanChung, xuatXuCua, chuHoSoChoXuatXu, tenNuoc, VIET_TAT_KHONG_PHAI_NUOC, ALIAS_TRONG_CAU, aliasCuoiCau, maCuoiCau } from './input.js';
-import { renderResult, renderClassify, nhacPhongVe, renderPhanLoaiDayDu, nhanXuatXu } from './render.js';
+import { cleanSafe, renderResult, renderClassify, nhacPhongVe, renderPhanLoaiDayDu, nhanXuatXu } from './render.js';
 import { renderShtt, nhacNhanChung, donNhanChung } from './render-shtt.js';
 import { plain } from './style.js';
 import { fmtHs } from './format.js';
@@ -364,7 +364,7 @@ export const PACKAGES = [
       const tenHien = tenNgan.length > 120 ? `${tenNgan.slice(0, 120).replace(/\s+\S*$/, '')}…` : tenNgan;
       const LUU_Y = '{orange}ℹ️ Mã HS là GỢI Ý tham khảo, không thay thế ý kiến phân loại của Hải quan.{/orange}';
       // Đã chốt mã (không còn hỏi dữ kiện) → form đầy đủ do code dựng (tự kèm mô tả, thuế, chính sách; lỗi mục nào bỏ mục đó).
-      const fbVhm = laVuotHanMuc(r) ? await traDuPhongVuotHanMuc({ tenHang, tenHien, cauMoi, ctx, has, xuatXuCuaMach, fmtHs, nhanXuatXu, renderResult }) : null;
+      const fbVhm = laVuotHanMuc(r) ? await traDuPhongVuotHanMuc({ tenHang, tenHien, cauMoi, ctx, has, xuatXuCuaMach, fmtHs, nhanXuatXu, renderResult, cleanSafe }) : null;
       if (fbVhm) return fbVhm;
       if (maHs && st !== 'CAN_DU_KIEN' && r?.ok !== false) {
         // Xuất xứ lấy theo nước khách nêu hoặc giả định có báo rõ (issue #177, mục 3).
