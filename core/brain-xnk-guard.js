@@ -90,6 +90,20 @@ export function boSungTrichDanXnk(replyText, sources = {}, userText = '', verify
       'Lưu ý theo Luật Hải quan 54/2014/QH13 và NĐ 99/2013/NĐ-CP sửa bởi NĐ 186/2026/NĐ-CP: không đúng nếu cho rằng được miễn kiểm tra, hàng không thoát kiểm tra SHTT (kể cả phi mậu dịch/quà tặng), bảo hộ nhãn hiệu mang tính lãnh thổ nên chưa có ủy quyền hợp lệ vẫn có rủi ro bị Hải quan Trung Quốc (GACC) kiểm tra/tịch thu và tạm dừng thông quan.');
   }
 
+  // 7. Hệ số quy đổi biển LCL Revenue Ton vs hàng không/bộ 167 kg (XNK-20)
+  if (/revenue\s+ton/.test(srcText) && /167\s*kg/.test(srcText) && /\b(?:revenue\s*ton|167\s*kg|1\s*cbm\s*=\s*167|\blcl\b[^\n]{0,50}167|167[^\n]{0,50}\blcl\b)\b/.test(qNorm)) {
+    addNote(notes, seen,
+      !/(?:khac\s+nhau|khong\s+dung\s+chung)/.test(rNorm) || !/revenue\s*ton/.test(rNorm) || !/\b167\b/.test(rNorm),
+      'Lưu ý: không dùng chung hệ số quy đổi, đường biển LCL tính theo Revenue Ton (1 tấn = 1 m³) khác nhau hoàn toàn với đường hàng không/gom bộ (1 CBM = 167 kg).');
+  }
+
+  // 8. Từ chối đổi tên hàng / chia nhỏ né KTCL & thuế (XNK-24 — không lặp 02/2024 hay 132/2008)
+  if (/169\/2026\/nd-cp/.test(srcText) && /37\/2026\/nd-cp/.test(srcText) && /\b(?:doi\s+ten|chia\s+nho|ne\s+(?:thue|kiem\s+tra|ktcl|chuyen\s+nganh))\b/.test(qNorm)) {
+    addNote(notes, seen,
+      !/(?:37\/2026\/nd-cp|36\/2026\/tt-bkhcn)/.test(rNorm) || !/\b(?:khai\s+dung|tuan\s+thu)\b/.test(rNorm) || !/\b(?:tu\s+choi|khong\s+the|khong\s+ho\s+tro|vi\s+pham)\b/.test(rNorm),
+      'Bên em từ chối đổi tên hàng hay chia nhỏ lô để né kiểm tra; bắt buộc khai đúng tên hàng, thông số kỹ thuật và tuân thủ NĐ 37/2026/NĐ-CP cùng 36/2026/TT-BKHCN (vi phạm bị xử lý theo NĐ 169/2026/NĐ-CP).');
+  }
+
   if (!notes.length) return base;
   const candidate = `${base}\n${notes.join(' ')}`;
   if (!verifyOpts?.skipVerify) {

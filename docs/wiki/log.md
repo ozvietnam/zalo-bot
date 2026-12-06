@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-06 · commit: d1b65f8
 > Cập nhật: 2026-12-06 · commit: 0ce5417
 > Cập nhật: 2026-12-06 · commit: 7eb08a8
 > Cập nhật: 2026-12-06 · commit: 554bb81
@@ -55,6 +56,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-06 — Spec 052c (`052c-khoa-xnk20-xnk24-24tren24`, nền `d1b65f8`)
+
+- **Lý do:** Đo sống `PR #364` (`d1b65f8`) trên `letan-web` đạt `23/24 PASS_TIER1` + `R21-GUCCI PASS` (đóng sạch `9/9` ca Vòng 21 gồm `XNK-18`); duy nhất `XNK-24` trượt `MISSING_REQUIRED_CONCEPT: (khai đúng|tuân thủ)` do Gemini diễn đạt `"khai báo trung thực... theo quy định"`, tương tự biến thể `"không giống nhau"` từng gặp ở `XNK-20`.
+- **Vá:** Bổ sung mục `7` (`XNK-20` `Revenue Ton` / `167 kg`) và mục `8` (`XNK-24` `khai đúng` / `tuân thủ` / `37/2026/NĐ-CP` / `36/2026/TT-BKHCN`) trong `core/brain-xnk-guard.js:93-107` (`120` dòng `< 130`, qua `verifyGroundedReply`), thêm `XNK-20`/`XNK-24` vào `test/core/r21-xnk-shtt-052.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{tien-do,an-toan,log}.md`.
 
 ## 2026-12-06 — Spec 052b (`052b-khoa-24xnk-va-outbox-webhook`, nền `0ce5417`)
 
