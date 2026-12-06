@@ -19,8 +19,8 @@ import { verifyGroundedReply } from '../../core/quyen-tool-policy.js';
 const ROOT = join(import.meta.dirname, '..', '..');
 const countLines = (rel) => readFileSync(join(ROOT, rel), 'utf8').split('\n').length - (readFileSync(join(ROOT, rel), 'utf8').endsWith('\n') ? 1 : 0);
 
-describe('Spec 045 — Nối Não Phải 86 thẻ chất xám OZ Cortex (S-191)', () => {
-  it('1. Hiến pháp Điều VI & Điều IX: giữ nguyên giới hạn dòng, 0 từ cấm & sạch 86/86 thẻ Cortex', () => {
+describe('Spec 045 — Nối Não Phải 134 thẻ chất xám OZ Cortex (S-192)', () => {
+  it('1. Hiến pháp Điều VI & Điều IX: giữ nguyên giới hạn dòng, 0 từ cấm & sạch 134/134 thẻ Cortex', () => {
     assert.ok(countLines('core/oz-cortex-adapter.js') < 175, 'oz-cortex-adapter.js phải < 175 dòng');
     assert.ok(countLines('core/knowledge/oz-cortex-sach.json') < 100, 'oz-cortex-sach.json phải < 100 dòng');
     assert.equal(countLines('services/webchat-demo/neural-wiring.js'), 199, 'neural-wiring.js phải giữ đúng 199 dòng');
@@ -31,7 +31,7 @@ describe('Spec 045 — Nối Não Phải 86 thẻ chất xám OZ Cortex (S-191)'
     baseHub.close();
 
     const cards = loadSanitizedCortex();
-    assert.equal(cards.length, 86, 'Nạp sạch trọn 86/86 thẻ Cortex');
+    assert.equal(cards.length, 134, 'Nạp sạch trọn 134/134 thẻ Cortex');
 
     const bannedRe = new RegExp(['oz-gold', 'to-khai', 'tờ\\s*khai', 'ecus', '192\\.168\\.\\d+\\.\\d+', '(?<!\\d)0\\d{9}(?!\\d)', '\\.send(?:Text|Voice)\\('].join('|'), 'i');
     for (const c of cards) {

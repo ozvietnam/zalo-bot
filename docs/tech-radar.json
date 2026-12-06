@@ -122,9 +122,9 @@
       "id": "zalo-bot:quyen-cortex-right-brain",
       "repo": "zalo-bot",
       "noiDau": "Trước Spec 045 Bộ Não Quyên chỉ đọc 23 thẻ tĩnh trong oz-tri-thuc-co-so.json, thiếu vốn tình huống thực chiến và dịch vụ XNK từ kho tri thức đã làm sạch bên content-factory.",
-      "nhuCau": "Đầu nối 1 chiều đọc gói 86 thẻ chất xám OZ Cortex (S-191) vào FTS5 SQLite làm Não Phải, cách ly số tiền minh họa khỏi moneyCheck và bảo toàn ưu tiên Não Trái.",
+      "nhuCau": "Đầu nối 1 chiều đọc gói 134 thẻ 4 mảng ra đơn OZ Cortex (S-192) vào FTS5 SQLite làm Não Phải, cách ly số tiền minh họa khỏi moneyCheck và bảo toàn ưu tiên Não Trái.",
       "trangThai": "DUNG",
-      "dangDung": "core/oz-cortex-adapter.js (sanitizeCortexCard 4 chốt + createCortexKnowledgeHub 0-dep Node >=22.13) + core/knowledge/oz-cortex-sach.json (86 thẻ)",
+      "dangDung": "core/oz-cortex-adapter.js (sanitizeCortexCard 4 chốt + createCortexKnowledgeHub 0-dep Node >=22.13) + core/knowledge/oz-cortex-sach.json (134 thẻ 4 mảng S-192)",
       "daBo": [
         "Gọi API ngoài hoặc đồng bộ 2 chiều ghi đè vào kho Cổng OZ (phá Điều V & tăng độ trễ)",
         "Nhồi thẳng số tiền trong câu chuyện tình huống vào allVerifiedNumbers() gây hổng moneyCheck Điều III"
