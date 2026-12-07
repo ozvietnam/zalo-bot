@@ -112,7 +112,7 @@ export function createOzStateGraph({
     } else {
       parts.push(`Dạ mã HS gợi ý tham khảo cho ${itemName || 'mặt hàng'} là ${hs8}:`);
       if (mfn != null || fta != null || vat != null) {
-        parts.push(`• Thuế tham khảo: NK ưu đãi ${mfn ?? 'theo biểu'}%${fta != null ? ` · C/O Form E ${fta}%` : ''}${vat != null ? ` · VAT ${vat}%` : ''}.`);
+        parts.push(`• Thuế tham khảo: NK ưu đãi ${mfn != null ? `${mfn}%` : 'theo biểu'}${fta != null ? ` · C/O Form E ${fta}%` : ''}${vat != null ? ` · VAT ${vat}%` : ''}.`);
       }
       const gp = Array.isArray(polD.giayPhep) && polD.giayPhep.length ? polD.giayPhep.slice(0, 2).join('; ') : '';
       if (gp) parts.push(`• Thủ tục/KTCL: ${gp}.`);
@@ -167,7 +167,8 @@ export function createOzStateGraph({
         cp.clarifyTurns += 1;
         cp.pendingInterrupt = { waitingFacts: [q0] };
         saveCp(threadId, cp);
-        const spread = q0.tacDongThue ? ` (${maskStr(q0.tacDongThue, companyPhones)})` : '';
+        const rawSpread = q0.tacDongThue || q0.mfnSpread;
+        const spread = rawSpread ? ` (${maskStr(rawSpread, companyPhones)})` : '';
         const qReply = applyHonorific(`${maskStr(q0.question, companyPhones)}${spread}`, lockedXh);
         return { status: 'INTERRUPTED', replyText: qReply, waitingFacts: [q0], resolvedHs8: null, facts: cp.facts, evidence: cp.evidence, toolCalls: [], clarifyTurns: cp.clarifyTurns, affectState, witLevel };
       }

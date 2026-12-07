@@ -10,7 +10,7 @@
 ## 2026-12-07 — Spec 064: Động cơ `OZ StateGraph` 7 nút (`0-dep`), Đầu nối `ChatGraphAdapter` & Tech Radar (`38d3a99` → nhánh `064`)
 
 - **Lý do:** Hoàn tất Chặng 3 / 3 của Issue `#376` theo báo cáo kiến trúc `ozvietnam/oz-deep-research#44`: chống hỏi lặp thông số đã khai (`Interrupt/Resume`), siết trần tối đa `2` vòng hỏi ngược (`MAX_CLARIFY_TURNS = 2`), quạt song song 1 nhịp (`Promise.all` ở `N5`), kiểm chứng `0-token` (`N6`) và bọc sau đầu nối rút-cắm `ChatGraphAdapter`.
-- **Thay đổi chính:** tạo `core/oz-state-graph.js` (`193` dòng) và `core/chat-graph-adapter.js` (`28` dòng, chặn cứng `Mastra`), gắn công tắc `OZ_CHAT_GRAPH_ENABLED` trong `core/ai-live-v2-helper.js` (`174` dòng), cập nhật `docs/tech-radar.json` (`zalo-bot:oz-stategraph-3-tier-brain`), thêm TDD `test/core/oz-state-graph-064.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do,log}.md`.
+- **Thay đổi chính:** tạo `core/oz-state-graph.js` (`194` dòng) và `core/chat-graph-adapter.js` (`28` dòng, chặn cứng `Mastra`), gắn công tắc `OZ_CHAT_GRAPH_ENABLED` trong `core/ai-live-v2-helper.js` (`174` dòng), cập nhật `docs/tech-radar.json` (`zalo-bot:oz-stategraph-3-tier-brain`), thêm TDD `test/core/oz-state-graph-064.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do,log}.md`.
 
 ## 2026-12-07 — Spec 063: Hợp đồng hai pha `POST /api/brain/ai-live-v2` (`NDJSON`), Nén khẩu ngữ `<= 45` chữ & Nhớ khách xuyên phiên (`PR #379` `38d3a99`)
 
