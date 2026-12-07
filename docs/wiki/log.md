@@ -1,9 +1,15 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-07 — Spec 060: Khôi phục cá tính Bé Quyên, Khóa xưng hô bền theo khách & Dự phòng LLM2 (`2251c7a` → nhánh `060`)
+## 2026-12-07 — Spec 061: Hợp nhất kênh Zalo Bot vào bộ não đa kênh `omnichannel` Bé Quyên (`f8ed240` → nhánh `061`)
+
+- **Hợp nhất Docker & webhook Zalo Bot:** chuyển `Dockerfile:15` chạy `services/omnichannel/server.js` (`286` dòng: tự động kế thừa `/app/data/bot.db`, `getMe()`, `recover()`, nối `beforeEngine: observeInbound` + `onTurnDone: neural.onTurnDone` cho `zaloWebhook` và `ZALO_MODE=polling`, giữ nguyên `server.js` `124` dòng); `core/webhook.js:53` (`190` dòng) phục vụ cả `/webhook/zalo` lẫn `/webhook/zalo-bot`.
+- **Khóa xưng hô gói HS & lọc `MiniMax` `<think>`:** `packs/hs/index.js` (`124` dòng, giữ `moneyCheck: false` tại `:26`) áp dụng `xungHoKhach` cho cả câu hỏi/bổ sung HS và job nền; `packs/hs/llm2.js:54` bóc `<think>...</think>`; `core/receptionist-brain.js:129` khẳng định danh tính `Bé Quyên`; thêm TDD `test/core/omnichannel-zalo-bot-061.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,trien-khai-van-hanh,tien-do}.md`.
+
+## 2026-12-07 — Spec 060: Khôi phục cá tính Bé Quyên, Khóa xưng hô bền theo khách & Dự phòng LLM2 (`PR #375` `f8ed240`)
 
 - **Tệp tạo mới:** `core/quyen-soul.js` (`139` dòng) bổ sung `QUYEN_STYLE_RULES`, `detectCustomerHonorific`, `resolveConversationHonorific`, `applyHonorific`, `cskhFactNote`, `humanizeOfflineKbReply`, `callLlm2Agent` và TDD `test/core/quyen-soul-060.test.mjs`.
 - **Đồng bộ xưng hô & LLM2 dự phòng:** cập nhật `core/quyen-persona.js`, `packs/hs/llm2.js`, `core/receptionist-brain.js` (`256` dòng), `core/quyen-agent-loop.js` (`268` dòng), `services/webchat-demo/neural-wiring.js` (`199` dòng), `packs/cskh/neural-hook.js`, `core/webchat-gateway.js`, `services/webchat-demo/server.js`, `services/omnichannel/server.js`, `packs/cskh/index.js` (`234` dòng), `packs/hs/dang-tra.js`, `scripts/qa-that.mjs`, `scripts/nghiem-thu-cong-that.mjs`, vá `LENH_DAU_RE` ở `packs/hs/ky-luat-hoi.js` (`299` dòng), giữ dấu `itemName` ở `packs/cskh/router.js` (`218` dòng), sửa lời mở đầu `public/webchat/landing.html`, cập nhật `docs/ROADMAP.md`, `docs/wiki/an-toan.md`, `docs/wiki/nao-ai.md`, `docs/wiki/tien-do.md`.

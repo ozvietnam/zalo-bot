@@ -8,7 +8,7 @@
 import { existsSync, createReadStream, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { convIdOf } from './conv.js';
-import { isGroup } from './mention.js';
+import { isGroup, hasMention, stripMention } from './mention.js';
 import { redact } from './redact.js';
 import { canReadMetrics } from './webchat-security.js'; import { createKhachOutboxWebhookHandler } from './khach-api-adapter.js';
 
@@ -27,7 +27,7 @@ const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'applic
  * @param {(key:string, fn:()=>Promise<any>)=>Promise<any>} [o.runTask]  mặc định chạy thẳng;
  *   `server.js` truyền `runTask: (key, fn) => queue.run(key, fn)` (T019 — hàng đợi tuần tự theo convId).
  */
-export function createWebhookHandler({ config, channel, channels, engine, store, health, metrics = null, now = () => new Date(), runTask = (key, fn) => fn(), debug = false, log = console, khachOutboxSecret = null, khachApi = null } = {}) {
+export function createWebhookHandler({ config, channel, channels, engine, store, health, metrics = null, now = () => new Date(), runTask = (key, fn) => fn(), debug = false, log = console, khachOutboxSecret = null, khachApi = null, beforeEngine = null, onTurnDone = null } = {}) {
   // Lỗi không lường được ở BẤT KỲ đâu trong handler: log rồi 500. Không để lọt ra ngoài thành
   // uncaughtException — một request hỏng là đủ giết bot. Request đã trả phản hồi thì chỉ log
   // (ghi header lần hai sẽ ném tiếp).
@@ -37,20 +37,13 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
     else try { res.end(); } catch { /* socket đã đứt: không còn gì làm được */ }
   };
 
-  const channelMap = new Map();
-  if (channels instanceof Map) {
-    for (const [k, v] of channels.entries()) channelMap.set(k, v);
-  } else if (channels && typeof channels === 'object') {
-    for (const [k, v] of Object.entries(channels)) channelMap.set(k, v);
-  }
-  if (channel) {
-    channelMap.set(channel.name || 'zalo-bot', channel);
-  }
+  const channelMap = new Map(channels instanceof Map ? channels.entries() : (channels && typeof channels === 'object' ? Object.entries(channels) : []));
+  if (channel) channelMap.set(channel.name || 'zalo-bot', channel);
 
   function resolveChannel(path) {
     if (path === '/webhook/messenger' && channelMap.has('messenger')) return { name: 'messenger', channel: channelMap.get('messenger') };
     if (path === '/webhook/zalo-oa' && channelMap.has('zalo-oa')) return { name: 'zalo-oa', channel: channelMap.get('zalo-oa') };
-    if (path === '/webhook/zalo-bot' && channelMap.has('zalo-bot')) return { name: 'zalo-bot', channel: channelMap.get('zalo-bot') };
+    if ((path === '/webhook/zalo-bot' || path === '/webhook/zalo') && channelMap.has('zalo-bot')) return { name: 'zalo-bot', channel: channelMap.get('zalo-bot') };
     if (path === config?.webhookPath) {
       if (channel) return { name: channel.name || 'zalo-bot', channel };
       if (channelMap.has('zalo-bot')) return { name: 'zalo-bot', channel: channelMap.get('zalo-bot') };
@@ -69,42 +62,22 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
       const wantsHtml = /text\/html/i.test(String(req.headers?.accept || ''));
       if (req.method === 'GET' && (duongDan === '/webchat' || duongDan === '/chat' || (duongDan === '/' && wantsHtml))) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        res.end(landingHtml);
-        return;
+        res.end(landingHtml); return;
       }
-      if (req.method === 'GET' && duongDan === '/') {
-        return Promise.resolve()
-          .then(() => health())
-          .then((h) => json(res, h?.ok === false ? 503 : 200, { ok: h?.ok !== false, mode: h?.mode || config?.mode || 'webhook' }))
-          .catch((e) => loi500(res, e));
-      }
-      if (req.method === 'GET' && duongDan === '/health') {
-        return Promise.resolve()
-          .then(() => health())
-          .then((h) => json(res, h?.ok === false ? 503 : 200, h))
+      if (req.method === 'GET' && (duongDan === '/' || duongDan === '/health')) {
+        return Promise.resolve().then(() => health())
+          .then((h) => json(res, h?.ok === false ? 503 : 200, duongDan === '/' ? { ok: h?.ok !== false, mode: h?.mode || config?.mode || 'webhook' } : h))
           .catch((e) => loi500(res, e));
       }
       if (req.method === 'GET' && duongDan === '/metrics') {
         if (!metrics) return json(res, 404, { ok: false });
         if (!canReadMetrics(req, config?.metricsToken)) return json(res, 401, { ok: false, error: 'unauthorized' });
         // `?since=<ISO>`: lọc số liệu từ mốc đó. Sai định dạng là lỗi THAM SỐ của người gọi → 400, không phải 500.
-        const thamSo = new URLSearchParams(req.url.split('?')[1] ?? '');
-        const raw = (thamSo.get('since') ?? '').trim();
-        if (!raw) {
-          return Promise.resolve()
-            .then(() => metrics())
-            .then((m) => json(res, 200, m))
-            .catch((e) => loi500(res, e));
-        }
-        const t = Date.parse(raw);
-        if (Number.isNaN(t)) {
-          log.warn?.('[webhook] /metrics: tham số "since" sai định dạng ISO — bỏ qua');
-          return json(res, 400, { ok: false });
-        }
-        return Promise.resolve()
-          .then(() => metrics(new Date(t).toISOString()))
-          .then((m) => json(res, 200, m))
-          .catch((e) => loi500(res, e));
+        const raw = (new URLSearchParams(req.url.split('?')[1] ?? '').get('since') ?? '').trim();
+        const t = raw ? Date.parse(raw) : null;
+        if (raw && Number.isNaN(t)) { log.warn?.('[webhook] /metrics: tham số "since" sai định dạng ISO — bỏ qua'); return json(res, 400, { ok: false }); }
+        return Promise.resolve().then(() => (t != null ? metrics(new Date(t).toISOString()) : metrics()))
+          .then((m) => json(res, 200, m)).catch((e) => loi500(res, e));
       }
       if (req.method === 'GET' && duongDan.startsWith('/am-thanh/')) {
         const m = duongDan.match(/^\/am-thanh\/([a-f0-9]{32,64})\.aac$/i);
@@ -197,8 +170,16 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
           json(res, 200, { ok: true });   // đã bền hoá (pending) mới ack
 
           for (const u of moiList) {
-            const key = convIdOf({ chatId: u.chatId, userId: u.userId, isGroup: isGroup(u), channel: u.channel });
-            Promise.resolve().then(() => runTask(key, () => engine.process(u)))
+            const grp = isGroup(u), key = convIdOf({ chatId: u.chatId, userId: u.userId, isGroup: grp, channel: u.channel }), names = config?.botNames || [];
+            Promise.resolve().then(() => runTask(key, async () => {
+              if (typeof beforeEngine === 'function' && !(grp && names.length > 0 && !/^\s*\//.test(String(u.text || '')) && !hasMention(u.text, names) && !hasMention(u.caption, names))) {
+                const cleanU = grp && names.length > 0 && typeof u.text === 'string' ? { ...u, text: stripMention(u.text, names) } : u;
+                try { await beforeEngine(key, cleanU); } catch (e) { log.warn?.('[webhook] beforeEngine:', redact(e?.message)); }
+              }
+              const x = await engine.process(u);
+              if (typeof onTurnDone === 'function') try { await onTurnDone({ chatId: key, merged: u }); } catch (e) { log.warn?.('[webhook] onTurnDone:', redact(e?.message)); }
+              return x;
+            }))
               .then((x) => { if (debug || x?.skipped) log.log('[bot] kết quả:', JSON.stringify(x)); })
               .catch((e) => log.error('[webhook]', redact(e?.message)));
           }

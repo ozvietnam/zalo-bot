@@ -51,7 +51,7 @@ export function createLlm2({ baseUrl, apiKey, model, fetchImpl = fetch, timeoutM
       }
       const text = typeof msg.content === 'string' ? msg.content
         : Array.isArray(msg.content) ? msg.content.map((p) => p?.text || '').join('') : '';
-      return { text: text.trim(), call };
+      return { text: text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim(), call };
     } catch (e) {
       log.error?.(`[duPhong] ${e.name === 'TimeoutError' ? `quá ${Math.round(timeoutMs / 1000)} giây` : e.message}`);
       return null;

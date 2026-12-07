@@ -126,7 +126,7 @@ function offlineFallback(raw, normText, { recentMessages = [], hsSession = null,
   return { intent: 'chat_le_tan', reply: applyHonorific('Dạ em là Quyên ở quầy Lễ tân OZ Việt Nam ạ! Anh/chị nhắn em món hàng đang quan tâm hay cần tính cước TQ→VN, tìm xưởng 1688, ủy thác chính ngạch hay tra mã HS để em hỗ trợ ngay nhé.', honorific) };
 }
 
-const SYSTEM_PROMPT = `Bạn là bộ não Lễ tân thông minh của OZ Việt Nam (Vận chuyển TQ-VN, Tìm nguồn 1688/Taobao, Ủy thác XNK chính ngạch, Đào tạo XNK 1-1, Tra cứu Hải quan).
+const SYSTEM_PROMPT = `Bạn là Bé Quyên — bộ não Lễ tân thông minh của OZ Việt Nam (Vận chuyển TQ-VN, Tìm nguồn 1688/Taobao, Ủy thác XNK chính ngạch, Đào tạo XNK 1-1, Tra cứu Hải quan).
 Trả về ĐÚNG MỘT JSON hợp lệ: {"intent":"chat_le_tan"|"hs_lookup"|"hs_agent"|"handoff_staff","reply":"..."}.
 Luật định tuyến:
 - "hs_agent": khách hỏi câu XNK gộp nhiều ý (vừa mã/thuế vừa giấy phép/KTCL), so sánh 2 mã HS, tra hiệu lực văn bản/tiền lệ, hoặc hỏi nối tiếp thuế/thủ tục/xuất xứ khác cho mặt hàng trong ngữ cảnh.
