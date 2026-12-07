@@ -83,7 +83,7 @@ describe('Spec 062: Affect-Gated Wit & Song song hóa công cụ miễn phí', (
     assert.equal(f1.affectState, 'curious');
     assert.equal(f1.witLevel, 1);
     const w1 = f1.loiMoDau.trim().split(/\s+/).length;
-    assert.ok(w1 >= 7 && w1 <= 16, `loiMoDau phải 8..15 chữ (thực tế ${w1}): ${f1.loiMoDau}`);
+    assert.ok(w1 >= 8 && w1 <= 15, `loiMoDau phải 8..15 chữ (thực tế ${w1}): ${f1.loiMoDau}`);
     assert.match(f1.mauCacheAmThanh, /^reflex_curious_anh_/);
 
     const f2 = buildReflexFrame({
@@ -94,6 +94,12 @@ describe('Spec 062: Affect-Gated Wit & Song song hóa công cụ miễn phí', (
     assert.equal(f2.affectState, 'urgent');
     assert.equal(f2.witLevel, 0);
     assert.match(f2.mauCacheAmThanh, /^reflex_urgent_chi_/);
+
+    for (const q of ['Chào em Quyên nhé', 'Hàng kẹt cảng gấp lắm', 'Hàng móp vỡ khiếu nại sao em', 'Báo cước 20kg Quảng Châu Hà Nội', 'Mã 84137090 thuế sao em']) {
+      const fx = buildReflexFrame({ turnId: 't-chk', text: q });
+      const wc = fx.loiMoDau.trim().split(/\s+/).length;
+      assert.ok(wc >= 8 && wc <= 15, `Nhánh ${fx.affectState} (${wc} chữ) ngoài 8..15: ${fx.loiMoDau}`);
+    }
   });
 
   it('4. quyên-agent-loop: thực thi Promise.all song song mọi công cụ mien_phi, giữ nguyên thứ tự & singleflight cùng batch', async () => {
@@ -250,6 +256,7 @@ describe('Spec 062: Affect-Gated Wit & Song song hóa công cụ miễn phí', (
     assert.equal(d1.witLevel, 1);
     assert.equal(Array.isArray(d1.recentWitIds), true);
     assert.match(seenUserPrompt, /Tình huống thoải mái/);
+    assert.match(seenUserPrompt, /Khóa xưng hô tuyệt đối/);
 
     const caps = [
       ['core/quyen-wit.js', 160],

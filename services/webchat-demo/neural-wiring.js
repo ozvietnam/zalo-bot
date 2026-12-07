@@ -65,7 +65,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     fetchImpl: opts.brainFetch,
     knowledgeHub,
     agentEnabled: opts.agentEnabled !== undefined ? Boolean(opts.agentEnabled) : Boolean(geminiKey || opts.duPhong),
-    companyPhones, duPhong: opts.duPhong ?? null, uuTien: opts.uuTien ?? 'gemini', speculativeFreeTools: true,
+    companyPhones, duPhong: opts.duPhong ?? null, uuTien: opts.uuTien ?? 'gemini',
     hotline: config?.hotline,
     log,
   });

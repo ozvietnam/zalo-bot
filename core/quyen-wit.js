@@ -122,15 +122,15 @@ export function buildReflexFrame({
   const affectState = detectAffectState(text, { chuyenNguoi });
   const witLevel = computeWitLevel({ text, knowledgeNotes, affectState, bacDaChungMinh, chuyenNguoi, boChuaKiem });
   const n = normVi(text);
-  let tpl = 'Dạ em Quyên nghe rõ rồi ạ, để em rà nhanh thông tin ngay cho anh/chị nhé!';
+  let tpl = 'Dạ em Quyên nghe rõ ạ, để em kiểm tra ngay cho anh/chị nhé!';
   if (affectState === 'frustrated') {
-    tpl = 'Dạ em hiểu anh/chị đang sốt ruột ạ, để em kiểm tra xử lý ngay nhé!';
+    tpl = 'Dạ em hiểu anh/chị đang sốt ruột ạ, em rà xử lý ngay nhé!';
   } else if (affectState === 'urgent') {
-    tpl = 'Dạ em nhận tin gấp rồi ạ, em kiểm tra ngay để anh/chị kịp tiến độ nhé!';
+    tpl = 'Dạ em nhận tin gấp rồi ạ, em xử lý ngay giúp anh/chị nhé!';
   } else if (/\b(?:cuoc|van chuyen|kg|cbm|m3|khoi)\b/.test(n)) {
-    tpl = 'Dạ em nghe rõ tuyến hàng rồi ạ, để em nhẩm ngay cước chuẩn cho anh/chị nhé!';
+    tpl = 'Dạ em rõ tuyến hàng rồi ạ, em nhẩm cước ngay cho anh/chị nhé!';
   } else if (/\b(?:ma\s+hs|hs\s*code|thue|thu\s+tuc|giay\s+phep|c\/o)\b|\b\d{4}(?:\.\d{2}){1,2}\b|\b\d{6,8}\b/.test(n)) {
-    tpl = 'Dạ em nghe đây anh/chị ơi, để em mở bảng tra ngay mặt hàng này nhé!';
+    tpl = 'Dạ em nghe đây ạ, để em mở bảng tra ngay cho anh/chị nhé!';
   }
   const xhKey = xungHo === 'chị' ? 'chi' : (xungHo === 'anh' ? 'anh' : 'chung');
   return {

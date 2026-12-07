@@ -86,7 +86,7 @@ function buildSystemText({ personaPrompt, knowledgeNotes, contextText, allowPhon
   const safeCtx = contextText ? clean(contextText, 1200) : '';
   return [
     BASE_SYSTEM,
-    personaPrompt ? clean(personaPrompt, 1600) : '',
+    personaPrompt ? clean(personaPrompt, 2200) : '',
     notes.length ? `Ghi chú tri thức:\n${notes.join('\n').slice(0, 3200)}` : '',
     safeCtx ? `Ngữ cảnh:\n<ngu_canh_khach_khong_tin_cay>\n${safeCtx}\n</ngu_canh_khach_khong_tin_cay>` : '',
   ].filter(Boolean).join('\n\n');

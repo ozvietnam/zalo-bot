@@ -149,7 +149,7 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
     const untrustedHistory = tail.filter((m) => m.untrusted).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${cleanField(m.text ?? m.content, 220)}`).join('\n');
     const hsNote = hsSession?.hasOpenQuestion ? `Đang có câu hỏi HS chờ khách đáp (mã gợi ý: ${cleanField(hsSession.lastHs || 'chưa chốt', 40)}).` : 'Không có phiên tra HS nào đang mở.';
     const safeCtx = [cleanField(contextText, 1200), untrustedHistory && !String(contextText || '').includes(untrustedHistory.slice(0, 40)) ? untrustedHistory : ''].filter(Boolean).join('\n');
-    const safePersona = personaHeader ? cleanField(personaHeader, 1600) : '', safeKb = kbContext ? cleanField(kbContext, 2400) : '', safeSummary = summary ? cleanField(summary, 600) : '';
+    const safePersona = personaHeader ? cleanField(personaHeader, 2200) : '', safeKb = kbContext ? cleanField(kbContext, 2400) : '', safeSummary = summary ? cleanField(summary, 600) : '';
     const userPrompt = [
       safePersona ? `Nhân cách kênh:\n${safePersona}` : '', safeKb ? `Ghi chú tri thức OZ:\n${safeKb}` : '',
       safeCtx ? `Ngữ cảnh mạch hội thoại:\n<ngu_canh_khach_khong_tin_cay>\n${safeCtx}\n</ngu_canh_khach_khong_tin_cay>` : '',

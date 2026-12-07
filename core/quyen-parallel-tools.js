@@ -23,7 +23,7 @@ export function prewarmSpeculativeFreeTools(opts = {}) {
   const tasks = targets.map((name) => {
     const args = { maHs: hs }, key = tenantKey({ tenantId: effTenant, locale, dateKey, toolName: name, args });
     if (cache.has(key) || inflight.has(key)) return null;
-    const p = invokeMcp(mcp, name, args).then((r) => { cache.set(key, r); return r; }).catch(() => null).finally(() => { inflight.delete(key); });
+    const p = invokeMcp(mcp, name, args).then((r) => { cache.set(key, r); return r; }).catch(() => ({ ok: false, cleaned: { ok: false, error: 'prewarm-error' } })).finally(() => { inflight.delete(key); });
     inflight.set(key, p);
     return p;
   }).filter(Boolean);
