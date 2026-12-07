@@ -71,11 +71,12 @@ export function createWebchatGateway({
   function notifyDeliver(entry, speakerOverride = null) {
     if (!entry?.chatId) return;
     const state = handoff?.stateOf?.(entry.chatId) ?? 'bot';
+    const speaker = speakerOverride || (state === 'human' ? 'nhan-vien' : 'bot');
     emitSse(entry.chatId, 'message', {
       id: `live-${entry.seq ?? ++msgSeq}`,
       chatId: entry.chatId,
-      speaker: speakerOverride || (state === 'human' ? 'nhan-vien' : 'bot'),
-      text: maskOut(entry.text, formatText, companyPhones, entry.chatId),
+      speaker,
+      text: maskOut(entry.text, speaker === 'bot' ? formatText : null, companyPhones, entry.chatId),
       at: entry.at || now().toISOString(),
     });
     emitSse(entry.chatId, 'state', { chatId: entry.chatId, state });

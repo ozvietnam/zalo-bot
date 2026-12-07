@@ -246,7 +246,8 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
     if (isStrongCskh && allowCskhOverride && !isSoftCskhLlm) return wrapDec({ intent: 'cskh_rule', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence });
     if (followUp) return { intent: 'hs_lookup', xungHoKhach: xh };
     if (hasLlm) {
-      const llm = await askLlm(raw, recentMessages, hsSession, summary, kbHits, kbMatched, [kbContext, isSoftCskhLlm ? cskhFactNote(cskh) : ''].filter(Boolean).join('\n'), kbEvidence, personaHeader, contextText, allowPhones, xh);
+      const cskhNote = isSoftCskhLlm ? cskhFactNote(cskh) : '', allCtx = [kbContext, cskhNote].filter(Boolean).join('\n'), allEv = cskhNote ? [...kbEvidence, cskhNote] : kbEvidence;
+      const llm = await askLlm(raw, recentMessages, hsSession, summary, kbHits, kbMatched, allCtx, allEv, personaHeader, contextText, allowPhones, xh);
       if (llm) return wrapDec({ ...llm, personaPrompt: personaHeader, knowledgeNotes });
     }
     if (isSoftCskhLlm) return wrapDec({ intent: 'cskh_rule', personaPrompt: personaHeader, knowledgeNotes, evidence: kbEvidence });

@@ -124,6 +124,22 @@ describe('Spec 060 — Cá tính Bé Quyên, Khóa xưng hô & Dự phòng LLM2'
     assert.match(dec.reply, /Đầu trâu/);
     assert.equal(llm2Calls.length >= 1, true);
 
+    const noKbBrain = createReceptionistBrain({ apiKey: 'fake-gem', knowledgeHub: null, fetchImpl: failingGemini, duPhong, log: silent });
+    const decTier2 = await noKbBrain.decide({ text: 'tìm hiểu cẩm nang tự tìm nguồn 1688' });
+    assert.equal(decTier2.intent, 'chat_le_tan');
+    assert.match(decTier2.reply, /20%/);
+
+    const uyThacDuPhong = createLlm2({
+      baseUrl: 'https://llm2.example.test/v1', apiKey: 'test-llm2', model: 'minimax/MiniMax-M3.1-Flash', log: silent,
+      fetchImpl: async () => new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ intent: 'chat_le_tan', reply: 'Dạ anh yên tâm, dịch vụ ủy thác chính ngạch OZ thu phí 1%-3% và đàm phán xưởng tốt hơn 3%-10% ạ!' }) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    });
+    const noKbUyThac = createReceptionistBrain({ apiKey: 'fake-gem', knowledgeHub: null, fetchImpl: failingGemini, duPhong: uyThacDuPhong, log: silent });
+    const decTier3 = await noKbUyThac.decide({ text: 'làm trọn gói từ a đến z bên mình thế nào anh muốn hỏi' });
+    assert.equal(decTier3.intent, 'chat_le_tan');
+    assert.match(decTier3.reply, /1%-3%/);
+
     const loop = createQuyenAgentLoop({ apiKey: 'fake-gem', fetchImpl: failingGemini, duPhong, log: silent });
     const mcp = {
       async listTools() { return [{ name: 'tra_hieu_luc_van_ban', description: 'Tra hiệu lực', inputSchema: { type: 'object', properties: { soHieu: { type: 'string' } } } }]; },
