@@ -160,6 +160,28 @@
       "lastReviewedAt": "2026-12-06",
       "xemLaiNgay": "2027-01-05",
       "dieuKienXemLai": "Sau khi đo thực tế 7 ngày lượng khách mới Fanpage/WebChat nối oz-khach-api và chuyển đổi 4 làn trên ERP"
+    },
+    {
+      "id": "zalo-bot:oz-stategraph-3-tier-brain",
+      "repo": "zalo-bot",
+      "noiDau": "Vòng lặp AI phẳng dễ hỏi lặp thông số khách vừa trả lời, kéo dài 4–6 lượt LLM tuần tự và chưa có trần 2 vòng hỏi ngược kèm luồng NDJSON 2 pha cho AI Live.",
+      "nhuCau": "[Issue #376] Kiến trúc 3 tầng Reflex–Talker–Reasoner + OZ StateGraph 7 nút 0-dep (Interrupt/Resume, MAX_CLARIFY_TURNS=2, Promise.all N5, ai-live-v2 NDJSON <=45 chữ) bọc sau ChatGraphAdapter.",
+      "trangThai": "THU",
+      "dangDung": "core/quyen-wit.js + core/quyen-parallel-tools.js + core/ai-live-v2-helper.js + core/oz-state-graph.js + core/chat-graph-adapter.js (0-dep Node.js >=22.13)",
+      "dangThu": "Động cơ OZ StateGraph 7 nút sau OZ_CHAT_GRAPH_ENABLED & luồng NDJSON ai-live-v2 sau ZALO_BOT_AI_LIVE_V2",
+      "daBo": [
+        "Mastra (@mastra/core) vì kéo theo telemetry posthog-node và phình 44 MB vi phạm 0-dependency & Điều IX",
+        "PostgresSaver mặc định của LangGraph làm đẻ bảng lạ lên sổ cái nội bộ oz_gateway"
+      ],
+      "adapterFile": "core/chat-graph-adapter.js, core/oz-state-graph.js, core/ai-live-bridge.js",
+      "nguonCanh": [
+        "Báo cáo chuẩn PR #46/#47 trên ozvietnam/oz-deep-research (Issue #376)",
+        "Hợp đồng ozvietnam/ai-live#620 (ai-live-v2 NDJSON)"
+      ],
+      "reviewCycleDays": 30,
+      "lastReviewedAt": "2026-12-07",
+      "xemLaiNgay": "2027-01-06",
+      "dieuKienXemLai": "Đánh giá sau 30 ngày chạy thực tế Chat + AI Live v2 để quyết định có cần mở thêm adapter langgraph-js bên ngoài hay giữ thuần oz-native"
     }
   ]
 }
