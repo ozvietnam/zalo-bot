@@ -1,5 +1,6 @@
 # Triển khai và vận hành
 
+> Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-05 · commit: 65beb7f
 > Cập nhật: 2026-12-05 · commit: 85d0d89
 > Cập nhật: 2026-12-05 · commit: 8b9d62b
@@ -179,6 +180,7 @@ riêng `PUBLIC_BASE_URL` đổi cả tên miền mặc định — người chuy
   (`Dockerfile:10`), và khai báo là volume (`Dockerfile:11`).
 - Cổng 3000 (`Dockerfile:12`), kiểm tra sức khoẻ mỗi 30 giây gọi `/health`
   (`Dockerfile:13`), chạy bằng user không phải root (`Dockerfile:14`).
+- Từ Spec 061, `Dockerfile:15` mặc định khởi chạy `services/omnichannel/server.js` (hợp nhất WebChat + Zalo Bot `/webhook/zalo` và `/webhook/zalo-bot` + Zalo OA + Messenger + Nick CN + Bàn Lễ Tân `/ban-le-tan` vào chung bộ não Bé Quyên, tự động kế thừa `/app/data/bot.db` nếu đã có trên volume khi chưa có `omnichannel.db`, tự nạp tên bot qua `getMe()` và hỗ trợ cả `ZALO_MODE=polling`; `server.js` gốc vẫn giữ nguyên `124` dòng cho các kịch bản chạy đơn kênh).
 
 Chạy ngoài Docker (máy lập trình, `npm run dev`) thì **phải tự cài `ffmpeg`**
 (`apt install ffmpeg` / `brew install ffmpeg`), nếu không khâu giọng nói sẽ lỗi y hệt.

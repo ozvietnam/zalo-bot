@@ -12,8 +12,8 @@ import { openTurn, result } from './flow-turn.js';
 import { textFlow } from './luong-chu.js';
 import { dongHoSoCuaTin } from './chay-goi.js';
 import { layHoSo, duDeTra } from './ho-so.js';
-import { cauDangTra } from './dang-tra.js';
-import { laRetry, RETRY_CHO_MS } from './jobs.js';
+import { cauDangTra } from './dang-tra.js'; import { laRetry, RETRY_CHO_MS } from './jobs.js';
+import { resolveConversationHonorific, applyHonorific } from '../../core/quyen-soul.js';
 
 const JOB_TTL_MS = 30 * 60_000;   // lõi bỏ chờ việc nền sau 30 phút (core/jobs.js); câu hết hạn ghi đúng số phút
 
@@ -39,20 +39,23 @@ export default {
   async handle(turn, ctx) {
     const st = openTurn(ctx);
     st.khach = [turn.text, turn.caption].filter(Boolean);
+    const xh = resolveConversationHonorific({ rawText: turn?.text || turn?.caption || '', sessionHonorific: st.session?.xungHoKhach });
+    if (xh) st.session.xungHoKhach = xh;
+    const fin = (r) => (xh && r?.replies?.length ? { ...r, replies: r.replies.map((m) => (typeof m === 'string' ? applyHonorific(m, xh) : (m?.text ? { ...m, text: applyHonorific(m.text, xh) } : m))) } : r);
     try {
       // Tin trống ("@bot" trơ trọi, tin 10:00 của issue #170): có hồ sơ đang xử lý thì textFlow
       // chạy tiếp trên hồ sơ đó; không có hồ sơ thì giữ hành vi cũ.
       if (!turn.photoUrl && !turn.text && !duDeTra(layHoSo(st.session))) {
-        return result(st, turn.isGroup ? [] : ['Bot đọc tin nhắn chữ và ảnh. Gõ "menu" để xem các gói tra cứu.']);
+        return fin(result(st, turn.isGroup ? [] : ['Bot đọc tin nhắn chữ và ảnh. Gõ "menu" để xem các gói tra cứu.']));
       }
       if (turn.photoUrl) {
-        try { return await photoFlow(turn, ctx, st); } catch (e) {
+        try { return fin(await photoFlow(turn, ctx, st)); } catch (e) {
           ctx.log?.error?.(`[hs] lỗi ảnh: ${e.message}`);
           // KHÔNG lộ lỗi gốc (tiếng Anh của Gemini, stack, địa chỉ nội bộ) cho khách.
-          return result(st, [`⚠️ ${loiAnhChoKhach(e)}, hoặc gõ tên hàng + thông số bằng chữ giúp bot nhé.\n\n${st.footer}`]);
+          return fin(result(st, [`⚠️ ${loiAnhChoKhach(e)}, hoặc gõ tên hàng + thông số bằng chữ giúp bot nhé.\n\n${st.footer}`]));
         }
       }
-      return await textFlow(turn, ctx, st);
+      return fin(await textFlow(turn, ctx, st));
     } finally {
       st.save();
     }
@@ -103,9 +106,11 @@ export default {
       const body = dong ? `${dong}\n\n${raw}` : raw;
       const calls = [{ name: job.resultTool, args: {}, result: r }];
       // Giọng Quyên (issue #136, mục 2 & 3): gói 1 ở chế độ tự do giọng Quyên không dán footer "Gõ menu"
-      const textOut = (c.goi === 1 && c.giongQuyen && !c.chonNhanh)
+      const xh = st.session?.xungHoKhach || null;
+      const textOutRaw = (c.goi === 1 && c.giongQuyen && !c.chonNhanh)
         ? clipReply(body)
         : clipReply(`${c.head || ''}${body}\n\n${st.footer}`);
+      const textOut = xh ? applyHonorific(textOutRaw, xh) : textOutRaw;
       return result(st, [textOut], { known: c, calls });
     } finally {
       st.save();

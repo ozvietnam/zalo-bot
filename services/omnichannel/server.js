@@ -17,7 +17,7 @@ import { createMemorySummary } from '../../core/memory-summary.js';
 import { createErpReceptionHandler } from '../../core/erp-reception.js';
 import { createWebchatGateway } from '../../core/webchat-gateway.js';
 import { createOmnichannelWebhooks } from '../../core/omnichannel-webhooks.js';
-import { createWebhookHandler } from '../../core/webhook.js';
+import { createWebhookHandler, runZaloTurn } from '../../core/webhook.js';
 import { createOps } from '../../core/ops.js';
 import { createBackup } from '../../core/backup.js';
 import { formatWebchatText } from '../../core/receptionist-brain.js';
@@ -45,7 +45,8 @@ const RECEPTION_JS_FILE = join(ROOT, 'public', 'reception', 'app.js');
 export async function createOmnichannelApp(opts = {}) {
   const env = opts.env ?? process.env;
   const dataDir = opts.dataDir ?? (env.DATA_DIR || './data');
-  const dbPath = opts.dbPath ?? (dataDir === ':memory:' ? ':memory:' : join(dataDir, 'omnichannel.db'));
+  const dbFile = env.DB_FILE || (dataDir !== ':memory:' && existsSync(join(dataDir, 'bot.db')) && !existsSync(join(dataDir, 'omnichannel.db')) ? 'bot.db' : 'omnichannel.db');
+  const dbPath = opts.dbPath ?? (dataDir === ':memory:' ? ':memory:' : join(dataDir, dbFile));
   const stitchPath = dbPath === ':memory:' ? ':memory:' : join(dataDir, 'omnichannel-stitch.db');
   const mediaDir = opts.mediaDir ?? (dataDir === ':memory:' ? join('/tmp', 'oz-omni-media') : join(dataDir, 'omnichannel-media'));
   if (dataDir !== ':memory:') mkdirSync(dataDir, { recursive: true });
@@ -58,19 +59,12 @@ export async function createOmnichannelApp(opts = {}) {
   const capVoiceDay = opts.capVoiceDay ?? (voiceReplies === 'off' ? 0 : sharedCfg.capVoiceDay);
   const config = {
     ...sharedCfg,
-    staffChatId: opts.staffChatId ?? sharedCfg.staffChatId,
-    staffUsers: opts.staffUsers ?? sharedCfg.staffUsers,
-    botNames: ['Lễ tân OZ', 'OZ Bot', 'Bé Quyên'],
-    webhookPath: env.ZALO_WEBHOOK_PATH || '/webhook/zalo-bot',
-    capChatDay: opts.capChatDay ?? 200,
-    capGroupDay: 500,
-    capAllDay: opts.capAllDay ?? 5000,
-    capVoiceDay,
-    voiceReplies,
-    dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
-    rateLimitPerMin: 30,
-    dangTraSauMs: 1500,
-    cauTamSauMs: 60_000,
+    mode: String(opts.zaloMode ?? env.ZALO_MODE ?? 'webhook').trim().toLowerCase(),
+    staffChatId: opts.staffChatId ?? sharedCfg.staffChatId, staffUsers: opts.staffUsers ?? sharedCfg.staffUsers,
+    botNames: [...new Set(['Lễ tân OZ', 'OZ Bot', 'Bé Quyên', ...sharedCfg.botNames])],
+    webhookPath: env.ZALO_WEBHOOK_PATH || '/webhook/zalo',
+    capChatDay: opts.capChatDay ?? 200, capGroupDay: 500, capAllDay: opts.capAllDay ?? 5000, capVoiceDay, voiceReplies,
+    dataDir: dataDir === ':memory:' ? '/tmp' : dataDir, rateLimitPerMin: 30, dangTraSauMs: 1500, cauTamSauMs: 60_000,
     ...(opts.companyPhones ? { companyPhones: opts.companyPhones } : {}),
     ...(opts.bannedPatterns ? { bannedPatterns: opts.bannedPatterns } : {}),
   };
@@ -127,16 +121,15 @@ export async function createOmnichannelApp(opts = {}) {
   const adapters = buildOmnichannelAdapters({
     env, opts, dataDir, webChatChannel, getEngine: () => engine, debouncer, beforeEngine: observeInbound, queue, now, log,
   });
-
+  if (adapters.zaloBotChannel?.getMe && (opts.fetchZaloMe ?? (!opts.zaloBotChannel && !opts.zaloFetch))) {
+    try {
+      const me = await adapters.zaloBotChannel.getMe();
+      for (const n of [me?.display_name, me?.account_name, me?.name]) if (n && !config.botNames.includes(n)) config.botNames.push(n);
+    } catch (e) { log?.warn?.('[omnichannel] getMe:', redact(e?.message)); }
+  }
   const gate = createGate({
-    store,
-    channel: adapters.multiChannel,
-    now,
-    rules: {
-      capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns,
-      capVoiceDay: config.capVoiceDay,
-      similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false,
-    },
+    store, channel: adapters.multiChannel, now,
+    rules: { capChatDay: config.capChatDay, capGroupDay: config.capGroupDay, capAllDay: config.capAllDay, bannedPatterns: config.bannedPatterns, capVoiceDay: config.capVoiceDay, similarity: 0.92, directReplyMs: 600_000, quietHours: opts.quietHours ?? false },
     onTicket: (convId, reason) => handoff?.open?.(convId, reason).catch(() => {}),
     log: (...a) => log.error?.('[omni-gate]', redact(a.join(' '))),
   });
@@ -157,6 +150,7 @@ export async function createOmnichannelApp(opts = {}) {
     registry: createRegistry(packs), gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
   });
   neural.setEngine(engine);
+  if (dataDir !== ':memory:') { gate.recover(); engine.jobs.recover(); engine.recover().catch((e) => log.error?.('[omnichannel] recover:', redact(e?.message))); }
 
   const sessionSecret = resolveWebchatSecret({ dataDir, env, opts, fallback: `wc-${adminToken}` });
   const requireVisitorToken = opts.requireVisitorToken ?? !/^(0|false|no)$/i.test(env.WEBCHAT_REQUIRE_TOKEN || '1');
@@ -184,11 +178,12 @@ export async function createOmnichannelApp(opts = {}) {
     runTask: (k, fn) => queue.run(k, fn), now, log,
   });
   reception = createErpReceptionHandler({ adminToken, store, handoff, gate, identityStitch, attributionStore: neural.attributionStore, companyPhones: config.companyPhones, now, log });
-  const ops = createOps({ store, gate, config, mcp, channel: adapters.zaloBotChannel || adapters.multiChannel, now, log });
+  const ops = createOps({ store, gate, config, mcp, channel: adapters.zaloBotChannel || adapters.multiChannel, startedAt: now(), version: env.APP_VERSION || env.SOURCE_COMMIT || '', now, log });
   const backup = createBackup({ store, dataDir: config.dataDir, now, log });
   const zaloWebhook = adapters.zaloBotChannel ? createWebhookHandler({
     config, channel: adapters.zaloBotChannel, engine, store,
-    health: () => ops.health(), metrics: (since) => ops.metrics(since), runTask: (k, fn) => queue.run(k, fn), now, log,
+    health: () => ops.health(), metrics: (since) => ops.metrics(since), runTask: (k, fn) => queue.run(k, fn),
+    beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, khachApi: neural.khachApi, now, log,
   }) : null;
 
   const widgetJs = existsSync(WIDGET_FILE) ? readFileSync(WIDGET_FILE, 'utf8') : '';
@@ -211,15 +206,9 @@ export async function createOmnichannelApp(opts = {}) {
         res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'unauthorized' })); return;
       }
       const rawSince = (url.searchParams.get('since') ?? '').trim();
-      if (rawSince && Number.isNaN(Date.parse(rawSince))) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: false, error: 'invalid-since' }));
-        return;
-      }
+      if (rawSince && Number.isNaN(Date.parse(rawSince))) { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: 'invalid-since' })); return; }
       const since = rawSince ? new Date(Date.parse(rawSince)).toISOString() : undefined;
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(ops.metrics(since)));
-      return;
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(ops.metrics(since))); return;
     }
     if (req.method === 'GET' && (pathName === '/' || pathName === '/webchat' || pathName === '/chat')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -281,11 +270,23 @@ export async function createOmnichannelApp(opts = {}) {
     store.close();
   }
 
-  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters, gate, voiceConfig: { voiceReplies: config.voiceReplies, capVoiceDay: config.capVoiceDay } };
+  const processZaloTurn = async (raw) => {
+    const parsed = raw?.chatId ? raw : adapters.zaloBotChannel?.parse?.(raw);
+    const u = parsed ? { ...parsed, channel: parsed.channel || 'zalo-bot' } : null;
+    if (!u?.chatId) return { skipped: 'invalid-update' }; if (u.updateKey && store.inbox.get(u.updateKey)) return { skipped: 'duplicate', turnId: u.updateKey };
+    return runZaloTurn({ u, config, engine, beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, runTask: (k, fn) => queue.run(k, fn), log });
+  };
+  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters, gate, voiceConfig: { voiceReplies: config.voiceReplies, capVoiceDay: config.capVoiceDay }, processZaloTurn };
 }
 
 if (import.meta.filename && process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  const port = Number(process.env.PORT || 3000);
-  const app = await createOmnichannelApp();
-  app.server.listen(port, '0.0.0.0', () => console.log(`[omnichannel] listening on ${port}`));
+  const port = Number(process.env.PORT || 3000), app = await createOmnichannelApp();
+  app.server.listen(port, '0.0.0.0', async () => {
+    console.log(`[omnichannel] listening on ${port}`);
+    if (/^polling$/i.test(process.env.ZALO_MODE || '') && process.env.ZALO_BOT_TOKEN) {
+      const { batDauPolling } = await import('../../channels/zalo-polling.js');
+      const g = await batDauPolling({ token: process.env.ZALO_BOT_TOKEN, baseUrl: process.env.ZALO_API_BASE || undefined, engine: { process: app.processZaloTurn }, env: process.env });
+      if (!g.ok) process.exit(1);
+    }
+  });
 }

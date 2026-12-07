@@ -12,4 +12,4 @@ VOLUME /app/data
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/health || exit 1
 USER node
-CMD ["node", "--disable-warning=ExperimentalWarning", "server.js"]
+CMD ["node", "--disable-warning=ExperimentalWarning", "services/omnichannel/server.js"]
