@@ -228,4 +228,46 @@ describe('Spec 061 — Hợp nhất Zalo Bot vào Omnichannel Bé Quyên', () =>
     assert.ok(countLines('server.js') <= 125, 'server.js vượt 125 dòng');
     assert.ok(countLines('core/receptionist-brain.js') <= 258, 'receptionist-brain.js vượt 258 dòng');
   });
+
+  it('5. processZaloTurn (ZALO_MODE=polling) nhận payload getUpdates thô, bỏ nhóm không gọi tên & khóa xưng hô', async (t) => {
+    const sent = [];
+    const llmCalls = [];
+    const duPhong = createLlm2({
+      baseUrl: 'https://llm2.example.test/v1',
+      apiKey: 'k-061',
+      model: 'minimax/MiniMax-M3.1-Flash',
+      log: silent,
+      fetchImpl: async (_url, init) => {
+        llmCalls.push(JSON.parse(init.body));
+        return new Response(JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({ intent: 'chat_le_tan', reply: 'Dạ em chào anh, bên em sẵn sàng báo giá cước và tìm xưởng ạ!' }) } }],
+        }), { status: 200 });
+      },
+    });
+    const app = await createOmnichannelApp({
+      dataDir: ':memory:',
+      zaloBotToken: 'zb-tok-061',
+      zaloFetch: makeZaloFetch(sent),
+      fetchZaloMe: true,
+      duPhong,
+      uuTien: 'llm2',
+      geminiKey: '',
+      log: silent,
+    });
+    t.after(() => app.close());
+
+    const rInvalid = await app.processZaloTurn({});
+    assert.equal(rInvalid.skipped, 'invalid-update');
+
+    const rawGroupSkip = makeWebhookUpdate({ id: 'pg1', chatId: 'grp_p1', userId: 'mem_p1', userName: 'Anh Hải', chatType: 'GROUP', text: 'nói chuyện phiếm không gọi bot' }).result;
+    const rSkip = await app.processZaloTurn(rawGroupSkip);
+    assert.equal(rSkip.skipped, 'group-unmentioned');
+    assert.equal(llmCalls.length, 0);
+
+    const rawGroupHit = makeWebhookUpdate({ id: 'pg2', chatId: 'grp_p1', userId: 'mem_p1', userName: 'Anh Hải', chatType: 'GROUP', text: '@Bot - Tuấn hướng dẫn anh tìm xưởng' }).result;
+    await app.processZaloTurn(rawGroupHit);
+    await waitFor(() => sent.length >= 1);
+    assert.match(sent[0].text, /^@Anh Hải\n/);
+    assert.match(sent[0].text, /anh/i);
+  });
 });

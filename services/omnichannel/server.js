@@ -17,7 +17,7 @@ import { createMemorySummary } from '../../core/memory-summary.js';
 import { createErpReceptionHandler } from '../../core/erp-reception.js';
 import { createWebchatGateway } from '../../core/webchat-gateway.js';
 import { createOmnichannelWebhooks } from '../../core/omnichannel-webhooks.js';
-import { createWebhookHandler } from '../../core/webhook.js';
+import { createWebhookHandler, runZaloTurn } from '../../core/webhook.js';
 import { createOps } from '../../core/ops.js';
 import { createBackup } from '../../core/backup.js';
 import { formatWebchatText } from '../../core/receptionist-brain.js';
@@ -270,7 +270,13 @@ export async function createOmnichannelApp(opts = {}) {
     store.close();
   }
 
-  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters, gate, voiceConfig: { voiceReplies: config.voiceReplies, capVoiceDay: config.capVoiceDay }, processZaloTurn: async (u) => { await observeInbound(u.chatId, u); const r = await engine.process(u); await neural.onTurnDone({ chatId: u.chatId, merged: u }); return r; } };
+  const processZaloTurn = async (raw) => {
+    const parsed = raw?.chatId ? raw : adapters.zaloBotChannel?.parse?.(raw);
+    const u = parsed ? { ...parsed, channel: parsed.channel || 'zalo-bot' } : null;
+    if (!u?.chatId) return { skipped: 'invalid-update' }; if (u.updateKey && store.inbox.get(u.updateKey)) return { skipped: 'duplicate', turnId: u.updateKey };
+    return runZaloTurn({ u, config, engine, beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, runTask: (k, fn) => queue.run(k, fn), log });
+  };
+  return { server, close, store, handoff, identityStitch, erpLeads, adminToken, engine, adapters, gate, voiceConfig: { voiceReplies: config.voiceReplies, capVoiceDay: config.capVoiceDay }, processZaloTurn };
 }
 
 if (import.meta.filename && process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {

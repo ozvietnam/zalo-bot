@@ -18,6 +18,19 @@ const FALLBACK_HTML = '<!doctype html><html lang="vi"><meta charset="utf-8"><tit
 
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
+export function runZaloTurn({ u, config, engine, beforeEngine = null, onTurnDone = null, runTask = (_k, fn) => fn(), log = console } = {}) {
+  const grp = isGroup(u), key = convIdOf({ chatId: u.chatId, userId: u.userId, isGroup: grp, channel: u.channel }), names = config?.botNames || [];
+  return Promise.resolve().then(() => runTask(key, async () => {
+    if (typeof beforeEngine === 'function' && !(grp && names.length > 0 && !/^\s*\//.test(String(u.text || '')) && !hasMention(u.text, names) && !hasMention(u.caption, names))) {
+      const cleanU = grp && names.length > 0 && typeof u.text === 'string' ? { ...u, text: stripMention(u.text, names) } : u;
+      try { await beforeEngine(key, cleanU); } catch (e) { log.warn?.('[webhook] beforeEngine:', redact(e?.message)); }
+    }
+    const x = await engine.process(u);
+    if (typeof onTurnDone === 'function' && x?.skipped !== 'group-unmentioned') try { await onTurnDone({ chatId: key, merged: u }); } catch (e) { log.warn?.('[webhook] onTurnDone:', redact(e?.message)); }
+    return x;
+  }));
+}
+
 /**
  * @param {object} o
  * @param {()=>Promise<object>} o.health  BẮT BUỘC — trả payload /health (bất đồng bộ).
@@ -170,16 +183,7 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
           json(res, 200, { ok: true });   // đã bền hoá (pending) mới ack
 
           for (const u of moiList) {
-            const grp = isGroup(u), key = convIdOf({ chatId: u.chatId, userId: u.userId, isGroup: grp, channel: u.channel }), names = config?.botNames || [];
-            Promise.resolve().then(() => runTask(key, async () => {
-              if (typeof beforeEngine === 'function' && !(grp && names.length > 0 && !/^\s*\//.test(String(u.text || '')) && !hasMention(u.text, names) && !hasMention(u.caption, names))) {
-                const cleanU = grp && names.length > 0 && typeof u.text === 'string' ? { ...u, text: stripMention(u.text, names) } : u;
-                try { await beforeEngine(key, cleanU); } catch (e) { log.warn?.('[webhook] beforeEngine:', redact(e?.message)); }
-              }
-              const x = await engine.process(u);
-              if (typeof onTurnDone === 'function') try { await onTurnDone({ chatId: key, merged: u }); } catch (e) { log.warn?.('[webhook] onTurnDone:', redact(e?.message)); }
-              return x;
-            }))
+            runZaloTurn({ u, config, engine, beforeEngine, onTurnDone, runTask, log })
               .then((x) => { if (debug || x?.skipped) log.log('[bot] kết quả:', JSON.stringify(x)); })
               .catch((e) => log.error('[webhook]', redact(e?.message)));
           }
