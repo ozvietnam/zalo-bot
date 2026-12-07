@@ -1,12 +1,18 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-07 · commit: 38d3a99
 > Cập nhật: 2026-12-07 · commit: 91521ea
 > Cập nhật: 2026-12-07 · commit: 686e37e
 > Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-07 — Spec 063: Hợp đồng hai pha `POST /api/brain/ai-live-v2` (`NDJSON`), Nén khẩu ngữ `<= 45` chữ & Nhớ khách xuyên phiên (`91521ea` → nhánh `063`)
+## 2026-12-07 — Spec 064: Động cơ `OZ StateGraph` 7 nút (`0-dep`), Đầu nối `ChatGraphAdapter` & Tech Radar (`38d3a99` → nhánh `064`)
+
+- **Lý do:** Hoàn tất Chặng 3 / 3 của Issue `#376` theo báo cáo kiến trúc `ozvietnam/oz-deep-research#44`: chống hỏi lặp thông số đã khai (`Interrupt/Resume`), siết trần tối đa `2` vòng hỏi ngược (`MAX_CLARIFY_TURNS = 2`), quạt song song 1 nhịp (`Promise.all` ở `N5`), kiểm chứng `0-token` (`N6`) và bọc sau đầu nối rút-cắm `ChatGraphAdapter`.
+- **Thay đổi chính:** tạo `core/oz-state-graph.js` (`194` dòng) và `core/chat-graph-adapter.js` (`28` dòng, chặn cứng `Mastra`), gắn công tắc `OZ_CHAT_GRAPH_ENABLED` trong `core/ai-live-v2-helper.js` (`174` dòng), cập nhật `docs/tech-radar.json` (`zalo-bot:oz-stategraph-3-tier-brain`), thêm TDD `test/core/oz-state-graph-064.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do,log}.md`.
+
+## 2026-12-07 — Spec 063: Hợp đồng hai pha `POST /api/brain/ai-live-v2` (`NDJSON`), Nén khẩu ngữ `<= 45` chữ & Nhớ khách xuyên phiên (`PR #379` `38d3a99`)
 
 - **Lý do:** Thực hiện Chặng 2 của Issue `#376` và khớp chuẩn với `ozvietnam/ai-live#620` (`41af7e8`): phát nhịp phản xạ `reflex` `< 150 ms` bằng `NDJSON`, nén khẩu ngữ Live `<= 45` chữ không mất cụm hiệu lực pháp lý, đẩy số liệu chi tiết ra `manHinh`, đồng bộ `nguCanhKhach` (`<= 800` token) + khóa `xungHoKhach` bền qua `ailive:<phienKey>`.
 - **Thay đổi chính:** tạo `core/ai-live-v2-helper.js` (`168` dòng), nâng `core/ai-live-bridge.js` (`199` dòng: giữ `v1` + mở `v2` NDJSON dưới cờ `ZALO_BOT_AI_LIVE_V2`), giữ `stickyToolNames` cho chế độ `4` công cụ/lượt ở `core/quyen-agent-loop.js` (`246` dòng), nối `services/webchat-demo/neural-wiring.js` giữ đúng `199` dòng, thêm TDD `test/core/ai-live-v2-ndjson-063.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do,log}.md`.

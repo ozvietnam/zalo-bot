@@ -8,6 +8,7 @@ import { resolveConversationHonorific, applyHonorific } from './quyen-soul.js';
 import { buildReflexFrame, detectAffectState, computeWitLevel } from './quyen-wit.js';
 import { buildQuyenSystemHeader } from './quyen-persona.js';
 import { currentTenant } from './cache-singleflight.js';
+import { createChatGraphAdapter } from './chat-graph-adapter.js';
 
 const FORBIDDEN_LIVE_KEY_RE = /^(?:__proto__|constructor|prototype|priceCny|rmb|orderLedger|tk131|tk331|noteNoiBo|rawPhone|cccd|passport)$/i;
 const MANDATORY_LEGAL_RE = /đã hết hiệu lực|đang tạm ngưng hiệu lực/i;
@@ -108,6 +109,8 @@ export function extractLiveScreenCard(displayText, manHinhRaw = null, { companyP
 export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, mcp, cskhRef, engineRef, config, opts, env, companyPhones, now, geminiKey }) {
   const sessGet = (k) => (typeof store?.sessions?.get === 'function' ? (store.sessions.get(k, config?.sessionTtlMs || 7200_000, now().toISOString()) || {}) : {});
   const sessSet = (k, v) => { if (typeof store?.sessions?.set === 'function') store.sessions.set(k, v, now().toISOString()); };
+  const graphEnabled = Boolean(opts?.chatGraphEnabled ?? (env?.OZ_CHAT_GRAPH_ENABLED === '1'));
+  const chatGraph = graphEnabled ? createChatGraphAdapter({ store, mcp, companyPhones, sessionTtlMs: config?.sessionTtlMs || 7200_000, now }) : null;
 
   function resolveSessionState(phienKey, cauHoi, lichSuPhien, ctxSan) {
     const sessKey = `ailive:${phienKey}`, sess = sessGet(sessKey);
@@ -133,7 +136,10 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     const dec = await receptionBrain.decide({ text: cauHoi, recentMessages: msgs, hsSession, contextText, channel: ch, companyPhones });
     const lockedXh = dec.xungHoKhach || xh || null;
     let out = { vanBanHienThi: dec.reply || 'Dạ em đã ghi nhận câu hỏi ạ, anh/chị nhắn rõ mặt hàng hoặc nhu cầu giúp em nhé!', loai: dec.intent || 'chat_le_tan', congCu: [], bangChungCongCu: dec.evidence || [], state: dec.intent === 'handoff_staff' ? 'human' : 'bot', chuyenNguoi: dec.intent === 'handoff_staff', chuDe: dec.intent || 'chat' };
-    if ((dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && (geminiKey || opts?.duPhong)) {
+    if (chatGraph && (dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && hopDong === 'ai-live-v2' && !geminiKey && !opts?.duPhong) {
+      const gRes = await chatGraph.runTurn({ threadId: phienKey, userMessage: cauHoi, channel: kenh, honorific: lockedXh, resumeValue: ctxSan.facts });
+      out = { vanBanHienThi: gRes.replyText, loai: dec.intent, congCu: gRes.toolCalls.map((c) => c.name), bangChungCongCu: gRes.evidence, state: gRes.status === 'HANDOFF' ? 'human' : 'bot', chuyenNguoi: gRes.status === 'HANDOFF', chuDe: 'hs' };
+    } else if ((dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && (geminiKey || opts?.duPhong)) {
       const res = await agentLoop.run({
         text: cauHoi, mcp, recentMessages: msgs, knowledgeNotes: dec.knowledgeNotes || [], contextText,
         personaPrompt: dec.personaPrompt || buildQuyenSystemHeader({ channel: ch, customerHonorific: lockedXh }), nowIso: now().toISOString(), companyPhones,
