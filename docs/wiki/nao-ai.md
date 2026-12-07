@@ -1,4 +1,7 @@
 # Não AI
+
+> Cập nhật: 2026-12-07 · commit: 2251c7a
+> Cập nhật: 2026-12-06 · commit: 0e43750
 > Cập nhật: 2026-11-07 · commit: 0842386
 
 "Não" là tên gọi cho lớp AI (trí tuệ nhân tạo) đọc hiểu câu của khách. Trong repo có ba lớp não:
@@ -88,7 +91,7 @@ Khi Gemini lỗi, quá tải hoặc quá giờ, hai lớp não tự chuyển san
 | Cấu hình | Không gắn với nhà cung cấp nào: `LLM2_BASE_URL`, `LLM2_API_KEY`, `LLM2_MODEL` | `packs/hs/llm2.js:3` |
 | Bật/tắt | Thiếu một trong ba biến thì tắt, không lỗi | `packs/hs/llm2.js:20` |
 | Thời gian chờ | Mặc định 20 giây mỗi lượt | `packs/hs/llm2.js:19` |
-| Gọi công cụ | Bắt buộc chọn hàm (`tool_choice: 'required'`) | `packs/hs/llm2.js:32` |
+| Gọi công cụ | Mặc định chọn hàm (`tool_choice: 'required'`), nhận tham số `toolChoice = 'auto'` cho AgentLoop | `packs/hs/llm2.js:32` |
 | Xử lý lỗi | Không bao giờ ném lỗi ra ngoài; lỗi thì trả `null` | `packs/hs/llm2.js:57` |
 
 ### Thứ tự thử
@@ -138,10 +141,10 @@ Lưu ý: từ 07/11/2026 (T016) não AI **đã** được nối vào lõi đang 
 
 Điểm mấu chốt: não **không bao giờ** làm bot chết. Mọi lỗi đều trở thành `null` để nơi gọi rơi về luật từ khoá (`packs/hs/brain.js:117`).
 
-## 6. Bộ Não & Hệ Thần Kinh Bé Quyên Đa Kênh (Spec 013)
+## 6. Bộ Não & Hệ Thần Kinh Bé Quyên Đa Kênh (Spec 013 + Spec 060)
 
-- **Não điều phối trung tâm (`core/receptionist-brain.js:1`, 199 dòng):** phân tách `hs_agent`, `hs_lookup`, `cskh_rule`, `chat_le_tan` và `handoff_staff`, nối kèm nhân cách `QUYEN_PERSONA` (`core/quyen-persona.js:11`) và kho tri thức một chiều `SQLite FTS5` (`core/knowledge-hub.js:1`).
-- **Vòng lặp công cụ động Spec 009 (`core/quyen-agent-loop.js:69`, `core/quyen-tool-policy.js:1`):** lọc `32` công cụ Cổng OZ (`16` `mien_phi` / `8` `tinh_diem` / `8` `cam`, gồm cả `hoi_phap_luat`, `tra_cap_ma_de_nham`, `tra_truong_khai_chuong`, `nhan_dien_thuong_hieu`), giải `$ref` nội bộ lược đồ, bảo toàn nguyên vẹn `thoughtSignature` đa lượt Gemini 2.5/3.x, gỡ khối `AI_CHUA_KIEM`, kiểm chứng số liệu `verifyGroundedReply`, và hỏi xác nhận trước công cụ tính điểm (`FR-004`, bật `choKhachTraLoi: true` ở `packs/cskh/neural-hook.js:55`, trả kết quả nền qua `onJobResult` ở `packs/cskh/index.js:205`).
+- **Não điều phối trung tâm (`core/receptionist-brain.js:1`, 256 dòng):** phân tách `hs_agent`, `hs_lookup`, `cskh_rule`, `chat_le_tan` và `handoff_staff`, nối kèm phần hồn & khóa xưng hô bền `xungHoKhach` (`core/quyen-soul.js:1`, 139 dòng), nhân cách `QUYEN_PERSONA`/`BUI_TAM_PERSONA` (`core/quyen-persona.js:1`, 126 dòng), kho tri thức một chiều `SQLite FTS5` (`core/knowledge-hub.js:1`) và dự phòng `LLM2` (`packs/hs/llm2.js:19`) ngay khi Gemini quá giờ hoặc `HTTP 503`.
+- **Vòng lặp công cụ động Spec 009 (`core/quyen-agent-loop.js:69`, `core/quyen-tool-policy.js:1`):** lọc `32` công cụ Cổng OZ (`16` `mien_phi` / `8` `tinh_diem` / `8` `cam`, gồm cả `hoi_phap_luat`, `tra_cap_ma_de_nham`, `tra_truong_khai_chuong`, `nhan_dien_thuong_hieu`), giải `$ref` nội bộ lược đồ, bảo toàn nguyên vẹn `thoughtSignature` đa lượt Gemini 2.5/3.x, tự chuyển `callLlm2Agent` (`core/quyen-soul.js:116`) khi Gemini `503`/timeout, gỡ khối `AI_CHUA_KIEM`, kiểm chứng số liệu `verifyGroundedReply`, và hỏi xác nhận trước công cụ tính điểm (`FR-004`, bật `choKhachTraLoi: true` ở `packs/cskh/neural-hook.js:55`, trả kết quả nền qua `onJobResult` ở `packs/cskh/index.js:205`).
 - **Cầu nối & đồng bộ 3 tầng:** `core/neural-context.js:88` (giải tham chiếu `"lô này"`, `"thế còn từ Nhật"` giữa `packs/hs` ↔ `packs/cskh`), `core/ai-live-bridge.js:75` (`POST /api/brain/ai-live-v1`), và `core/freight-neural-adapter.js:62`.
 
 ## 7. Xem thêm

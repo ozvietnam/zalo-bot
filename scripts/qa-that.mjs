@@ -20,6 +20,7 @@ import { parse } from '../channels/zalo-bot.js';
 import hsPack from '../packs/hs/index.js';
 import { vnDateKey, vnStamp } from '../core/time.js';
 import { CAU_DANG_TRA } from '../packs/hs/dang-tra.js';
+import { applyHonorific } from '../core/quyen-soul.js';
 import { chanBia } from '../packs/hs/can-cu.js';
 import { PACKAGES } from '../packs/hs/packages.js';
 
@@ -32,7 +33,7 @@ export const CHO_THUONG_MS = 30_000;
 /** Tin là câu "đang tra" (kể cả có "@tên\n" ở đầu trong nhóm) — tách khỏi tin kết quả. */
 export function laTinDangTra(text) {
   const t = String(text ?? '');
-  return Object.values(CAU_DANG_TRA).some((c) => t.includes(c));
+  return Object.values(CAU_DANG_TRA).some((c) => t.includes(c) || t.includes(applyHonorific(c, 'anh')) || t.includes(applyHonorific(c, 'chị')));
 }
 
 /** Cờ MENU_SO_0_3 đọc theo cùng quy ước `core/config.js` (`menuSo03`) và `packs/hs/giong-quyen.js:118`

@@ -26,6 +26,7 @@ import { createCskhPack } from '../../packs/cskh/index.js';
 import { createVision } from '../../packs/hs/vision.js';
 import { createBrain } from '../../packs/hs/brain.js';
 import { createEditor } from '../../packs/hs/editor.js';
+import { createLlm2 } from '../../packs/hs/llm2.js';
 import { loadSharedConfig } from '../../core/config.js';
 import { redact } from '../../core/redact.js';
 import { cheSdt } from '../../core/sdt.js';
@@ -106,10 +107,12 @@ export async function createWebchatDemoApp(opts = {}) {
 
   const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : createDemoMcpFallback());
   const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
+  const duPhong = opts.duPhong ?? createLlm2({ baseUrl: env.LLM2_BASE_URL || '', apiKey: env.LLM2_API_KEY || '', model: env.LLM2_MODEL || '', timeoutMs: Number(env.LLM2_TIMEOUT_MS) || undefined, log });
+  const uuTien = opts.uuTien ?? (/^llm2$/i.test((env.LLM_CHINH || '').trim()) && duPhong ? 'llm2' : 'gemini');
   const brainDecisions = new Map();
   let handoff;
   const neural = createWebchatNeuralWiring({
-    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot', toHuman: (id, by, r, o) => handoff?.toHuman?.(id, by, r, o) }, mcp, geminiKey, env, opts: { ...opts, attributionDbPath: opts.attributionDbPath ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-attr.db')) }, config, now, log, brainDecisions, erpLeads, demoPanel,
+    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot', toHuman: (id, by, r, o) => handoff?.toHuman?.(id, by, r, o) }, mcp, geminiKey, env, opts: { ...opts, duPhong, uuTien, attributionDbPath: opts.attributionDbPath ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-attr.db')) }, config, now, log, brainDecisions, erpLeads, demoPanel,
   });
   const adapters = buildOmnichannelAdapters({
     env, opts: { ...opts, zaloBotToken: opts.zaloBotToken ?? '' }, dataDir, webChatChannel,
@@ -143,8 +146,8 @@ export async function createWebchatDemoApp(opts = {}) {
   engine = createEngine({
     config, store, channel: adapters.multiChannel, mcp,
     vision: geminiKey ? createVision({ apiKey: geminiKey, model: env.GEMINI_MODEL || 'gemini-flash-latest', localMediaDir: mediaDir, publicBaseUrl: opts.publicBaseUrl ?? env.PUBLIC_BASE_URL ?? '', getLocalPort }) : null,
-    brain: geminiKey ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined }) : null,
-    editor: geminiKey ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined }) : null,
+    brain: (geminiKey || duPhong) ? createBrain({ apiKey: geminiKey, model: env.GEMINI_BRAIN_MODEL || undefined, duPhong, uuTien }) : null,
+    editor: (geminiKey || duPhong) ? createEditor({ apiKey: geminiKey, model: env.GEMINI_EDITOR_MODEL || undefined, duPhong, uuTien }) : null,
     registry, gate, handoff, now, log, runTask: (k, fn) => queue.run(k, fn),
   });
   neural.setEngine(engine);
@@ -158,7 +161,7 @@ export async function createWebchatDemoApp(opts = {}) {
     ...(opts.maxIpPerMin !== undefined ? { maxIpPerMin: opts.maxIpPerMin } : {}),
     publicBaseUrl: opts.publicBaseUrl ?? (env.PUBLIC_BASE_URL || ''),
     attributionStore: neural.attributionStore, onAttribution: neural.syncAttribution, onTurnDone: neural.onTurnDone,
-    formatText: (s) => formatWebchatText(s), beforeEngine: neural.beforeEngine, now, log,
+    formatText: (s, cid) => formatWebchatText(s, { honorific: neural.honorificOf?.(cid) }), beforeEngine: neural.beforeEngine, now, log,
   });
   const omnichannelWebhooks = createOmnichannelWebhooks({
     getAccount: adapters.getAccount, isExcludedUser: adapters.isExcludedUser,

@@ -20,8 +20,8 @@ const MIME_BY_EXT = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', g
 const MEDIA_URL_CORE = '(?:https?:\\/\\/[A-Za-z0-9.-]+(?::\\d{1,5})?)?\\/api\\/webchat\\/media\\/[a-f0-9]{24}\\.(?:png|jpg|webp|gif)';
 const MEDIA_URL_PART_RE = new RegExp(`((?<=^|\\s)${MEDIA_URL_CORE}(?=$|\\s))`, 'g');
 const MEDIA_URL_EXACT_RE = new RegExp(`^${MEDIA_URL_CORE}$`);
-const formatTextOnce = (s, fmt) => (fmt ? fmt(String(s ?? '')) : String(s ?? ''));
-const maskOut = (s, fmt = null, allowPhones = new Set()) => formatTextOnce(s, fmt)
+const formatTextOnce = (s, fmt, cid) => (fmt ? fmt(String(s ?? ''), cid) : String(s ?? ''));
+const maskOut = (s, fmt = null, allowPhones = new Set(), cid = null) => formatTextOnce(s, fmt, cid)
   .split(MEDIA_URL_PART_RE)
   .map((part) => (MEDIA_URL_EXACT_RE.test(part) ? part : cheSdt(redact(part), { allowPhones })))
   .join('');
@@ -75,7 +75,7 @@ export function createWebchatGateway({
       id: `live-${entry.seq ?? ++msgSeq}`,
       chatId: entry.chatId,
       speaker: speakerOverride || (state === 'human' ? 'nhan-vien' : 'bot'),
-      text: maskOut(entry.text, formatText, companyPhones),
+      text: maskOut(entry.text, formatText, companyPhones, entry.chatId),
       at: entry.at || now().toISOString(),
     });
     emitSse(entry.chatId, 'state', { chatId: entry.chatId, state });
@@ -140,7 +140,7 @@ export function createWebchatGateway({
     claimedVisitors.add(visitorId);
     const chatId = `web:${visitorId}`;
     const messages = store.messages.recent(chatId, 40).map((m) => ({
-      id: m.id, speaker: m.speaker, text: maskOut(m.text, formatText, companyPhones), at: m.at,
+      id: m.id, speaker: m.speaker, text: maskOut(m.text, m.speaker === 'bot' ? formatText : null, companyPhones, chatId), at: m.at,
     }));
     const profile = exposeProfile ? (identityStitch?.getProfileByConv?.(chatId) ?? null) : null;
     return sendJson(res, 200, { ok: true, visitorId, chatId, state: handoff?.stateOf?.(chatId) ?? 'bot', profile, messages }, cors);

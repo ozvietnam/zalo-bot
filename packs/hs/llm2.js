@@ -20,7 +20,7 @@ export function createLlm2({ baseUrl, apiKey, model, fetchImpl = fetch, timeoutM
   if (!baseUrl || !apiKey || !model) return null;
   const url = `${String(baseUrl).trim().replace(/\/+$/, '')}/chat/completions`;
 
-  async function chat({ system, user, tools, temperature, maxTokens } = {}) {
+  async function chat({ system, user, tools, temperature, maxTokens, toolChoice = 'required' } = {}) {
     const body = {
       model,
       messages: [system ? { role: 'system', content: system } : null, { role: 'user', content: String(user ?? '') }].filter(Boolean),
@@ -29,7 +29,7 @@ export function createLlm2({ baseUrl, apiKey, model, fetchImpl = fetch, timeoutM
     if (maxTokens) body.max_tokens = maxTokens;
     if (tools?.length) {
       body.tools = tools.map((d) => ({ type: 'function', function: { name: d.name, description: d.description, parameters: thuongHoa(d.parameters) } }));
-      body.tool_choice = 'required';
+      if (toolChoice) body.tool_choice = toolChoice;
     }
     try {
       const res = await fetchImpl(url, {
