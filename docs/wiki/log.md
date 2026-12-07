@@ -1,10 +1,16 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-07 · commit: 686e37e
 > Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-07 — Spec 061: Hợp nhất kênh Zalo Bot vào bộ não đa kênh `omnichannel` Bé Quyên (`f8ed240` → nhánh `061`)
+## 2026-12-07 — Spec 062: Van hài hước theo cảm xúc (`Affect-Gated Wit`), Phản xạ `<5ms` & Song song công cụ miễn phí (`686e37e` → nhánh `062`)
+
+- **Tệp mới:** `core/quyen-wit.js` (`145` dòng: bộ dò cảm xúc `detectAffectState`, van điều tiết `computeWitLevel` khóa `0` khi gấp/khiếu nại/SHTT/độ tin cậy `< 8`, kho `QUYEN_WIT_BANK` chống lặp `10` lượt và khung phản xạ `< 5 ms` `buildReflexFrame`); `core/quyen-parallel-tools.js` (`103` dòng: chạy `Promise.all` công cụ `mien_phi` kèm singleflight trong batch và `prewarmSpeculativeFreeTools`).
+- **Tích hợp giữ nguyên trần dòng:** nâng `core/quyen-agent-loop.js` (`245` dòng `<= 268`), `core/receptionist-brain.js` (`258` dòng), giữ nguyên `services/webchat-demo/neural-wiring.js` (`199` dòng); thêm TDD `test/core/quyen-wit-parallel-062.test.mjs` và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do}.md`.
+
+## 2026-12-07 — Spec 061: Hợp nhất kênh Zalo Bot vào bộ não đa kênh `omnichannel` Bé Quyên (`PR #377` `686e37e`)
 
 - **Hợp nhất Docker & webhook Zalo Bot:** chuyển `Dockerfile:15` chạy `services/omnichannel/server.js` (`292` dòng: tự động kế thừa `/app/data/bot.db`, `getMe()`, `recover()`, nối `beforeEngine: observeInbound` + `onTurnDone: neural.onTurnDone` cho `zaloWebhook` và `ZALO_MODE=polling`, giữ nguyên `server.js` `124` dòng); `core/webhook.js` (`194` dòng) phục vụ cả `/webhook/zalo` lẫn `/webhook/zalo-bot`.
 - **Khóa xưng hô gói HS & lọc `MiniMax` `<think>`:** `packs/hs/index.js` (`124` dòng, giữ `moneyCheck: false` tại `:26`) áp dụng `xungHoKhach` cho cả câu hỏi/bổ sung HS và job nền; `packs/hs/llm2.js:54` bóc `<think>...</think>`; `core/receptionist-brain.js:129` khẳng định danh tính `Bé Quyên`; thêm TDD `test/core/omnichannel-zalo-bot-061.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,trien-khai-van-hanh,tien-do}.md`.

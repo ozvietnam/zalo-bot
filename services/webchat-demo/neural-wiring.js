@@ -56,7 +56,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     models: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'],
     maxRounds: 6,
     fetchImpl: opts.agentFetch ?? opts.brainFetch ?? fetch,
-    companyPhones, duPhong: opts.duPhong ?? null, uuTien: opts.uuTien ?? 'gemini',
+    companyPhones, duPhong: opts.duPhong ?? null, uuTien: opts.uuTien ?? 'gemini', speculativeFreeTools: true,
     log,
   });
   const freightAdapter = createFreightNeuralAdapter({ apiUrl: env.OZ_RATES_URL || env.OZ_FREIGHT_API_URL || '', apiToken: env.OZ_RATES_TOKEN || '', fetchImpl: opts.freightFetch ?? fetch, log });
@@ -65,7 +65,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     fetchImpl: opts.brainFetch,
     knowledgeHub,
     agentEnabled: opts.agentEnabled !== undefined ? Boolean(opts.agentEnabled) : Boolean(geminiKey || opts.duPhong),
-    companyPhones, duPhong: opts.duPhong ?? null, uuTien: opts.uuTien ?? 'gemini',
+    companyPhones, duPhong: opts.duPhong ?? null, uuTien: opts.uuTien ?? 'gemini', speculativeFreeTools: true,
     hotline: config?.hotline,
     log,
   });
@@ -132,8 +132,8 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     const contextText = [neuralContext.formatPromptContext(snap), formatBriefingCardPrompt(briefingCard, companyPhones), room?.nguCanh?.nguCanhLoiNhac ? String(room.nguCanh.nguCanhLoiNhac).slice(0, 700) : ''].filter(Boolean).join('\n').slice(0, 2400);
     const enrichedText = neuralContext.enrichQuery(rawText, snap);
     const hasOpenQuestion = Boolean(sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai) || sess?.choKhachTraLoi || sess?.choKetQuaGoi1 != null || snap?.openHsQuestion);
-    const dec = await receptionBrain.decide({ text: enrichedText, hasPhoto: Boolean(merged.photoUrl), recentMessages: snap.recentMessages, hsSession: { hasOpenQuestion, lastHs: sess?.last?.maHs || null, xungHoKhach: sess?.xungHoKhach || null }, summary: snap.episodicSummary || '', neuralSnapshot: snap, contextText, channel: merged?.chatType === 'GROUP' ? 'kenhNhom' : (isMessengerOrFanpage(channel, chatId) ? (isMessengerOrFanpage(channel) ? channel : 'messenger') : 'kenh11'), accountConfig: acc, companyPhones });
-    if (dec?.xungHoKhach && dec.xungHoKhach !== sess?.xungHoKhach) store.sessions.set(chatId, { ...sess, xungHoKhach: dec.xungHoKhach }, now().toISOString()); if (brainDecisions.size > 500) brainDecisions.clear();
+    const dec = await receptionBrain.decide({ text: enrichedText, hasPhoto: Boolean(merged.photoUrl), recentMessages: snap.recentMessages, hsSession: { hasOpenQuestion, lastHs: sess?.last?.maHs || null, xungHoKhach: sess?.xungHoKhach || null, recentWitIds: sess?.recentWitIds || [] }, summary: snap.episodicSummary || '', neuralSnapshot: snap, contextText, channel: merged?.chatType === 'GROUP' ? 'kenhNhom' : (isMessengerOrFanpage(channel, chatId) ? (isMessengerOrFanpage(channel) ? channel : 'messenger') : 'kenh11'), accountConfig: acc, companyPhones });
+    if (store?.sessions?.set && ((dec?.xungHoKhach && dec.xungHoKhach !== sess?.xungHoKhach) || dec?.recentWitIds?.at?.(-1) !== sess?.recentWitIds?.at?.(-1))) store.sessions.set(chatId, { ...sess, ...(dec.xungHoKhach ? { xungHoKhach: dec.xungHoKhach } : {}), ...(dec.recentWitIds ? { recentWitIds: dec.recentWitIds } : {}) }, now().toISOString()); if (brainDecisions.size > 500) brainDecisions.clear();
     brainDecisions.set(merged.updateKey, {
       ...dec, companyPhones, enrichedText, contextText, triage, briefingCard, recentMessages: snap.recentMessages,
       evidence: [VERIFIED_OZ_EVIDENCE, knowledgeHub.allVerifiedNumbers(), ...(dec.evidence || []), ...snap.recentMessages.filter((m) => m.speaker === 'bot').map((m) => m.text)],
