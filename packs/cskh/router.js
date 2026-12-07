@@ -129,7 +129,7 @@ export function parseFreightParams(rawText, allowPhones = DEFAULT_COMPANY_PHONES
   const isDangerous = /\b(hoa chat|nguy hiem|pin lithium|pin nang luong|de chay|tuoi song|bao quan lanh)\b/.test(t);
   const isBargain = /\b(bot gia|giam cuoc|mac ca|gia dai ly|chiet khau)\b/.test(t);
 
-  const itemMatch = /(?:nhap|chuyen|bao gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tan|m3|khoi)\s+)?([a-z0-9\s]{3,40}?)(?=\s+(?:tu|ve|di|bao nhieu|gia|chinh ngach|$))/i.exec(t);
+  const itemMatch = /(?:nhập|chuyển|báo\s+giá|lô|hàng|nhap|chuyen|bao\s+gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tấn|tan|m3|khối|khoi)\s+)?([^\n,;?!]{2,40}?)(?=\s+(?:từ|tu|quảng\s+châu|quang\s+chau|bằng\s+tường|bang\s+tuong|đông\s+hưng|dong\s+hung|trung\s+quốc|trung\s+quoc|về|ve|đi|di|bao\s+nhiêu|bao\s+nhieu|giá|gia|chính\s+ngạch|chinh\s+ngach)\b|$)/iu.exec(String(rawText ?? '').normalize('NFC'));
   const rawItem = itemMatch ? itemMatch[1].trim() : null;
   const itemName = rawItem ? (cheSdt(rawItem, { allowPhones }).replace(/\s*\*+$/, '').trim() || null) : null;
 

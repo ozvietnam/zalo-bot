@@ -54,6 +54,7 @@ export async function runHsAgentTurn(turn, ctx, bd, agentLoop, snap) {
     pendingPaidCall: snap?.pendingPaidCall || null,
     nowIso: ctx.now?.().toISOString?.(),
     companyPhones: allowPhones,
+    honorific: bd.xungHoKhach || null,
     tenantId: currentTenant()?.tenantId || ctx?.tenantId || 'oz-vn',
   });
   const sess = ctx.session?.get?.() || {};

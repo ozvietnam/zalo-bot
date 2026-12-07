@@ -4,6 +4,7 @@
 // nền); gói chỉ soạn CHỮ. Câu ngắn, xưng em, gọi anh/chị, không emoji, không hứa con số nào ngoài
 // "khoảng 1 phút" (Cổng phân loại ~45 giây sau khi chuyển Gemini 3.5 Flash — bình luận 10/11 12:26).
 
+import { resolveConversationHonorific, applyHonorific } from '../../core/quyen-soul.js';
 /** Công cụ Cổng thuộc việc phân loại mã (chậm nhất, thường 20–60 giây). */
 const PHAN_LOAI = new Set(['phan_loai_hs', 'bo_sung_du_kien', 'ket_qua_phan_loai']);
 
@@ -25,10 +26,12 @@ export const CAU_DANG_TRA = Object.freeze({
  * @returns {string|null}
  */
 export function cauDangTra(turn, ctx, { congCu = null, viecNen = false, tienDo = false, congCham = false } = {}) {
-  if (tienDo) return CAU_DANG_TRA.tienDo;
-  if (congCham) return CAU_DANG_TRA.congCham;
-  if (congCu === 'anh') return CAU_DANG_TRA.anh;
-  if (PHAN_LOAI.has(congCu)) return CAU_DANG_TRA.phanLoai;
-  if (viecNen) return CAU_DANG_TRA.viecNen;
-  return CAU_DANG_TRA.chung;
+  const msg = tienDo ? CAU_DANG_TRA.tienDo
+    : congCham ? CAU_DANG_TRA.congCham
+    : congCu === 'anh' ? CAU_DANG_TRA.anh
+    : PHAN_LOAI.has(congCu) ? CAU_DANG_TRA.phanLoai
+    : viecNen ? CAU_DANG_TRA.viecNen
+    : CAU_DANG_TRA.chung;
+  const xh = resolveConversationHonorific({ rawText: turn?.text || '', sessionHonorific: ctx?.session?.get?.()?.xungHoKhach });
+  return applyHonorific(msg, xh);
 }

@@ -4,6 +4,7 @@ import { normVi } from '../../core/text.js';
 import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES, DEFAULT_HOTLINE } from '../../core/sdt.js';
 import { redact } from '../../core/redact.js';
 import { ICON_ACK_REPLY, isMetaCommentMarkerOnly, stripMetaCommentMarkers, isIconOrStickerOnly, isMessengerOrFanpage } from '../../core/hermes-cskh-playbook.js';
+import { resolveConversationHonorific, applyHonorific } from '../../core/quyen-soul.js';
 import { BIEU_CUOC, CAM_NANG_NAC_2, DICH_VU_UY_THAC, KHOA_HOC_1_1, NAP_DIEM_500K, formatVnd, formatPlatforms } from './data.js';
 import { routeCskh } from './router.js';
 import { buildDraftLeadPayload, submitDraftLead, buildVietQrCard } from './order-handoff.js';
@@ -162,7 +163,10 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
   const isEnabled = (ctx) => ctx?.cskhEnabled !== false && (Boolean(enabled) || /^(1|true|yes)$/i.test(process.env.ENABLE_CSKH_PACK || '') || Boolean(ctx?.cskhEnabled));
   return {
     id: 'cskh', ten: 'CSKH bốn nấc', version: '1.1.0', audience: 'public', moneyCheck: true, requiresTools: [], priority: 20,
-    cauDangTra(_t, _c, info) { return info?.congCham ? 'Dạ hệ thống tra cứu đang hơi chậm chút, anh/chị chờ em thêm lát nữa nhé ạ.' : 'Dạ em đang kiểm tra thông tin từ Cổng OZ giúp anh/chị ạ, chờ em một chút nhé.'; },
+    cauDangTra(turn, ctx, info) {
+      const msg = info?.congCham ? 'Dạ hệ thống tra cứu đang hơi chậm chút, anh/chị chờ em thêm lát nữa nhé ạ.' : 'Dạ em đang kiểm tra thông tin từ Cổng OZ giúp anh/chị ạ, chờ em một chút nhé.';
+      return applyHonorific(msg, resolveConversationHonorific({ rawText: turn?.text || '', sessionHonorific: ctx?.session?.get?.()?.xungHoKhach }));
+    },
     match(turn, ctx) {
       if (!isEnabled(ctx)) return false;
       const bd = brainDecisions?.get?.(turn?.turnId);
@@ -180,52 +184,47 @@ export function createCskhPack({ enabled = true, freightMcpTool = 'bao_cuoc_van_
       const turnHotline = hotlineOf(ctx, bd);
       const sessBefore = ctx.session?.get?.() || {};
       const snap = neuralContext?.capture?.(cleanTurn?.convId, { session: sessBefore, companyPhones: turnPhones }) ?? null;
-      if (bd?.intent === 'hs_agent' && typeof agentLoop?.run === 'function') return runHsAgentTurn(cleanTurn, ctx, { ...bd, companyPhones: turnPhones }, agentLoop, snap);
-      if (sessBefore.pendingPaidCall || sessBefore.choKhachTraLoi) {
-        ctx.session?.set?.({ pendingPaidCall: null, choKhachTraLoi: false });
-      }
-      if (!cleanTurn?.photoUrl && !cleanTurn?.voiceUrl && isIconOrStickerOnly(cleanTurn?.text)) return out(ICON_ACK_REPLY, ['cskh-icon']);
-      if (bd?.intent === 'handoff_staff') {
-        return out(maskSafe(bd.reply || `Dạ em kết nối chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${turnHotline}).`, turnPhones), ['le-tan-oz'], {
-          evidence: bd.evidence || [], handoff: { reason: 'le-tan-chuyen-nhan-vien' },
-        });
-      }
-      if (bd?.intent === 'chat_le_tan' && bd.reply) return out(maskSafe(bd.reply, turnPhones), ['le-tan-oz'], { evidence: bd.evidence || [] });
+      const xh = bd?.xungHoKhach || resolveConversationHonorific({ rawText: cleanTurn?.text, recentMessages: snap?.recentMessages, sessionHonorific: sessBefore?.xungHoKhach });
+      if (xh && xh !== sessBefore?.xungHoKhach) ctx.session?.set?.({ xungHoKhach: xh });
+      const fin = (r) => (xh && r?.replies?.length ? { ...r, replies: r.replies.map((m) => (m?.text ? { ...m, text: applyHonorific(m.text, xh) } : m)) } : r);
+      if (bd?.intent === 'hs_agent' && typeof agentLoop?.run === 'function') return fin(await runHsAgentTurn(cleanTurn, ctx, { ...bd, companyPhones: turnPhones, xungHoKhach: xh }, agentLoop, snap));
+      if (sessBefore.pendingPaidCall || sessBefore.choKhachTraLoi) ctx.session?.set?.({ pendingPaidCall: null, choKhachTraLoi: false });
+      if (!cleanTurn?.photoUrl && !cleanTurn?.voiceUrl && isIconOrStickerOnly(cleanTurn?.text)) return fin(out(ICON_ACK_REPLY, ['cskh-icon']));
+      if (bd?.intent === 'handoff_staff') return fin(out(maskSafe(bd.reply || `Dạ em kết nối chuyên viên OZ hỗ trợ trực tiếp anh/chị ngay ạ (hotline ${turnHotline}).`, turnPhones), ['le-tan-oz'], { evidence: bd.evidence || [], handoff: { reason: 'le-tan-chuyen-nhan-vien' } }));
+      if (bd?.intent === 'chat_le_tan' && bd.reply) return fin(out(maskSafe(bd.reply, turnPhones), ['le-tan-oz'], { evidence: bd.evidence || [] }));
       const route = routeCskh(cleanTurn, { ...ctx, companyPhones: turnPhones });
-      if (!route) return bd?.reply ? out(maskSafe(bd.reply, turnPhones), ['le-tan-oz'], { evidence: bd.evidence || [] }) : out('', []);
-      if (route.intent === 'prohibited') return out('Dạ mặt hàng này thuộc danh mục cấm nhập khẩu theo quy định pháp luật Việt Nam nên OZ xin phép từ chối cung cấp dịch vụ vận chuyển và tìm nguồn ạ.', []);
-      if (route.intent === 'shtt-prohibited') {
-        return out('Dạ theo Luật SHTT (Đ.124.5.c, Đ.213.2) và NĐ 99/2013/NĐ-CP (sửa đổi bởi NĐ 186/2026/NĐ-CP), hàng gắn nhãn hiệu/logo khi chưa có ủy quyền là hành vi xâm phạm quyền hoặc giả mạo nhãn hiệu. OZ xin phép từ chối tìm xưởng, gia công và nhận ủy thác đối với mặt hàng này ạ.', ['tu-choi-shtt']);
-      }
+      if (!route) return fin(bd?.reply ? out(maskSafe(bd.reply, turnPhones), ['le-tan-oz'], { evidence: bd.evidence || [] }) : out('', []));
+      if (route.intent === 'prohibited') return fin(out('Dạ mặt hàng này thuộc danh mục cấm nhập khẩu theo quy định pháp luật Việt Nam nên OZ xin phép từ chối cung cấp dịch vụ vận chuyển và tìm nguồn ạ.', []));
+      if (route.intent === 'shtt-prohibited') return fin(out('Dạ theo Luật SHTT (Đ.124.5.c, Đ.213.2) và NĐ 99/2013/NĐ-CP (sửa đổi bởi NĐ 186/2026/NĐ-CP), hàng gắn nhãn hiệu/logo khi chưa có ủy quyền là hành vi xâm phạm quyền hoặc giả mạo nhãn hiệu. OZ xin phép từ chối tìm xưởng, gia công và nhận ủy thác đối với mặt hàng này ạ.', ['tu-choi-shtt']));
       if (route.intent === 'web-greeting') {
-        return out([
-          'Dạ em là Lễ tân tự động của OZ Việt Nam ạ! Em hỗ trợ anh/chị 5 mảng dịch vụ chính:',
+        return fin(out([
+          'Dạ em là Quyên ở quầy Lễ tân OZ Việt Nam ạ! Em hỗ trợ mình 5 mảng chính:',
           '1️⃣ Báo cước vận chuyển Trung Quốc → Việt Nam & gợi ý sàn 1688/Taobao/Tmall',
           '2️⃣ Cẩm nang tự tìm xưởng gốc uy tín & dịch từ khóa tiếng Trung',
           '3️⃣ Dịch vụ tìm nguồn & ủy thác nhập khẩu chính ngạch trọn gói (xuất VAT)',
           '4️⃣ Khóa đào tạo XNK thực chiến 1 kèm 1 (hoặc nạp điểm tra cứu tự động)',
           '5️⃣ Tra cứu mã HS, thuế nhập khẩu/VAT & thủ tục kiểm tra chuyên ngành',
-          'Anh/chị nhắn nhu cầu hoặc gửi ảnh sản phẩm/giỏ hàng ngay bên dưới để em tư vấn nhé!',
-        ].join('\n'), ['le-tan-oz']);
+          'Anh/chị đang quan tâm mặt hàng nào hay cần em tính khâu nào cứ nhắn ngay bên dưới nhé!',
+        ].join('\n'), ['le-tan-oz']));
       }
       ctx.session?.set?.({ cskhActive: true, cskhTier: route.tier });
       const t1Opts = { freightMcpTool, erpLeadClient, freightAdapter, activeItem: snap?.activeItem || null, allowPhones: turnPhones };
       if (route.intent === 'multi-1-4') {
         const r1 = await handleTier1(cleanTurn, ctx, { ...route, intent: 'bao-cuoc' }, t1Opts);
         const r4 = handleTier4(cleanTurn, { tier: 4, intent: 'khoa-hoc', wantsHandoff: false, wantsRegister: false }, vietQrConfig, turnHotline);
-        return out(`${r1.replies[0].text}\n\n---\n${r4.replies[0].text}`, [...new Set([...r1.labels, ...r4.labels])], {
+        return fin(out(`${r1.replies[0].text}\n\n---\n${r4.replies[0].text}`, [...new Set([...r1.labels, ...r4.labels])], {
           evidence: [...r1.evidence, ...r4.evidence], handoff: r1.handoff || r4.handoff || null,
-        });
+        }));
       }
-      if (route.tier === 1) return handleTier1(cleanTurn, ctx, route, t1Opts);
-      if (route.tier === 2) return handleTier2(cleanTurn, route);
+      if (route.tier === 1) return fin(await handleTier1(cleanTurn, ctx, route, t1Opts));
+      if (route.tier === 2) return fin(handleTier2(cleanTurn, route));
       if (route.tier === 3) {
         const r3 = route.intent === 'chot-uy-thac' && !route.params?.productName && snap?.activeItem
           ? { ...route, params: { ...route.params, productName: snap.activeItem } }
           : route;
-        return handleTier3(cleanTurn, ctx, r3, { erpLeadClient, allowPhones: turnPhones });
+        return fin(await handleTier3(cleanTurn, ctx, r3, { erpLeadClient, allowPhones: turnPhones }));
       }
-      return handleTier4(cleanTurn, route, vietQrConfig, turnHotline);
+      return fin(handleTier4(cleanTurn, route, vietQrConfig, turnHotline));
     },
     onJobResult(job, res, ctx) { return runHsJobResult(job, res, ctx, { companyPhones: phonesOf(ctx) }); },
     footer(ctx) { return `Cần báo cước, tìm nguồn 1688, ủy thác hoặc khóa học 1-1 cứ nhắn em (hotline ${hotlineOf(ctx)}) ạ.`; },

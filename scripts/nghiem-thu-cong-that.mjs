@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { createWebchatDemoApp } from '../services/webchat-demo/server.js';
 import { CAU_DANG_TRA } from '../packs/hs/dang-tra.js';
+import { applyHonorific } from '../core/quyen-soul.js';
 import { loadDotEnv } from './qa-that.mjs';
 
 const dotEnv = loadDotEnv();
@@ -40,13 +41,7 @@ async function sendWeb(base, visitorId, text) {
   assert.equal(res.status, 200, `POST /api/webchat/messages lỗi HTTP ${res.status}`);
 }
 
-const PROGRESS_TEXTS = new Set([
-  CAU_DANG_TRA.phanLoai,
-  CAU_DANG_TRA.viecNen,
-  CAU_DANG_TRA.anh,
-  CAU_DANG_TRA.chung,
-  CAU_DANG_TRA.tienDo,
-]);
+const PROGRESS_TEXTS = new Set(Object.values(CAU_DANG_TRA).flatMap((c) => [c, applyHonorific(c, 'anh'), applyHonorific(c, 'chị')]));
 const isProgressReply = (txt) => PROGRESS_TEXTS.has(String(txt || '').trim()) || /^Dạ để em tra|^Dạ hệ thống tra cứu/.test(String(txt || ''));
 
 async function waitBotReply(app, base, visitorId, prevCount, timeoutMs = 45_000) {

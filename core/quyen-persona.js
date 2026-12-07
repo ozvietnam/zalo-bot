@@ -1,8 +1,9 @@
 // core/quyen-persona.js — Hồ sơ nhân cách chuẩn Bé Quyên & Bùi Tâm khớp OZCharacterSchema (T1302 + Spec 056).
 // Chỉ cung cấp lược đồ, kiểm định và dựng system header; không gửi tin (Điều I).
 import { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly, isMessengerOrFanpage } from './hermes-cskh-playbook.js';
+import { QUYEN_STYLE_RULES } from './quyen-soul.js';
 
-export { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly, isMessengerOrFanpage };
+export { BUI_TAM_PERSONA, BUI_TAM_STYLE_RULES, QUYEN_STYLE_RULES, ICON_ACK_REPLY, isIconOrStickerOnly, isMetaCommentMarkerOnly, isMessengerOrFanpage };
 
 const TONES = new Set(['than_thien', 'chuyen_nghiep', 'trang_trong']);
 const MENUS = new Set(['day_du', 'rut_gon', 'footer_don']);
@@ -93,8 +94,8 @@ export function resolvePersonaPreset(accountConfig = null, channel = 'kenh11') {
 }
 const normPreset = (v) => String(v ?? '').trim().toLowerCase().replace(/[_\s]+/g, '-');
 
-/** Dựng phần đầu system prompt cho Bé Quyên hoặc Bùi Tâm theo loại kênh (1-1 / nhóm) và accountConfig. */
-export function buildQuyenSystemHeader({ channel = 'kenh11', accountConfig = null } = {}) {
+/** Dựng phần đầu system prompt cho Bé Quyên hoặc Bùi Tâm theo loại kênh (1-1 / nhóm), xưng hô khách và accountConfig. */
+export function buildQuyenSystemHeader({ channel = 'kenh11', accountConfig = null, customerHonorific = null } = {}) {
   const cfg = isObj(accountConfig?.persona) ? accountConfig.persona : (isObj(accountConfig) ? accountConfig : {});
   const xh = isObj(cfg.xungHo) ? cfg.xungHo : cfg;
   const presetKey = resolvePersonaPreset(accountConfig, channel);
@@ -104,7 +105,8 @@ export function buildQuyenSystemHeader({ channel = 'kenh11', accountConfig = nul
   const ten = pickStr(cfg.ten ?? cfg.displayName, def.ten);
   const vaiTro = pickStr(cfg.vaiTro, def.vaiTro);
   const botXung = pickStr(xh.botXung, def.xungHo.botXung);
-  const goi11 = pickStr(xh.goiNguoiDung, def.xungHo.goiNguoiDung);
+  const locked11 = !xh.goiNguoiDung && (customerHonorific === 'anh' || customerHonorific === 'chị') ? customerHonorific : null;
+  const goi11 = pickStr(xh.goiNguoiDung, locked11 || def.xungHo.goiNguoiDung);
   const goiNhom = pickStr(xh.goiNguoiDungNhom, def.xungHo.goiNguoiDungNhom);
   const tone = pickStr(cfg.tone, basePersona.mucTheHienKenh.kenh11.tone);
   const isGroup = channel === 'kenhNhom' || /group|nhom/i.test(String(channel ?? ''));
@@ -115,10 +117,10 @@ export function buildQuyenSystemHeader({ channel = 'kenh11', accountConfig = nul
 
   const lines = [
     `Bạn là ${ten} — ${vaiTro} tại ${def.toChuc}.`,
-    `Xưng hô: tự xưng "${botXung}", gọi khách là "${isGroup ? goiNhom : goi11}".`,
+    `Xưng hô: tự xưng "${botXung}", gọi khách là "${isGroup ? goiNhom : goi11}"${locked11 ? ` (tuyệt đối nhất quán, không gọi "anh/chị" hay "${locked11 === 'anh' ? 'chị' : 'anh'}")` : ''}.`,
     kenhRule,
     'Nguyên tắc bắt buộc: nói thật là trợ lý tự động của OZ nếu được hỏi người hay máy; không tự bịa mã HS, thuế suất hay số tiền ngoài dữ liệu đã kiểm chứng; không chốt giá ràng buộc pháp lý khi chưa có nhân viên xác nhận; không lộ bí mật, token, đường dẫn nội bộ hay SĐT cá nhân.',
   ];
-  if (presetKey === 'bui-tam') lines.push(BUI_TAM_STYLE_RULES);
+  lines.push(presetKey === 'bui-tam' ? BUI_TAM_STYLE_RULES : QUYEN_STYLE_RULES);
   return lines.join('\n');
 }

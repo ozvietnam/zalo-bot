@@ -1,6 +1,12 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
+
+## 2026-12-07 — Spec 060: Khôi phục cá tính Bé Quyên, Khóa xưng hô bền theo khách & Dự phòng LLM2 (`2251c7a` → nhánh `060`)
+
+- **Tệp tạo mới:** `core/quyen-soul.js` (`139` dòng) bổ sung `QUYEN_STYLE_RULES`, `detectCustomerHonorific`, `resolveConversationHonorific`, `applyHonorific`, `cskhFactNote`, `humanizeOfflineKbReply`, `callLlm2Agent` và TDD `test/core/quyen-soul-060.test.mjs`.
+- **Đồng bộ xưng hô & LLM2 dự phòng:** cập nhật `core/quyen-persona.js`, `packs/hs/llm2.js`, `core/receptionist-brain.js` (`256` dòng), `core/quyen-agent-loop.js` (`268` dòng), `services/webchat-demo/neural-wiring.js` (`199` dòng), `packs/cskh/neural-hook.js`, `core/webchat-gateway.js`, `services/webchat-demo/server.js`, `services/omnichannel/server.js`, `packs/cskh/index.js` (`234` dòng), `packs/hs/dang-tra.js`, `scripts/qa-that.mjs`, `scripts/nghiem-thu-cong-that.mjs`, vá `LENH_DAU_RE` ở `packs/hs/ky-luat-hoi.js` (`299` dòng), giữ dấu `itemName` ở `packs/cskh/router.js` (`218` dòng), sửa lời mở đầu `public/webchat/landing.html`, cập nhật `docs/ROADMAP.md`, `docs/wiki/an-toan.md`, `docs/wiki/nao-ai.md`, `docs/wiki/tien-do.md`.
 > Cập nhật: 2026-12-06 · commit: 2d4f308
 > Cập nhật: 2026-12-06 · commit: 8536b84
 > Cập nhật: 2026-12-06 · commit: 98d8dd1
