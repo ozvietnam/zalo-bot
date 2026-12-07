@@ -216,10 +216,19 @@ test('048: adapter gửi Bearer + x-tenant-id, xử lý 404/200 layNguCanh, LRU 
   await api.laySnapshot({ kenh: 'zalo-bot', dinhDanhKenh: 'zb_1' });
   assert.equal(snapCount, 3);
 
-  // xacThucDinhDanh
-  const authRes = await api.xacThucDinhDanh({ kenh: 'webchat', dinhDanhKenh: 'vis_1', sdt: FAKE_PHONE, dongYBvdlcn: true });
+  // xacThucDinhDanh (Spec 059: gửi taiKhoanId chuẩn PR #11 oz-khach-api, không gửi taiKhoanCongId)
+  const authRes = await api.xacThucDinhDanh({ kenh: 'webchat', dinhDanhKenh: 'vis_1', sdt: FAKE_PHONE, dongYBvdlcn: true, taiKhoanId: 'acc-uuid-1' });
   assert.equal(authRes.ok, true);
   assert.equal(reqs.at(-1).body.kenh, 'web_letan');
+  assert.equal(reqs.at(-1).body.taiKhoanId, 'acc-uuid-1');
+  assert.equal('taiKhoanCongId' in reqs.at(-1).body, false);
+
+  await api.xacThucDinhDanh({ kenh: 'webchat', dinhDanhKenh: 'vis_1', sdt: FAKE_PHONE, dongYBvdlcn: true, taiKhoanCongId: 'acc-legacy-2' });
+  assert.equal(reqs.at(-1).body.taiKhoanId, 'acc-legacy-2');
+  assert.equal('taiKhoanCongId' in reqs.at(-1).body, false);
+
+  await api.xacThucDinhDanh({ kenh: 'webchat', dinhDanhKenh: 'vis_1', sdt: FAKE_PHONE, dongYBvdlcn: true, taiKhoanId: 'acc-new-3', taiKhoanCongId: 'acc-legacy-2' });
+  assert.equal(reqs.at(-1).body.taiKhoanId, 'acc-new-3');
 
   // ghiSuKienTruyNguyen 200 & 404 fallback /su-kien
   const t1 = await api.ghiSuKienTruyNguyen({ kenh: 'messenger', dinhDanhKenh: 'fb_1', cuocId: VALID_UUID, attribution: { utm_source: 'fb', priceCny: 9 } });
