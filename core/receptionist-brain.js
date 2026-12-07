@@ -4,7 +4,7 @@ import { extractMoney, normVi } from './text.js'; import { boSungTrichDanXnk } f
 import { evidenceNumbers } from './gate-decide.js'; import { redact } from './redact.js';
 import { cheSdt, buildCompanyPhoneSet, DEFAULT_COMPANY_PHONES } from './sdt.js'; import { extractPhone } from './customers.js';
 import { buildQuyenSystemHeader, isIconOrStickerOnly, ICON_ACK_REPLY } from './quyen-persona.js';
-import { resolveConversationHonorific, applyHonorific, cskhFactNote, humanizeOfflineKbReply } from './quyen-soul.js';
+import { resolveConversationHonorific, applyHonorific, cskhFactNote, humanizeOfflineKbReply } from './quyen-soul.js'; import { buildWitPromptHint } from './quyen-wit.js';
 import { CONFIRM_PAID_RE } from './quyen-agent-loop.js'; import { verifyGroundedReply, stripAngleAndCtrl, isOffTopicNote } from './quyen-tool-policy.js';
 import { plain, balanceTags } from '../packs/hs/style.js';
 import { routeCskh, lookupChineseKeyword, classifySpecialXnk, RE_TIER4_COURSE_ONLY } from '../packs/cskh/router.js';
@@ -149,7 +149,7 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
     const untrustedHistory = tail.filter((m) => m.untrusted).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${cleanField(m.text ?? m.content, 220)}`).join('\n');
     const hsNote = hsSession?.hasOpenQuestion ? `Đang có câu hỏi HS chờ khách đáp (mã gợi ý: ${cleanField(hsSession.lastHs || 'chưa chốt', 40)}).` : 'Không có phiên tra HS nào đang mở.';
     const safeCtx = [cleanField(contextText, 1200), untrustedHistory && !String(contextText || '').includes(untrustedHistory.slice(0, 40)) ? untrustedHistory : ''].filter(Boolean).join('\n');
-    const safePersona = personaHeader ? cleanField(personaHeader, 1200) : '', safeKb = kbContext ? cleanField(kbContext, 2400) : '', safeSummary = summary ? cleanField(summary, 600) : '';
+    const safePersona = personaHeader ? cleanField(personaHeader, 2200) : '', safeKb = kbContext ? cleanField(kbContext, 2400) : '', safeSummary = summary ? cleanField(summary, 600) : '';
     const userPrompt = [
       safePersona ? `Nhân cách kênh:\n${safePersona}` : '', safeKb ? `Ghi chú tri thức OZ:\n${safeKb}` : '',
       safeCtx ? `Ngữ cảnh mạch hội thoại:\n<ngu_canh_khach_khong_tin_cay>\n${safeCtx}\n</ngu_canh_khach_khong_tin_cay>` : '',
@@ -216,9 +216,10 @@ export function createReceptionistBrain({ apiKey = '', models = ['gemini-3.5-fla
     }).filter(Boolean).sort((a, b) => b.score - a.score);
     const kbHits = scoredHits.map((x) => x.h), kbMatched = scoredHits.map((x) => x.matched);
     const xh = resolveConversationHonorific({ rawText: raw, recentMessages, sessionHonorific: hsSession?.xungHoKhach });
-    const wrapDec = (d) => ({ ...d, ...(d.reply ? { reply: applyHonorific(d.reply, xh) } : {}), xungHoKhach: xh });
+    const wit = buildWitPromptHint({ text: raw, knowledgeNotes: kbHits.map((h) => `[${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`), recentWitIds: hsSession?.recentWitIds, honorific: xh });
+    const wrapDec = (d) => ({ ...d, ...(d.reply ? { reply: applyHonorific(d.reply, xh) } : {}), xungHoKhach: xh, affectState: wit.affectState, witLevel: wit.witLevel, recentWitIds: wit.nextRecentWitIds });
     const kbContext = kbHits.length && knowledgeHub?.formatContext ? knowledgeHub.formatContext(kbHits, { maxChars: 2400 }) : '', kbEvidence = kbHits.flatMap((h) => [h.noiDung, ...(h.verifiedNumbers || [])]);
-    const personaHeader = buildQuyenSystemHeader({ channel, accountConfig, customerHonorific: xh }), knowledgeNotes = kbHits.map((h) => `[${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`);
+    const personaHeader = `${wit.promptHint}\n${buildQuyenSystemHeader({ channel, accountConfig, customerHonorific: xh })}`, knowledgeNotes = kbHits.map((h) => `[${h.chuDe}] ${h.tieuDe}: ${h.noiDung}`);
 
     if (!raw && hasPhoto) return { intent: 'hs_lookup', xungHoKhach: xh };
     if (!hasPhoto && isIconOrStickerOnly(raw)) return wrapDec({ intent: 'chat_le_tan', reply: ICON_ACK_REPLY, personaPrompt: personaHeader, knowledgeNotes: [], evidence: [] });

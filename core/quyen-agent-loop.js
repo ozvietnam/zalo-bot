@@ -3,7 +3,8 @@ import { redact } from './redact.js';
 import { normVi } from './text.js'; import { boSungTrichDanXnk } from './brain-xnk-guard.js'; import { applyHonorific, callLlm2Agent } from './quyen-soul.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { classifyTool, sanitizeGeminiSchema, selectAgentTools, stripUnverifiedAiBlocks, collectEvidenceFromTraces, verifyGroundedReply, buildSafeFallbackFromTraces, stripAngleAndCtrl, hasInternalTerms, SAFE_ACCOUNT_MSG } from './quyen-tool-policy.js';
-import { currentTenant, tenantKey, TENANT_ID_RE, runWithTenant } from './cache-singleflight.js';
+import { currentTenant, TENANT_ID_RE, runWithTenant } from './cache-singleflight.js';
+import { prewarmSpeculativeFreeTools, runParallelToolBatch } from './quyen-parallel-tools.js';
 export const CONFIRM_PAID_RE = /^(?:(?:đồng\s*ý|dong\s*y|ok(?:e|ie|ay)?|có|co|vâng|vang|dạ|da|ừ|u|duyệt|duyet|chốt|chot|chạy(?:\s*đi)?|chay(?:\s*di)?|tra(?:\s*đi|\s*giúp)?|tra(?:\s*di|\s*giup)?|làm\s*đi|lam\s*di)(?:[\s,]+(?:đồng\s*ý|dong\s*y|ok|có|đi|di|em|ạ|a|nhé|nhe|nha|luôn|luon|giúp|giup|anh|chị|chi|nhanh))*)[!.,?]*$/i;
 const PAID_TTL_MS = 30 * 60_000, TRANSIENT_HTTP = new Set([404, 429, 500, 502, 503, 504]);
 const RESULT_TOOL_BY_NAME = { phan_loai_hs: 'ket_qua_phan_loai', kiem_ma_to_khai: 'ket_qua_soat' };
@@ -85,7 +86,7 @@ function buildSystemText({ personaPrompt, knowledgeNotes, contextText, allowPhon
   const safeCtx = contextText ? clean(contextText, 1200) : '';
   return [
     BASE_SYSTEM,
-    personaPrompt ? clean(personaPrompt, 1200) : '',
+    personaPrompt ? clean(personaPrompt, 2200) : '',
     notes.length ? `Ghi chú tri thức:\n${notes.join('\n').slice(0, 3200)}` : '',
     safeCtx ? `Ngữ cảnh:\n<ngu_canh_khach_khong_tin_cay>\n${safeCtx}\n</ngu_canh_khach_khong_tin_cay>` : '',
   ].filter(Boolean).join('\n\n');
@@ -109,7 +110,7 @@ function buildContents(recentMessages, userText, allowPhones) {
   return out;
 }
 
-export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fetchImpl = fetch, maxRounds = 5, maxToolRounds = 3, maxToolsPerTurn = 6, timeoutMs = 20000, companyPhones = DEFAULT_COMPANY_PHONES, duPhong = null, uuTien = 'gemini', log = console } = {}) {
+export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fetchImpl = fetch, maxRounds = 5, maxToolRounds = 3, maxToolsPerTurn = 6, timeoutMs = 20000, companyPhones = DEFAULT_COMPANY_PHONES, duPhong = null, uuTien = 'gemini', speculativeFreeTools = false, log = console } = {}) {
   const effMaxToolRounds = Math.min(Math.max(1, Number(maxToolRounds) || 3), 3), effMaxTools = Math.min(Math.max(1, Number(maxToolsPerTurn) || 6), 6);
   const defaultPhones = companyPhones?.size ? companyPhones : DEFAULT_COMPANY_PHONES;
   const modelList = (Array.isArray(models) && models.length ? models : DEFAULT_MODELS).map((m) => String(m || '').trim()).filter(Boolean);
@@ -167,7 +168,9 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
     return { handled: true, result: makeRes({ ok: v.ok, status: v.ok ? 'answered' : 'fallback', replyText: v.ok ? v.text : v.fallbackText, evidence, toolCalls, traces, fallbackReason: v.ok ? null : (ok ? `verify:${v.reason}` : 'paid-tool-error') }) };
   }
 
-  async function run({ text = '', tools = [], mcp = null, recentMessages = [], knowledgeNotes = [], contextText = '', personaPrompt = '', pendingPaidCall = null, nowIso, companyPhones: runPhones = null, hasImage = false, activeJobResultTool = '', tenantId = '', locale = 'vi-VN', honorific = null } = {}) {
+  async function run({ text = '', tools = [], mcp = null, recentMessages = [], knowledgeNotes = [], contextText = '', personaPrompt = '', pendingPaidCall = null, nowIso, companyPhones: runPhones = null, hasImage = false, activeJobResultTool = '', tenantId = '', locale = 'vi-VN', honorific = null, maxToolsPerTurn: runMaxTools = null, speculativeFreeTools: runSpec = null } = {}) {
+    const turnMaxTools = runMaxTools != null ? Math.min(Math.max(1, Number(runMaxTools) || effMaxTools), 6) : effMaxTools;
+    const useSpeculative = runSpec !== null ? Boolean(runSpec) : Boolean(speculativeFreeTools);
     const allowPhones = runPhones?.size ? runPhones : defaultPhones;
     const nowStr = nowIso || new Date().toISOString(), nowMs = Date.parse(nowStr) || Date.now(), userText = String(text ?? '').trim();
     const msgs = Array.isArray(recentMessages) ? recentMessages : [];
@@ -187,11 +190,13 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
       if (!apiKey && !duPhong) return fail('no-api-key');
       let allTools = Array.isArray(tools) && tools.length ? tools : [];
       if (!allTools.length && mcp?.listTools) try { allTools = await mcp.listTools(); } catch { allTools = []; }
-      const includePaid = !(Array.isArray(knowledgeNotes) && knowledgeNotes.length > 0 && !hasImage && !/\b(?:phan\s+loai|tra\s+(?:cuu\s+)?ma\s+hs|ma\s+hs\s+(?:la\s+gi|nao|bao\s+nhieu|tham\s+khao)|ap\s+ma\s+(?:nao|gi)|soan\s+(?:mo\s+ta|ho\s+so|giai\s+trinh)|kiem\s+(?:tra\s+shtt|ma\s+to\s+khai|sau)|nhan\s+dien\s+shtt|dinh\s+danh)\b/.test(normVi(userText))); const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: effMaxTools, hasImage, activeJobResultTool, includePaid }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
+      const includePaid = !(Array.isArray(knowledgeNotes) && knowledgeNotes.length > 0 && !hasImage && !/\b(?:phan\s+loai|tra\s+(?:cuu\s+)?ma\s+hs|ma\s+hs\s+(?:la\s+gi|nao|bao\s+nhieu|tham\s+khao)|ap\s+ma\s+(?:nao|gi)|soan\s+(?:mo\s+ta|ho\s+so|giai\s+trinh)|kiem\s+(?:tra\s+shtt|ma\s+to\s+khai|sau)|nhan\s+dien\s+shtt|dinh\s+danh)\b/.test(normVi(userText)));
+      const declarations = selectAgentTools(allTools, userText, { maxToolsPerTurn: turnMaxTools, hasImage, activeJobResultTool, includePaid }).map((t) => ({ name: t.name, description: String(t.description || t.name).slice(0, 400), parameters: sanitizeGeminiSchema(t.inputSchema || t.parameters) }));
       const systemText = buildSystemText({ personaPrompt, knowledgeNotes, contextText: mergedContext, allowPhones });
       const contents = buildContents(recentMessages, userText, allowPhones);
-      const traces = [], toolCalls = [], cache = new Map();
+      const traces = [], toolCalls = [], cache = new Map(), inflight = new Map();
       const isRejectedUserHs = buildHsForbidder(knowledgeNotes, userText), forbidTraThue = Boolean(isRejectedUserHs);
+      const prewarmJob = prewarmSpeculativeFreeTools({ enabled: useSpeculative, mcp, declarations, userText, normText: normVi(userText), forbidTraThue, isRejectedUserHs, effTenant, locale, dateKey: nowStr.slice(0, 10), cache, inflight, invokeMcp });
       let modelIdx = 0, repairCount = 0, timCount = 0, toolRounds = 0, llm2First = uuTien === 'llm2' && Boolean(duPhong);
       const callModel = async (body) => {
         if (llm2First) { const r2 = await callLlm2Agent(duPhong, body); if (r2.ok) return r2; }
@@ -226,40 +231,12 @@ export function createQuyenAgentLoop({ apiKey = '', models = DEFAULT_MODELS, fet
         }
         if (toolRounds >= effMaxToolRounds) return fail('max-rounds', traces, toolCalls);
         toolRounds++;
-        const responseParts = [];
-        for (const p of fnCalls) {
-          const name = String(p.functionCall.name).trim();
-          const args = p.functionCall.args && typeof p.functionCall.args === 'object' ? p.functionCall.args : {};
-          const tier = classifyTool(name);
-          if (tier === 'cam') {
-            traces.push({ name, args, tier, ok: false, blocked: true, result: null });
-            responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Công cụ không được phép gọi.' } } });
-            continue;
-          }
-          if (tier === 'tinh_diem') return { ok: true, status: 'needs_paid_confirm', replyText: applyHonorific(paidConfirmText(name), honorific), evidence: collectEvidenceFromTraces(traces, extraEvidence), toolCalls, traces, pendingPaidCall: { name, args, reason: replyRaw || PAID_LABELS[name] || name, createdAt: nowStr }, clearPending: false, job: null, fallbackReason: null };
-          if (forbidTraThue && tier === 'mien_phi' && collectArgHs(args, name).some((d) => isRejectedUserHs(d))) {
-            responseParts.push({ functionResponse: { name, response: { ok: false, error: 'Ghi chú tri thức đã từ chối mã khách nêu; KHÔNG tra hay lặp lại mã này, trả lời trực tiếp theo Ghi chú tri thức.' } } });
-            continue;
-          }
-          const key = tenantKey({ tenantId: effTenant, locale, dateKey: nowStr.slice(0, 10), toolName: name, args });
-          const hit = cache.get(key);
-          const { ok, cleaned } = hit || await invokeMcp(mcp, name, args);
-          if (!hit) cache.set(key, { ok, cleaned });
-          const cached = Boolean(hit);
-          toolCalls.push({ name, args, tier, cached });
-          traces.push({ name, args, tier, ok, result: cleaned, cached });
-          const resp = wrapResp(sanitizeToolPayload(cleaned));
-          if (name === 'tim_ma_hs') {
-            timCount++;
-            const qStr = String(args?.tuKhoa || '').trim();
-            if (qStr.includes(' ') && !HAS_VI_DIAC_RE.test(qStr)) resp._canhBaoHeThong = 'Từ khóa tim_ma_hs chưa có dấu tiếng Việt dễ ra sai mã; lần tới dùng tiếng Việt CÓ DẤU hoặc tra_thue/tra_cay_hs.';
-            if (timCount >= 2) resp._luuYHeThong = 'Đã tra tim_ma_hs 2 lần; đừng lặp lại tim_ma_hs, hãy dùng tra_thue/tra_cay_hs/tra_thu_tuc_nhap_khau để xác thực mã phù hợp hoặc trả lời/hỏi lại.';
-          }
-          responseParts.push({ functionResponse: { name, response: resp } });
-        }
-        contents.push({ role: res.role, parts: res.parts });
-        contents.push({ role: 'user', parts: responseParts });
+        const batch = await runParallelToolBatch({ fnCalls, replyRaw, nowStr, effTenant, locale, cache, inflight, mcp, honorific, extraEvidence, traces, toolCalls, forbidTraThue, isRejectedUserHs, classifyTool, collectArgHs, invokeMcp, sanitizeToolPayload, wrapResp, paidConfirmText, paidLabels: PAID_LABELS, collectEvidenceFromTraces, hasViDiacRe: HAS_VI_DIAC_RE, timCount });
+        timCount = batch.timCount;
+        if (batch.paidConfirm) return batch.paidConfirm;
+        contents.push({ role: res.role, parts: res.parts }, { role: 'user', parts: batch.responseParts });
       }
+      if (prewarmJob) await prewarmJob;
       return fail('max-rounds', traces, toolCalls);
     };
     return argTid && alsTid !== argTid ? runWithTenant({ ...(currentTenant() || {}), tenantId: argTid, locale }, runCore) : runCore();
