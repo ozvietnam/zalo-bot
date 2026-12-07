@@ -1,11 +1,17 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-07 · commit: 91521ea
 > Cập nhật: 2026-12-07 · commit: 686e37e
 > Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-07 — Spec 062: Van hài hước theo cảm xúc (`Affect-Gated Wit`), Phản xạ `<5ms` & Song song công cụ miễn phí (`686e37e` → nhánh `062`)
+## 2026-12-07 — Spec 063: Hợp đồng hai pha `POST /api/brain/ai-live-v2` (`NDJSON`), Nén khẩu ngữ `<= 45` chữ & Nhớ khách xuyên phiên (`91521ea` → nhánh `063`)
+
+- **Lý do:** Thực hiện Chặng 2 của Issue `#376` và khớp chuẩn với `ozvietnam/ai-live#620` (`41af7e8`): phát nhịp phản xạ `reflex` `< 150 ms` bằng `NDJSON`, nén khẩu ngữ Live `<= 45` chữ không mất cụm hiệu lực pháp lý, đẩy số liệu chi tiết ra `manHinh`, đồng bộ `nguCanhKhach` (`<= 800` token) + khóa `xungHoKhach` bền qua `ailive:<phienKey>`.
+- **Thay đổi chính:** tạo `core/ai-live-v2-helper.js` (`168` dòng), nâng `core/ai-live-bridge.js` (`199` dòng: giữ `v1` + mở `v2` NDJSON dưới cờ `ZALO_BOT_AI_LIVE_V2`), giữ `stickyToolNames` cho chế độ `4` công cụ/lượt ở `core/quyen-agent-loop.js` (`246` dòng), nối `services/webchat-demo/neural-wiring.js` giữ đúng `199` dòng, thêm TDD `test/core/ai-live-v2-ndjson-063.test.mjs` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do,log}.md`.
+
+## 2026-12-07 — Spec 062: Van hài hước theo cảm xúc (`Affect-Gated Wit`), Phản xạ `<5ms` & Song song công cụ miễn phí (`PR #378` `91521ea`)
 
 - **Tệp mới:** `core/quyen-wit.js` (`145` dòng: bộ dò cảm xúc `detectAffectState`, van điều tiết `computeWitLevel` khóa `0` khi gấp/khiếu nại/SHTT/độ tin cậy `< 8`, kho `QUYEN_WIT_BANK` chống lặp `10` lượt và khung phản xạ `< 5 ms` `buildReflexFrame`); `core/quyen-parallel-tools.js` (`103` dòng: chạy `Promise.all` công cụ `mien_phi` kèm singleflight trong batch và `prewarmSpeculativeFreeTools`).
 - **Tích hợp giữ nguyên trần dòng:** nâng `core/quyen-agent-loop.js` (`245` dòng `<= 268`), `core/receptionist-brain.js` (`258` dòng), giữ nguyên `services/webchat-demo/neural-wiring.js` (`199` dòng); thêm TDD `test/core/quyen-wit-parallel-062.test.mjs` và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,nao-ai,tien-do}.md`.
