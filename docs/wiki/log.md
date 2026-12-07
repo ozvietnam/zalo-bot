@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-07 · commit: 2207ae6
 > Cập nhật: 2026-12-06 · commit: 2d4f308
 > Cập nhật: 2026-12-06 · commit: 8536b84
 > Cập nhật: 2026-12-06 · commit: 98d8dd1
@@ -64,6 +65,11 @@ Quy ước:
 - Ghi rõ **vì sao** đổi, không chỉ ghi "sửa lỗi".
 - Khi trích dẫn trong wiki không còn khớp code, ghi lại ở mục "Cần sửa lại" của trang đó
   và sửa khi có đợt cập nhật tiếp theo.
+
+## 2026-12-07 — Spec 059 (`059-dong-bo-truong-tai-khoan-id-khach-api`, nền `2207ae6`)
+
+- **Lý do:** Theo thông báo `oz/oz-khach-api` (`01a25001-b600-7150-a763-fbc7b890eaed`, hợp đồng kết nối `6` mặt trận tại `PR #11 @ e0bc50b`), tuyến `POST /api/v1/khach/xac-thuc-dinh-danh` yêu cầu trường `taiKhoanId` (schema Zod strip bỏ `taiKhoanCongId`).
+- **Sửa:** Cập nhật `xacThucDinhDanh` tại `core/khach-api-adapter.js:174,177` (giữ nguyên `267` dòng `< 275`) để truyền `taiKhoanId: taiKhoanId ?? taiKhoanCongId` (bỏ gửi `taiKhoanCongId`), bổ sung TDD tại `test/core/khach-api-048.test.mjs:219-231` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log}.md`.
 
 ## 2026-12-06 — Spec 058 (`058-va-p1-p2-ca22-qa`, nền `2d4f308`, Ca 22 QA `[ZALO-056-P1-01]`, `[ZALO-056-P2-01]`, `[ZALO-057-P2-01]`)
 

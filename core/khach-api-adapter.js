@@ -1,4 +1,4 @@
-// Đầu nối oz-khach-api & webhook outbox BVDLCN (Spec 048 + Spec 050, 0-dep ngoài, fail-open khi đọc).
+// Đầu nối oz-khach-api & webhook outbox BVDLCN (Spec 048 + 050 + 058 + 059, 0-dep ngoài, fail-open khi đọc).
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { redact, findLeak } from './redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
@@ -171,10 +171,10 @@ export function createKhachApiAdapter({
     xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
     return okData(r);
   }
-  async function xacThucDinhDanh({ kenh, dinhDanhKenh, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanCongId, erpUserId } = {}) {
+  async function xacThucDinhDanh({ kenh, dinhDanhKenh, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanId, taiKhoanCongId, erpUserId } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return { ok: false, skipped: true };
-    const kenhChuan = chuanKenhKhachApi(kenh), r = await goiApi('/api/v1/khach/xac-thuc-dinh-danh', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanCongId, erpUserId }) });
+    const kenhChuan = chuanKenhKhachApi(kenh), r = await goiApi('/api/v1/khach/xac-thuc-dinh-danh', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanId: taiKhoanId ?? taiKhoanCongId, erpUserId }) });
     if (!r?.ok) return { ok: false, status: r?.status ?? 0, loi: r?.data?.loi || 'LOI_XAC_THUC' };
     xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
     return okData(r);
