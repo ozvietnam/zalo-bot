@@ -3,11 +3,11 @@ import { createKnowledgeHub } from '../../core/knowledge-hub.js';
 import { createCortexKnowledgeHub } from '../../core/oz-cortex-adapter.js';
 import { createNeuralContext } from '../../core/neural-context.js';
 import { createQuyenAgentLoop } from '../../core/quyen-agent-loop.js';
-import { currentTenant } from '../../core/cache-singleflight.js';
 import { createFreightNeuralAdapter } from '../../core/freight-neural-adapter.js';
 import { createAiLiveBridge } from '../../core/ai-live-bridge.js';
+import { createNeuralAiLiveHandlers } from '../../core/ai-live-v2-helper.js';
 import { createReceptionistBrain, VERIFIED_OZ_EVIDENCE } from '../../core/receptionist-brain.js';
-import { QUYEN_PERSONA, buildQuyenSystemHeader, isMetaCommentMarkerOnly, isMessengerOrFanpage } from '../../core/quyen-persona.js';
+import { QUYEN_PERSONA, isMetaCommentMarkerOnly, isMessengerOrFanpage } from '../../core/quyen-persona.js';
 import { classifyTool } from '../../core/quyen-tool-policy.js';
 import { createAttributionStore, docAttributionAnToan, trichNguoiGioiThieu } from '../../core/attribution-store.js';
 import { createKhachApiAdapter, createKhachOutboxWebhookHandler, chuanKenhKhachApi } from '../../core/khach-api-adapter.js';
@@ -156,24 +156,19 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
   }
 
   const aiLiveKey = opts.aiLiveKey ?? (env.AI_LIVE_BRAIN_KEY || env.ZALO_BOT_NAO_KEY || '');
+  const enableAiLiveV2 = opts.enableV2 ?? (env.ZALO_BOT_AI_LIVE_V2 !== '0');
+  const liveHandlers = createNeuralAiLiveHandlers({
+    store, receptionBrain, agentLoop, mcp, cskhRef, engineRef,
+    config, opts, env, companyPhones,
+    now, geminiKey,
+  });
   const aiLiveBridge = createAiLiveBridge({
-    apiKey: aiLiveKey, allowDemoNoAuth: opts.allowDemoAiLive ?? (demoPanel && !aiLiveKey), companyPhones, now, log,
-    async onAsk({ kenh, cauHoi, phienKey, lichSuPhien }) {
-      const recentMessages = lichSuPhien.map((x) => ({ speaker: x?.speaker === 'bot' || x?.role === 'assistant' ? 'bot' : 'khach', text: String(x?.text ?? x?.content ?? ''), untrusted: true }));
-      const untrustedContext = recentMessages.slice(-6).filter((m) => m.text.trim()).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${m.text}`).join('\n');
-      const ch = kenh === 'live' ? 'kenhNhom' : 'kenh11';
-      const dec = await receptionBrain.decide({ text: cauHoi, recentMessages, contextText: untrustedContext, channel: ch, companyPhones });
-      if ((dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && (geminiKey || opts.duPhong)) {
-        const res = await agentLoop.run({ text: cauHoi, mcp, recentMessages, knowledgeNotes: dec.knowledgeNotes || [], contextText: untrustedContext, personaPrompt: buildQuyenSystemHeader({ channel: ch, customerHonorific: dec.xungHoKhach }), nowIso: now().toISOString(), companyPhones, honorific: dec.xungHoKhach || null, tenantId: currentTenant()?.tenantId || opts.tenantId || env.OZ_TENANT_ID || 'oz-vn' });
-        return { vanBanHienThi: res.replyText, loai: dec.intent, congCu: res.toolCalls.map((c) => c.name), bangChungCongCu: res.evidence, state: 'bot', chuyenNguoi: false };
-      }
-      if (dec.intent === 'cskh_rule' && cskhRef.current) {
-        let memSess = {};
-        const r = await cskhRef.current.handle({ text: cauHoi, channel: 'web-chat', chatId: `ailive:${phienKey}`, convId: `ailive:${phienKey}`, turnId: `ai-${Date.now()}` }, { mcp, tools: (await engineRef.current?.tools?.()) ?? new Set(), companyPhones, session: { get: () => memSess, set: (p) => { memSess = { ...memSess, ...p }; } }, now, log });
-        return { vanBanHienThi: r?.replies?.[0]?.text || dec.reply || '', loai: 'cskh_rule', congCu: [], bangChungCongCu: r?.evidence || [], state: 'bot', chuyenNguoi: Boolean(r?.handoff) };
-      }
-      return { vanBanHienThi: dec.reply || 'Dạ em đã ghi nhận câu hỏi ạ, anh/chị nhắn rõ mặt hàng hoặc nhu cầu giúp em nhé!', loai: dec.intent || 'chat_le_tan', congCu: [], bangChungCongCu: dec.evidence || [], state: dec.intent === 'handoff_staff' ? 'human' : 'bot', chuyenNguoi: dec.intent === 'handoff_staff' };
-    },
+    apiKey: aiLiveKey,
+    allowDemoNoAuth: opts.allowDemoAiLive ?? (demoPanel && !aiLiveKey),
+    enableV2: enableAiLiveV2,
+    companyPhones, now, log,
+    onReflex: liveHandlers.onReflex,
+    onAsk: liveHandlers.onAsk,
   });
 
   async function getNeuralStatus() {
@@ -181,8 +176,11 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     const names = toolSet ? [...toolSet] : [];
     return {
       ok: true, persona: QUYEN_PERSONA.danhTinh.ten, mcpConnected: names.length > 0, mcpToolCount: names.length,
-      freeTools: names.filter((n) => classifyTool(n) === 'mien_phi').length, paidTools: names.filter((n) => classifyTool(n) === 'tinh_diem').length,
-      knowledgeCards: knowledgeHub.count, knowledgeTopics: knowledgeHub.topics, geminiConfigured: Boolean(geminiKey), aiLiveBridgeReady: true, receptionConsole: '/ban-le-tan',
+      freeTools: names.filter((n) => classifyTool(n) === 'mien_phi').length,
+      paidTools: names.filter((n) => classifyTool(n) === 'tinh_diem').length,
+      knowledgeCards: knowledgeHub.count, knowledgeTopics: knowledgeHub.topics,
+      geminiConfigured: Boolean(geminiKey), aiLiveBridgeReady: true, aiLiveV2Ready: enableAiLiveV2,
+      receptionConsole: '/ban-le-tan',
       channelsReady: ['web-chat', 'zalo-bot', 'zalo-oa', 'messenger', 'zalo_personal', 'fb_personal'],
       freightMode: env.OZ_RATES_URL || env.OZ_FREIGHT_API_URL ? 'oz-freight-api+mcp+table' : 'mcp+table',
       erpWebhookConfigured: Boolean((opts.erpWebhookUrl ?? env.ERP_LEAD_WEBHOOK_URL) && (opts.erpWebhookToken ?? env.ERP_LEAD_WEBHOOK_TOKEN)),
@@ -192,8 +190,10 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
 
   const honorificOf = (cid) => (cid ? store?.sessions?.get?.(cid, config.sessionTtlMs, now().toISOString())?.xungHoKhach || null : null);
   return {
-    knowledgeHub, neuralContext, agentLoop, freightAdapter, receptionBrain, erpLeadClient, khachApi, attributionStore, khachOutboxWebhook,
-    syncAttribution, onTurnDone, beforeEngine, aiLiveBridge, getNeuralStatus, honorificOf, setEngine(e) { engineRef.current = e; },
-    setCskhPack(p) { cskhRef.current = p; }, close() { knowledgeHub.close(); if (ownsAttrStore) attributionStore.close(); },
+    knowledgeHub, neuralContext, agentLoop, freightAdapter, receptionBrain, erpLeadClient, khachApi, attributionStore,
+    khachOutboxWebhook, syncAttribution, onTurnDone, beforeEngine, aiLiveBridge, getNeuralStatus, honorificOf,
+    setEngine(e) { engineRef.current = e; },
+    setCskhPack(p) { cskhRef.current = p; },
+    close() { knowledgeHub.close(); if (ownsAttrStore) attributionStore.close(); },
   };
 }
