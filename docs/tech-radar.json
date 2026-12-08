@@ -182,6 +182,27 @@
       "lastReviewedAt": "2026-12-07",
       "xemLaiNgay": "2027-01-06",
       "dieuKienXemLai": "Đánh giá sau 30 ngày chạy thực tế Chat + AI Live v2 để quyết định có cần mở thêm adapter langgraph-js bên ngoài hay giữ thuần oz-native"
+    },
+    {
+      "id": "zalo-bot:long-term-memory-sqlite-wal",
+      "repo": "zalo-bot",
+      "noiDau": "Phiên làm việc ngắn hạn 2h làm quên ngữ cảnh sau vài chục phút nghỉ hoặc mất dữ liệu khi container redeploy không gắn persistent volume, đồng thời tóm tắt chỉ chạy WebChat và timeout 40ms gây AbortError với oz-khach-api.",
+      "nhuCau": "[Spec 065] Kho SQLite WAL 0-dep tách khỏi sessions: nối mạch phiên 24h (open_state_json) + giữ ký ức trọng yếu >= 2 năm (730+ ngày), gộp đa kênh qua SĐT, đồng bộ 2 chiều oz-khach-api (250ms/600ms) và xóa sạch BVDLCN.",
+      "trangThai": "DUNG",
+      "dangDung": "core/long-term-memory.js (SQLite WAL customer_long_memory + conv_memory_map) + core/khach-api-adapter.js + core/memory-summary.js + public/webchat/widget.js",
+      "daBo": [
+        "Lưu trí nhớ dài hạn chung bảng sessions TTL ngắn hoặc giữ trong RAM",
+        "Kéo Redis/Mem0 client ngoài phá bất biến 0-dependency Node >=22.13"
+      ],
+      "adapterFile": "core/long-term-memory.js, core/khach-api-adapter.js",
+      "nguonCanh": [
+        "Hợp đồng lọc 2 tầng & nén chỉ mục đa kênh Issue #60 (oz-khach-api <-> oz-deep-research)",
+        "Báo cáo vận hành persistent volume Coolify & thời gian phản hồi oz-khach-api"
+      ],
+      "reviewCycleDays": 60,
+      "lastReviewedAt": "2026-12-09",
+      "xemLaiNgay": "2027-02-07",
+      "dieuKienXemLai": "Rà lại khi Issue #60 chốt chuẩn đẩy 100% chi tiết hội thoại đa kênh về oz-khach-api"
     }
   ]
 }
