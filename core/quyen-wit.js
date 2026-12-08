@@ -3,7 +3,7 @@ import { normVi } from './text.js';
 import { applyHonorific, resolveConversationHonorific } from './quyen-soul.js';
 
 export const QUYEN_WIT_BANK = Object.freeze([
-  Object.freeze({ id: 'wit-luong-xanh', tag: 'casual', topics: ['casual', 'shipping'], text: 'Hàng gọn gàng thế này qua luồng xanh cái vèo anh/chị nhé, đỡ tốn tiền cà phê đứng chờ cảng ạ!' }),
+  Object.freeze({ id: 'wit-luong-xanh', tag: 'casual', topics: ['casual', 'shipping'], text: 'Hàng thông tin rõ ràng thế này xử lý hồ sơ nhanh gọn lắm anh/chị nhé!' }),
   Object.freeze({ id: 'wit-chua-soi', tag: 'hs', topics: ['hs', 'curious'], text: 'Chậm một nhịp soi kỹ bản chất hàng ngay từ đầu, đỡ mấy ngày hàng nằm cảng đợi giải trình anh/chị ạ.' }),
   Object.freeze({ id: 'wit-chi-mai', tag: 'hs', topics: ['hs', 'curious'], text: 'Ca này giống hệt ca chị Mai phòng Chứng từ hay dặn em: mã HS không có mã nào cho dễ, cứ đúng luật mà đi cho nhẹ đầu!' }),
   Object.freeze({ id: 'wit-tem-nhan', tag: 'hs', topics: ['hs', 'curious'], text: 'Nhãn mác với thông số chuẩn chỉ ngay từ xưởng là khâu thông quan nhẹ tênh như đi dạo luôn anh/chị ạ.' }),
@@ -18,7 +18,7 @@ export const QUYEN_WIT_BANK = Object.freeze([
 const FRUSTRATED_RE = /\b(?:khieu\s+nai|mop\s+vo|vo\s+hang|hu\s+hong|mat\s+hang|den\s+bu|boi\s+thuong|dai\s+dong|cham\s+chap|chua\s+tra\s+loi|buc\s+minh|that\s+vong|te\s+qua|gap\s+nhan\s+vien|gap\s+nguoi|noi\s+chuyen\s+voi\s+nguoi|chan\s+qua)\b/;
 const URGENT_RE = /\b(?:ket\s+cang|giu\s+hang|tam\s+giu|tich\s+thu|luong\s+do|kiem\s+hoa|rot\s+tau|tre\s+tau|gap\s+lam|khan\s+cap|can\s+gap|nhanh\s+giup|sap\s+chot|bi\s+phat|xu\s+phat)\b/;
 const CURIOUS_RE = /\b(?:ma\s+hs|hs\s*code|hscode|thue|thu\s+tuc|giay\s+phep|ktcl|ktcn|cuoc|1688|taobao|uy\s+thac|c\/o|form\s*e|shtt|cbpg|van\s+chuyen|bao\s+gia|kiem\s+tra|phan\s+loai|bao\s+nhieu|nhu\s+the\s+nao)\b|\b\d{4}(?:\.\d{2}){1,2}\b|\b\d{6,8}\b/;
-const RISK_TEXT_RE = /\b(?:shtt|hang\s+gia|hang\s+nhai|fake|replica|rep\s*1|sieu\s+cap|tien\s+chat|butanediol|bdo|cam\s+nhap|hang\s+cam|xu\s+phat|bi\s+phat|khai\s+thap|under[\s-]*invoice|doi\s+te|cho\s+den|ngoai\s+ngan\s+hang|hai\s+bo\s+hoa\s+don|2\s+bo\s+invoice)\b/;
+const RISK_TEXT_RE = /\b(?:shtt|hang\s+gia|hang\s+nhai|fake|replica|rep\s*1|sieu\s+cap|tien\s+chat|butanediol|bdo|cam\s+nhap|hang\s+cam|xu\s+phat|bi\s+phat|khai\s+thap|under[\s-]*invoice|doi\s+te|cho\s+den|ngoai\s+ngan\s+hang|hai\s+bo\s+hoa\s+don|2\s+bo\s+invoice|nhan\s+hieu|thuong\s+hieu|bao\s+ho\s+doc\s+quyen|so\s+huu\s+tri\s+tue|gucci|louis\s+vuitton|chanel|hermes|dior|prada|rolex|nike|adidas|puma|apple|iphone|samsung|sony|honda|yamaha|dyson|vinfast|xiaomi)\b/;
 const RISK_NOTE_RE = /\b(?:shtt-prohibited|shtt-oem|hoa-chat-tien-chat|che-tai-nd169|169\/2026|186\/2026|thanh-toan-chinh-ngach|tri-gia-hq)\b/i;
 
 /** Dò cảm xúc khách hàng 0-LLM (<1ms): 'urgent' | 'frustrated' | 'curious' | 'casual'. */
