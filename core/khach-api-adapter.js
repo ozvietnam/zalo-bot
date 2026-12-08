@@ -98,7 +98,7 @@ function chuanUrlGoc(raw) {
 }
 export function createKhachApiAdapter({
   env = process.env, baseUrl, internalKey, tenantId, fetchImpl = globalThis.fetch,
-  timeoutMs = 1200, nguCanhTimeoutMs = 350, snapshotTimeoutMs = 40, snapshotCacheTtlMs = 15_000, now = () => Date.now(), log = console,
+  timeoutMs = 1200, nguCanhTimeoutMs = 600, snapshotTimeoutMs = 250, snapshotCacheTtlMs = 15_000, now = () => Date.now(), log = console,
 } = {}) {
   const urlGoc = chuanUrlGoc(baseUrl ?? env?.OZ_KHACH_API_URL);
   const khoa = String(internalKey ?? env?.OZ_KHACH_INTERNAL_KEY ?? '').trim();
@@ -204,7 +204,7 @@ function readRawBuf(req, maxBytes) {
 }
 
 export function createKhachOutboxWebhookHandler({
-  outboxSecret = '', store = null, identityStitch = null, attributionStore = null, khachApi = null,
+  outboxSecret = '', store = null, identityStitch = null, attributionStore = null, longTermMemory = null, khachApi = null,
   webhookPath = '/api/webhooks/khach-outbox', maxBodyBytes = 65_536, replayWindowGiay = OUTBOX_REPLAY_WINDOW_GIAY, now = () => new Date(), log = console,
 } = {}) {
   const seenOutbox = new Set(), secret = String(outboxSecret ?? '').trim();
@@ -245,7 +245,7 @@ export function createKhachOutboxWebhookHandler({
       for (const cid of convIds) {
         const coHoSo = Boolean(store?.customers?.get?.(cid)), soTin = Number(store?.messages?.deleteConv?.(cid) ?? 0);
         store?.customers?.deleteChat?.(cid); store?.sessions?.set?.(cid, {}, nowIso);
-        identityStitch?.eraseConv?.(cid); attributionStore?.erase?.(cid); khachApi?.xoaCacheSnapshot?.({ dinhDanhKenh: cid });
+        identityStitch?.eraseConv?.(cid); attributionStore?.erase?.(cid); longTermMemory?.eraseConv?.(cid); khachApi?.xoaCacheSnapshot?.({ dinhDanhKenh: cid });
         store?.audit?.add?.({ at: nowIso, conv_id: cid, chat_id: cid, type: 'erase', data: { by: 'oz-khach-api:bvdlcn', outboxId, lyDo, convId: cid, messages: soTin, customers: coHoSo } });
         erasedConvs.push(cid);
       }

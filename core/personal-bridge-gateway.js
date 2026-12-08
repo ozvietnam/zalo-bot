@@ -51,6 +51,7 @@ export function createPersonalBridgeGateway({
   engine,
   debouncer = null,
   beforeEngine = null,
+  onTurnDone = null,
   bridgeTargets = new Map(),
   fetchImpl = fetch,
   runTask = (_k, fn) => fn(),
@@ -65,6 +66,7 @@ export function createPersonalBridgeGateway({
     try {
       if (runBefore && typeof beforeEngine === 'function') await beforeEngine(merged?.chatId || '', merged);
       await engine.process(merged);
+      if (typeof onTurnDone === 'function') await onTurnDone({ chatId: merged?.chatId || '', merged });
     } catch (e) {
       log?.error?.('[personal-bridge-gateway] lỗi xử lý lượt:', scrubErr(e));
     }

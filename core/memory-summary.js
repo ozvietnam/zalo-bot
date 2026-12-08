@@ -25,13 +25,14 @@ function cleanDemandPhrase(raw) {
     .replace(/\s+/g, ' ')
     .trim();
   if (!s || s.length < 3 || /^\*{3}$/.test(s)) return '';
-  if (/^(?:cước|giá|giá cước|báo giá|thuế|thủ tục|cái này|chút|tí|ủy thác|khiếu nại)\b/i.test(normVi(s))) return '';
+  if (/^(?:cuoc|gia|gia cuoc|bao gia|thue|thu tuc|cai nay|chut|ti|uy thac|khieu nai|(?:hang\s+)?hoa\s+chinh\s+ngach|(?:hang\s+)?chinh\s+ngach|tieu\s+ngach|nhap\s+khau(?:\s+chinh\s+ngach)?|thu\s+tuc\s+hai\s+quan|tu\s+van)\b/i.test(normVi(s))) return '';
   return s.length > 90 ? s.slice(0, 87).trim() + '...' : s;
 }
 
 function extractRequests(normText, reqs) {
   if (/(?:bao gia|tinh cuoc|gia cuoc|bang gia|phi van chuyen|bao phi)/.test(normText)) reqs.add('Báo giá / cước');
   if (/(?:uy thac|xnk tron goi|thu tuc tron goi|dung ten nhap)/.test(normText)) reqs.add('Ủy thác XNK');
+  if (/(?:chinh ngach)/.test(normText)) reqs.add('Nhập khẩu chính ngạch');
   if (/(?:khieu nai|den bu|hong hang|mat hang|thieu hang|sai hang|tre hang|hoan tien)/.test(normText)) reqs.add('Khiếu nại / sự cố');
 }
 

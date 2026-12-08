@@ -67,6 +67,7 @@ Thứ tự xếp theo: an toàn trước, rồi tới thứ ra tiền, rồi m�
 | **062** | Van hài hước theo cảm xúc (`Affect-Gated Wit`), Phản xạ `<5ms` & Song song công cụ miễn phí (`Issue #376` Chặng 1) | khách 6 mặt trận & chuẩn bị `AI Live` | Khóa hài hước `witLevel=0` lúc gấp/rủi ro, bật duyên có chống lặp `10` lượt & `Promise.all` công cụ `mien_phi` | **Xong (`PR #378` `91521ea`, đã gộp `main`)** |
 | **063** | Hợp đồng hai pha `POST /api/brain/ai-live-v2` (`NDJSON`), Nén khẩu ngữ `<= 45` chữ & Nhớ khách xuyên phiên (`Issue #376` Chặng 2) | khách `AI Live` & `WebChat 1-1` (`ai-live#620`) | Streaming `NDJSON` (`reflex` `<150ms` + `final`), nén khẩu ngữ `<= 45` chữ giữ cụm hiệu lực, `manHinh`, nhớ `xungHoKhach`/`liveFacts` | **Xong (`PR #379` `38d3a99`, đã gộp `main`)** |
 | **064** | Động cơ Đồ thị Hội thoại 7 Nút `OZ StateGraph` (`0-dep`), Đầu nối `ChatGraphAdapter` & Tech Radar (`Issue #376` Chặng 3) | toàn bộ kênh Chat & `AI Live` | `Interrupt/Resume` `0-LLM`, trần `2` vòng hỏi (`MAX_CLARIFY_TURNS=2`), quạt `Promise.all` `N5`, chặn cứng `Mastra` | **Đang làm `064`** (`064-oz-state-graph-7-nut-va-chat-graph-adapter`) |
+| **065** | Trí nhớ dài hạn >= 2 năm (`730+` ngày), Khôi phục phiên `24h` & Đồng bộ 2 chiều `oz-khach-api` | khách 6 mặt trận, `AI Live` & `oz-khach-api` | Giữ trọn hồ sơ, xưng hô, mặt hàng/HS & câu hỏi treo qua TTL `2h` và quay lại sau `>= 2` năm; tự đồng bộ 2 chiều `oz-khach-api` & xóa sạch BVDLCN | **Xong `T065-1`–`T065-4`** (`065-tri-nho-dai-han-2-nam-va-lien-mach-phien`) |
 
 ## Ba quyết định chiến lược CEO (03/12/2026 — Spec 012)
 

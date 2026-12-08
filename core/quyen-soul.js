@@ -27,7 +27,7 @@ export function detectCustomerHonorific(text) {
     .replace(/\[Ngữ cảnh:[^\]]*\]/gi, ' ')
     .replace(STRIP_NEUTRAL_PAIR_RE, ' ')
     .normalize('NFC');
-  const m1 = LEAD_ACCENT_RE.exec(cleaned) || OBJ_ACCENT_RE.exec(cleaned);
+  const m1 = LEAD_ACCENT_RE.exec(cleaned) || OBJ_ACCENT_RE.exec(cleaned) || /(?:^|[.!?\n,]\s*)(anh|chị)\s+(?:tên(?:\s+là)?|là)\s+(?!(?:ai|gì|sao|bạn|em|anh|chị)\b)/iu.exec(cleaned);
   if (m1) return m1[1].toLowerCase() === 'anh' ? 'anh' : 'chị';
   const m2 = OBJ_NOACCENT_RE.exec(normVi(cleaned));
   if (m2) return m2[1].toLowerCase() === 'anh' ? 'anh' : 'chị';

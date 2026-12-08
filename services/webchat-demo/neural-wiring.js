@@ -11,6 +11,7 @@ import { QUYEN_PERSONA, isMetaCommentMarkerOnly, isMessengerOrFanpage } from '..
 import { classifyTool } from '../../core/quyen-tool-policy.js';
 import { createAttributionStore, docAttributionAnToan, trichNguoiGioiThieu } from '../../core/attribution-store.js';
 import { createKhachApiAdapter, createKhachOutboxWebhookHandler, chuanKenhKhachApi } from '../../core/khach-api-adapter.js';
+import { createLongTermMemory } from '../../core/long-term-memory.js';
 import { chamDiemPhanLan, SPAM_STATIC_REPLY, buildAgentBriefingCard, formatBriefingCardPrompt } from '../../core/triage-router.js';
 import { redact } from '../../core/redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from '../../core/sdt.js';
@@ -78,8 +79,10 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
   });
   const ownsAttrStore = !opts.attributionStore;
   const attributionStore = opts.attributionStore ?? createAttributionStore({ dbPath: opts.attributionDbPath ?? ':memory:', now });
+  const ownsLtm = !opts.longTermMemory;
+  const longTermMemory = opts.longTermMemory ?? createLongTermMemory({ dbPath: opts.longTermDbPath ?? ':memory:', continuityWindowMs: Number(env.CONTINUITY_WINDOW_MS) || undefined, store, identityStitch, companyPhones, now, log });
   const khachOutboxWebhook = createKhachOutboxWebhookHandler({
-    outboxSecret: opts.khachOutboxSecret ?? env.OZ_KHACH_OUTBOX_SECRET ?? '', store, identityStitch, attributionStore, khachApi, now, log,
+    outboxSecret: opts.khachOutboxSecret ?? env.OZ_KHACH_OUTBOX_SECRET ?? '', store, identityStitch, attributionStore, longTermMemory, khachApi, now, log,
   });
   const erpLeadClient = createErpLeadClient({ env, opts, erpLeads, triageByConv, now, log });
   const engineRef = { current: null }, cskhRef = { current: null };
@@ -118,7 +121,8 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
       room = { cuocId: khachNguCanh?.cuocId ?? room?.cuocId ?? null, phienBan: khachNguCanh?.phienBan ?? room?.phienBan ?? null, nguCanh: khachNguCanh, snapshot: khachSnapshot };
       setCapMap(khachRoomState, chatId, room);
     }
-    const sess = store.sessions.get(chatId, config.sessionTtlMs, now().toISOString());
+    const ltm = longTermMemory.prepareTurn({ convId: chatId, channel, rawText, sessionTtlMs: config.sessionTtlMs, khachNguCanh: room?.nguCanh || null, khachSnapshot: room?.snapshot || null });
+    const sess = ltm.sess;
     const snap = neuralContext.capture(chatId, { session: sess });
     const triage = chamDiemPhanLan({ text: rawText, hasPhoto: Boolean(merged.photoUrl), channel, attribution: attr || attrRow?.lastTouch || null, neuralSnapshot: snap, khachSnapshot: room?.snapshot || null, hasPhone: snap.hasPhone });
     triageStats[triage.lane] = (triageStats[triage.lane] || 0) + 1;
@@ -129,7 +133,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
       return;
     }
     const briefingCard = buildAgentBriefingCard({ convId: chatId, triage, neuralSnapshot: snap, attributionRow: attrRow, khachNguCanh: room?.nguCanh || null, khachSnapshot: room?.snapshot || null, trangThaiPhong: 'MO', allowPhones: companyPhones });
-    const contextText = [neuralContext.formatPromptContext(snap), formatBriefingCardPrompt(briefingCard, companyPhones), room?.nguCanh?.nguCanhLoiNhac ? String(room.nguCanh.nguCanhLoiNhac).slice(0, 700) : ''].filter(Boolean).join('\n').slice(0, 2400);
+    const contextText = [neuralContext.formatPromptContext(snap), ltm.ltmPrompt, formatBriefingCardPrompt(briefingCard, companyPhones), room?.nguCanh?.nguCanhLoiNhac ? String(room.nguCanh.nguCanhLoiNhac).slice(0, 700) : ''].filter(Boolean).join('\n').slice(0, 2800);
     const enrichedText = neuralContext.enrichQuery(rawText, snap);
     const hasOpenQuestion = Boolean(sess?.choBoSung || sess?.hoiLai || sess?.choXacNhanAnh || sess?.hoSo?.choTraLoi || (sess?.hoSo?.moTa && sess?.banDayDuPhanLoai) || sess?.choKhachTraLoi || sess?.choKetQuaGoi1 != null || snap?.openHsQuestion);
     const dec = await receptionBrain.decide({ text: enrichedText, hasPhoto: Boolean(merged.photoUrl), recentMessages: snap.recentMessages, hsSession: { hasOpenQuestion, lastHs: sess?.last?.maHs || null, xungHoKhach: sess?.xungHoKhach || null, recentWitIds: sess?.recentWitIds || [] }, summary: snap.episodicSummary || '', neuralSnapshot: snap, contextText, channel: merged?.chatType === 'GROUP' ? 'kenhNhom' : (isMessengerOrFanpage(channel, chatId) ? (isMessengerOrFanpage(channel) ? channel : 'messenger') : 'kenh11'), accountConfig: acc, companyPhones });
@@ -140,33 +144,29 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     });
   }
 
+  /** Hoàn tất lượt: lưu trí nhớ >= 2 năm, tóm tắt đa kênh & đồng bộ oz-khach-api. */
   async function onTurnDone({ chatId, merged, state } = {}) {
-    const st = state || handoff?.stateOf?.(chatId) || (merged?.isEcho ? 'human' : 'bot'); if (!khachApi.bat || !chatId || st === 'blocked') return null;
-    const channel = merged?.channel || (chatId.startsWith('fb:') ? 'messenger' : chatId.startsWith('oa:') ? 'zalo-oa' : 'web-chat');
-    const room = khachRoomState.get(chatId) || {}, isEcho = Boolean(merged?.isEcho), isHuman = isEcho || st === 'human';
-    const lastBot = isHuman ? '' : ([...(store?.messages?.recent?.(chatId, 2) || [])].reverse().find((m) => m.speaker === 'bot')?.text || '');
-    const r = await khachApi.capNhatLuot({
-      kenh: chuanKenhKhachApi(channel), dinhDanhKenh: chatId, cuocId: room.cuocId ?? undefined, phienBan: room.phienBan ?? undefined,
-      nguon: isEcho ? 'human' : (isHuman ? 'khach' : 'bot'), trangThaiPhong: isHuman ? 'HUMAN' : 'MO',
-      tinNhan: String(redact(lastBot || merged?.text || '[luot]')).slice(0, 1000), idemKey: merged?.updateKey || undefined,
-    });
-    if (r?.xungDotHuman) await handoff?.toHuman?.(chatId, 'khach-api', 'phien-ban-cu-human', { chatId });
-    else if (r?.ok) setCapMap(khachRoomState, chatId, { ...room, cuocId: r.cuocId ?? room.cuocId ?? null, phienBan: r.phienBan ?? room.phienBan ?? null });
-    return r;
+    return longTermMemory.finishTurn({ chatId, merged, state, handoff, khachApi, khachRoomState, setCapMap, sessionTtlMs: config.sessionTtlMs });
   }
 
   const aiLiveKey = opts.aiLiveKey ?? (env.AI_LIVE_BRAIN_KEY || env.ZALO_BOT_NAO_KEY || '');
   const enableAiLiveV2 = opts.enableV2 ?? (env.ZALO_BOT_AI_LIVE_V2 !== '0');
   const liveHandlers = createNeuralAiLiveHandlers({
-    store, receptionBrain, agentLoop, mcp, cskhRef, engineRef,
-    config, opts, env, companyPhones,
-    now, geminiKey,
+    store, receptionBrain,
+    agentLoop, mcp,
+    cskhRef, engineRef,
+    longTermMemory, config,
+    opts, env,
+    companyPhones, now,
+    geminiKey,
   });
   const aiLiveBridge = createAiLiveBridge({
     apiKey: aiLiveKey,
     allowDemoNoAuth: opts.allowDemoAiLive ?? (demoPanel && !aiLiveKey),
     enableV2: enableAiLiveV2,
-    companyPhones, now, log,
+    companyPhones,
+    now,
+    log,
     onReflex: liveHandlers.onReflex,
     onAsk: liveHandlers.onAsk,
   });
@@ -190,10 +190,10 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
 
   const honorificOf = (cid) => (cid ? store?.sessions?.get?.(cid, config.sessionTtlMs, now().toISOString())?.xungHoKhach || null : null);
   return {
-    knowledgeHub, neuralContext, agentLoop, freightAdapter, receptionBrain, erpLeadClient, khachApi, attributionStore,
+    knowledgeHub, neuralContext, agentLoop, freightAdapter, receptionBrain, erpLeadClient, khachApi, attributionStore, longTermMemory,
     khachOutboxWebhook, syncAttribution, onTurnDone, beforeEngine, aiLiveBridge, getNeuralStatus, honorificOf,
     setEngine(e) { engineRef.current = e; },
     setCskhPack(p) { cskhRef.current = p; },
-    close() { knowledgeHub.close(); if (ownsAttrStore) attributionStore.close(); },
+    close() { knowledgeHub.close(); if (ownsAttrStore) attributionStore.close(); if (ownsLtm) longTermMemory.close(); },
   };
 }

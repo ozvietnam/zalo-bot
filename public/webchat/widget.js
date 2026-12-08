@@ -157,13 +157,14 @@
     if (!forceNew && sessionReady) return sessionReady;
     const task = (async () => {
       const prevVid = visitorId, prevTok = visitorToken;
+      const authTok = visitorToken || prevTok;
       if (forceNew) { visitorToken = ''; localStorage.removeItem(TOK_KEY); }
-      const hdr = { 'Content-Type': 'application/json', ...(visitorToken ? { 'x-visitor-token': visitorToken } : {}) };
+      const hdr = { 'Content-Type': 'application/json', ...(authTok ? { 'x-visitor-token': authTok } : {}) };
       const attribution = getLandingAttr();
-      let res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: hdr, body: JSON.stringify({ visitorId, attribution }) });
+      let res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', credentials: 'include', headers: hdr, body: JSON.stringify({ visitorId, attribution }) });
       if (res.status === 403) {
         visitorId = genVid(); visitorToken = ''; localStorage.setItem(KEY, visitorId); localStorage.removeItem(TOK_KEY);
-        res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId, attribution }) });
+        res = await fetch(`${endpoint}/api/webchat/session`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId, attribution }) });
       }
       const j = await res.json().catch(() => null);
       if (!res.ok || !j || !j.ok || !j.visitorToken) {
@@ -192,7 +193,7 @@
 
   async function loadHistory() {
     hideTyping();
-    const r = await apiJson(() => [`${endpoint}/api/webchat/messages?visitorId=${encodeURIComponent(visitorId)}`, { headers: visitorToken ? { 'x-visitor-token': visitorToken } : {} }]);
+    const r = await apiJson(() => [`${endpoint}/api/webchat/messages?visitorId=${encodeURIComponent(visitorId)}`, { credentials: 'include', headers: visitorToken ? { 'x-visitor-token': visitorToken } : {} }]);
     if (!r) return false;
     $('msgs').replaceChildren(welcomeEl);
     seenSig.clear();
@@ -208,7 +209,7 @@
       await ensureSession();
       if (es) es.close();
       const tokQ = visitorToken ? `&token=${encodeURIComponent(visitorToken)}` : '';
-      const curEs = new EventSource(`${endpoint}/api/webchat/stream?visitorId=${encodeURIComponent(visitorId)}${tokQ}`);
+      const curEs = new EventSource(`${endpoint}/api/webchat/stream?visitorId=${encodeURIComponent(visitorId)}${tokQ}`, { withCredentials: true });
       es = curEs;
       let opened = false;
       curEs.onopen = () => { opened = true; clearErr(); };
@@ -234,6 +235,7 @@
     try {
       const j = await apiJson(() => [`${endpoint}/api/webchat/messages`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...(visitorToken ? { 'x-visitor-token': visitorToken } : {}) },
         body: JSON.stringify({ visitorId, text, photoDataUrl, pageUrl: window.location.href }),
       }]);
