@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-09 · commit: 9ce2fac
 > Cập nhật: 2026-12-09 · commit: 1262d65
 > Cập nhật: 2026-12-07 · commit: 38d3a99
 > Cập nhật: 2026-12-07 · commit: 91521ea
@@ -7,6 +8,11 @@
 > Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
+
+## 2026-12-09 — Spec 066: Vá 2 P1 + 2 P2 + 2 P3 theo báo cáo QA Ca 58 (`9ce2fac` → nhánh `066`)
+
+- **Lý do:** Đóng trọn các lỗi bảo mật và vận hành được `oz/oz-kiem-dinh` (`ozvietnam/oz-kiem-dinh @ f9e0044`) chỉ ra ở Ca 58: xóa BVDLCN chưa triệt để qua `/xoa-du-lieu` (`LIMIT 20` trong nhóm) và `XOA_DU_LIEU_BVDLCN` (`conv_id` dùng chung `khachId`, `sessions` `graph:*`/`ailive:*`, RAM `khachRoomState`/`triageByConv`), nguy cơ chiếm SĐT và rò trí nhớ 2 năm từ `zalo-bot`/`messenger`/`zalo-oa` chưa xác thực, câu lịch sự ngắn kẹt `hs_lookup`, chuỗi chứa `RMB`/`CNY`/`NDT` lọt qua `loaiTruongCamErp` gây `HTTP 400`, `StateGraph` bỏ sót `MFN` khi hỏi tiếp thuế, cùng các lỗi nhỏ ở `packs/hs/giong-quyen.js`/`core/ai-live-v2-helper.js`/`public/webchat/widget.js` và sai lệch số dòng wiki.
+- **Thay đổi chính:** nâng `core/store.js`, `core/store/records.js` (`lastEraseAt`), `core/store/state.js` (`sessions.delete`), `core/handoff-hoso.js`, `core/attribution-store.js` (`173` dòng), `core/long-term-memory.js` (`248` dòng), `core/identity-stitch.js` (`244` dòng), `core/khach-api-adapter.js` (`267` dòng), `core/webhook.js`, `services/webchat-demo/neural-wiring.js` (`199` dòng), `services/omnichannel/server.js` (`292` dòng), `core/receptionist-brain.js` (`258` dòng), `core/oz-state-graph.js` (`194` dòng), `packs/hs/giong-quyen.js` (`144` dòng), `core/ai-live-v2-helper.js` (`177` dòng), `public/webchat/widget.js` (`286` dòng); bổ sung bộ TDD `test/core/qa-ca58-066.test.mjs` (`6/6`), đồng bộ fixture chủ sở hữu hợp lệ (`phoneVerified: true`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log}.md`.
 
 ## 2026-12-09 — Spec 065: Trí nhớ dài hạn `>= 2` năm (`730+` ngày), Khôi phục phiên `24h` & Đồng bộ 2 chiều `oz-khach-api` (`PR #381` `1262d65`)
 

@@ -42,7 +42,7 @@ test('048: identityStitch.eraseConv xoá link từng conv và chỉ xoá profile
   assert.deepEqual(stitch.eraseConv(''), { deletedLink: false, deletedProfile: false });
   assert.deepEqual(stitch.eraseConv('khong-ton-tai'), { deletedLink: false, deletedProfile: false });
 
-  stitch.observeTurn({ convId: 'zb_1', channel: 'zalo-bot', displayName: 'Anh Nam', text: `Số anh ${FAKE_PHONE}` });
+  stitch.observeTurn({ convId: 'zb_1', channel: 'zalo-bot', displayName: 'Anh Nam', text: `Số anh ${FAKE_PHONE}`, phoneVerified: true });
   stitch.observeTurn({ convId: 'web:vis_1', channel: 'web-chat', text: `Xác nhận ${FAKE_PHONE}`, phoneVerified: true });
 
   const r1 = stitch.eraseConv('web:vis_1');

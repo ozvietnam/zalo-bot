@@ -10,21 +10,21 @@ export const KENH_HOP_LE = new Set([
   'web_letan', 'web_tro_ly', 'ai_live', 'mcp_oauth', 'oz_freight', 'ozsource',
 ]);
 export const TRUONG_CAM_ERP_CHUAN = new Set(['pricecny', 'rmb', 'orderledger', 'tk131', 'tk331', 'notenoibo']);
-
+const TRUONG_CAM_MO_RONG = new Set([...TRUONG_CAM_ERP_CHUAN, 'giacny', 'cny', 'pricermb', 'giarmb', 'tygiacny', 'tygiarmb', 'fxratesnapshot', 'bankaccount', 'creditlimitvnd', 'creditusedvnd', 'totalrevenuecent']), KHOA_TIEN_TE = /^(?:loaitien|tiente|currency|donvitien)$/i;
 const KENH_MAP = new Map([
   ['web-chat', 'web_letan'], ['webchat', 'web_letan'], ['web_letan', 'web_letan'],
   ['messenger', 'messenger_fanpage'], ['facebook', 'messenger_fanpage'], ['fb_page', 'messenger_fanpage'], ['fb-page', 'messenger_fanpage'], ['fanpage', 'messenger_fanpage'], ['messenger_fanpage', 'messenger_fanpage'],
   ['zalo-oa', 'zalo_oa'], ['zalo_oa', 'zalo_oa'], ['zalo_personal', 'zalo_personal'], ['zalo-personal', 'zalo_personal'],
   ['ai-live', 'ai_live'], ['web-1-1', 'ai_live'], ['ai_live', 'ai_live'], ['zalo-bot', 'zalo_bot'], ['zalo', 'zalo_bot'], ['zalo_bot', 'zalo_bot'],
 ]);
-const CTRL_INVIS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+const CTRL_INVIS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
 const INJECT_TAG_RE = /<\/?(?:system|developer|assistant|tool_call|untrusted_history|ngu_canh_khong_tin_cay|ngu_canh_khach_khong_tin_cay)\b[^>]*>|<\|im_(?:start|end)\|>/gi;
 const FAIL_CLOSED_RES = [/\bOZ_KHACH_INTERNAL_KEY\b/, /\b(?:system_prompt|developer_prompt)\b/i];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
+const ERP_VAL_RE = /(?<![\p{L}\p{N}])(?:rmb|cny|ndt|price_?cny|gia_?cny|price_?rmb|gia_?rmb|ty_?gia_?(?:cny|rmb)|fx_?rate_?snapshot|tk_?131|tk_?331|order_?ledger|note_?noi_?bo|bank_?account|credit_?limit_?vnd|credit_?used_?vnd|total_?revenue_?cent|nhân\s*dân\s*tệ|nhan\s*dan\s*te|人民币)(?![\p{L}\p{N}])|(?:cn\s*[¥￥]|(?<![jJ][pP])[¥￥]\s*\d|\d+(?:[.,]\d+)*\s*[¥￥])|(?<![\p{L}\p{N}])\d+(?:[.,]\d+)?\s*(?:(?:vạn|van|nghìn|nghin|ngàn|ngan|triệu|trieu|trăm|tram)\s*(?:tệ|te)|tệ|đồng\s*tệ|元|块)(?![\p{L}\p{N}])/giu;
 const chuanUuid = (v) => (typeof v === 'string' && UUID_RE.test(v.trim()) ? v.trim() : null), cleanOb = (v) => (typeof v === 'string' && !v.includes(',') ? v.replace(CTRL_INVIS_RE, '').trim().slice(0, 128) : '');
 const redLog = (e) => cheSdt(redact(e?.message || String(e ?? '')), { allowPhones: DEFAULT_COMPANY_PHONES });
-const maskText = (s) => cheSdt(redact(String(s ?? '').replace(CTRL_INVIS_RE, '')), { allowPhones: DEFAULT_COMPANY_PHONES });
+const maskText = (s) => cheSdt(redact(String(s ?? '').replace(CTRL_INVIS_RE, '').replace(ERP_VAL_RE, '[ngoai-te]')), { allowPhones: DEFAULT_COMPANY_PHONES });
 const pickDefined = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
 
 export function chuanKenhKhachApi(kenh) {
@@ -43,7 +43,7 @@ export function loaiTruongCamErp(duLieu, sau = 0) {
   if (typeof duLieu === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(duLieu)) {
-      if (v !== undefined && !TRUONG_CAM_ERP_CHUAN.has(String(k).toLowerCase().replace(/[_-]/g, ''))) out[k] = loaiTruongCamErp(v, sau + 1);
+      const nk = String(k).toLowerCase().replace(/[_-]/g, ''); if (v !== undefined && !TRUONG_CAM_MO_RONG.has(nk) && !(KHOA_TIEN_TE.test(nk) && typeof v === 'string' && /^(?:rmb|cny|ndt|nhân\s*dân\s*tệ|nhan\s*dan\s*te|人民币)$/i.test(v.trim()))) out[k] = loaiTruongCamErp(v, sau + 1);
     }
     return out;
   }
@@ -52,7 +52,7 @@ export function loaiTruongCamErp(duLieu, sau = 0) {
 
 export function lamSachChuoiKhach(tho, { toiDaKyTu = 2400 } = {}) {
   if (tho === null || tho === undefined) return '';
-  const clean = String(tho).replace(CTRL_INVIS_RE, '').replace(INJECT_TAG_RE, ' ');
+  const clean = String(tho).replace(CTRL_INVIS_RE, '').replace(INJECT_TAG_RE, ' ').replace(ERP_VAL_RE, '[ngoai-te]');
   const masked = cheSdt(redact(clean), { allowPhones: DEFAULT_COMPANY_PHONES }).replace(/[ \t]{2,}/g, ' ').trim();
   const cap = Number.isFinite(Number(toiDaKyTu)) && Number(toiDaKyTu) > 0 ? Math.trunc(Number(toiDaKyTu)) : 2400;
   const sach = masked.slice(0, cap).trim();
@@ -160,7 +160,7 @@ export function createKhachApiAdapter({
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return { ok: false, skipped: true };
     const kenhChuan = chuanKenhKhachApi(kenh), cuocUuid = chuanUuid(cuocId);
-    const r = await goiApi('/api/v1/khach/cap-nhat-luot', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, cuocId: cuocUuid || undefined, nguon, phienBan, tinNhan, trangThaiLoHang, trangThaiPhong, tomTatCuoc, matHangQuanTam, tuyenQuen, nhan, idemKey: idemKey || randomUUID() }) });
+    const r = await goiApi('/api/v1/khach/cap-nhat-luot', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, cuocId: cuocUuid || undefined, nguon, phienBan, trangThaiLoHang, trangThaiPhong, idemKey: idemKey || randomUUID(), ...loaiTruongCamErp(pickDefined({ tinNhan, tomTatCuoc, matHangQuanTam, tuyenQuen, nhan })) }) });
     if (!r) return { ok: false, status: 0, loi: 'LOI_KET_NOI' };
     if (r.status === 409) {
       xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
@@ -174,7 +174,7 @@ export function createKhachApiAdapter({
   async function xacThucDinhDanh({ kenh, dinhDanhKenh, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanId, taiKhoanCongId, erpUserId } = {}) {
     const dd = String(dinhDanhKenh ?? '').trim();
     if (!dd) return { ok: false, skipped: true };
-    const kenhChuan = chuanKenhKhachApi(kenh), r = await goiApi('/api/v1/khach/xac-thuc-dinh-danh', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, sdt, dongYBvdlcn, xungHo, tenHienThi, email, taiKhoanId: taiKhoanId ?? taiKhoanCongId, erpUserId }) });
+    const kenhChuan = chuanKenhKhachApi(kenh), r = await goiApi('/api/v1/khach/xac-thuc-dinh-danh', { method: 'POST', body: pickDefined({ kenh: kenhChuan, dinhDanhKenh: dd, sdt, dongYBvdlcn, email, taiKhoanId: taiKhoanId ?? taiKhoanCongId, erpUserId, ...loaiTruongCamErp(pickDefined({ xungHo, tenHienThi })) }) });
     if (!r?.ok) return { ok: false, status: r?.status ?? 0, loi: r?.data?.loi || 'LOI_XAC_THUC' };
     xoaCacheSnapshot({ kenh: kenhChuan, dinhDanhKenh: dd });
     return okData(r);
@@ -204,7 +204,7 @@ function readRawBuf(req, maxBytes) {
 }
 
 export function createKhachOutboxWebhookHandler({
-  outboxSecret = '', store = null, identityStitch = null, attributionStore = null, longTermMemory = null, khachApi = null,
+  outboxSecret = '', store = null, identityStitch = null, attributionStore = null, longTermMemory = null, khachApi = null, onErase = null,
   webhookPath = '/api/webhooks/khach-outbox', maxBodyBytes = 65_536, replayWindowGiay = OUTBOX_REPLAY_WINDOW_GIAY, now = () => new Date(), log = console,
 } = {}) {
   const seenOutbox = new Set(), secret = String(outboxSecret ?? '').trim();
@@ -233,19 +233,19 @@ export function createKhachOutboxWebhookHandler({
 
     const nowIso = now().toISOString(), erasedConvs = [];
     if (body.suKien === 'XOA_DU_LIEU_BVDLCN') {
-      const convIds = new Set();
+      const convIds = new Set(), khId = cleanOb(String(body.duLieu?.khachId ?? ''));
+      for (const dd of [...(Array.isArray(body.duLieu?.dinhDanhKenhList) ? body.duLieu.dinhDanhKenhList : []), ...(longTermMemory?.linkedConvs?.(khId) || [])]) { const s = String(dd ?? '').trim(); if (s) convIds.add(s); }
       for (const item of Array.isArray(body.duLieu?.cacLienKetKenh) ? body.duLieu.cacLienKetKenh : []) {
-        const dd = String(item?.dinhDanhKenh ?? '').trim();
-        if (!dd) continue;
-        convIds.add(dd);
-        if (chuanKenhKhachApi(item?.kenh) === 'web_letan' && !dd.startsWith('web:')) convIds.add(`web:${dd}`);
+        const dd = String(item?.dinhDanhKenh ?? '').trim(); if (!dd) continue;
+        convIds.add(dd); if (chuanKenhKhachApi(item?.kenh) === 'web_letan' && !dd.startsWith('web:')) convIds.add(`web:${dd}`);
         khachApi?.xoaCacheSnapshot?.({ kenh: item?.kenh, dinhDanhKenh: dd });
       }
       const lyDo = lamSachChuoiKhach(body.duLieu?.lyDo ?? 'yeu_cau_khach', { toiDaKyTu: 200 }) || 'yeu_cau_khach';
       for (const cid of convIds) {
-        const coHoSo = Boolean(store?.customers?.get?.(cid)), soTin = Number(store?.messages?.deleteConv?.(cid) ?? 0);
-        store?.customers?.deleteChat?.(cid); store?.sessions?.set?.(cid, {}, nowIso);
-        identityStitch?.eraseConv?.(cid); attributionStore?.erase?.(cid); longTermMemory?.eraseConv?.(cid); khachApi?.xoaCacheSnapshot?.({ dinhDanhKenh: cid });
+        const coHoSo = Boolean(store?.customers?.get?.(cid)), soTin = Number(store?.messages?.deleteConv?.(cid) ?? 0), bare = cid.startsWith('web:') ? cid.slice(4) : '';
+        store?.customers?.deleteChat?.(cid);
+        for (const sk of [cid, `graph:${cid}`, `ailive:${cid}`, ...(bare ? [bare, `graph:${bare}`, `ailive:${bare}`] : [])]) store?.sessions?.delete ? store.sessions.delete(sk) : store?.sessions?.set?.(sk, {}, nowIso);
+        identityStitch?.eraseConv?.(cid); attributionStore?.erase?.(cid); longTermMemory?.eraseConv?.(cid, { purgeShared: true, khachId: khId || null }); khachApi?.xoaCacheSnapshot?.({ dinhDanhKenh: cid }); onErase?.(cid); store?.emitErase?.(cid, { purgeShared: true });
         store?.audit?.add?.({ at: nowIso, conv_id: cid, chat_id: cid, type: 'erase', data: { by: 'oz-khach-api:bvdlcn', outboxId, lyDo, convId: cid, messages: soTin, customers: coHoSo } });
         erasedConvs.push(cid);
       }

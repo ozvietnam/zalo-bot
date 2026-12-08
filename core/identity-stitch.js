@@ -12,7 +12,7 @@ const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const normLabel = (name) => normVi(name).replace(/\s+/g, '-');
 const isStaff = (src) => typeof src === 'string' && src.startsWith('staff:');
 const parseJson = (raw) => { try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; } };
-const isUnverifiedChan = (chan) => chan === 'web-chat' || chan === 'webchat';
+const isTrustedInternalChan = (chan) => chan === 'zalo_personal' || chan === 'zalo-personal';
 
 function mergeLabels(base = [], incoming = [], nowIso) {
   const byName = new Map();
@@ -149,7 +149,7 @@ export function createIdentityStitch({ dbPath = ':memory:', store = null, compan
     return tx(() => {
       const nowIso = now().toISOString();
       const chan = oneLine(channel) || 'unknown';
-      const verified = phoneVerified === true || (phoneVerified !== false && !isUnverifiedChan(chan));
+      const verified = phoneVerified === true || (phoneVerified !== false && isTrustedInternalChan(chan));
       const link = q.getLink.get(id);
       let personId = link?.person_id;
       if (!link) {
@@ -208,7 +208,8 @@ export function createIdentityStitch({ dbPath = ':memory:', store = null, compan
   }
 
   function getProfileByConv(convId) {
-    const link = convId ? q.getLink.get(String(convId)) : null;
+    const id = convId ? String(convId) : '', link = id ? q.getLink.get(id) : null;
+    if (link && store?.audit?.lastEraseAt?.(id) > link.linked_at) { eraseConv(id); return null; }
     return link ? formatProfile(q.getProfile.get(link.person_id)) : null;
   }
 
@@ -237,7 +238,7 @@ export function createIdentityStitch({ dbPath = ':memory:', store = null, compan
       return { deletedLink, deletedProfile: q.linksByPerson.all(link.person_id).length === 0 && Number(q.deleteProfile.run(link.person_id)?.changes ?? 0) > 0 };
     });
   }
-  function close() { if (!closed) { closed = true; db.close(); } }
-
+  const offErase = store?.onErase?.((cid) => { if (!closed) eraseConv(cid); });
+  const close = () => { if (!closed) { closed = true; offErase?.(); db.close(); } };
   return { observeTurn, verifyPhone, getProfileByConv, getRawPhoneForLead, updateSummary, eraseConv, close };
 }

@@ -64,16 +64,26 @@ export function createHoSoCmds({ store, hoSoKhach, banned = [], resolveTarget, g
    * dòng audit của lệnh này KHÔNG chứa nội dung đã xoá.
    */
   function xoaDuLieu(convId, chatId, userId, turnId) {
-    const coHoSo = store.customers.get(convId) != null;
+    const coHoSo = store.customers.get(convId) != null, at = nowIso();
+    const sessKeys = new Set([convId, `graph:${convId}`, `ailive:${convId}`]);
+    if (typeof convId === 'string' && convId.startsWith('web:')) {
+      const b = convId.slice(4);
+      if (b) { sessKeys.add(b); sessKeys.add(`graph:${b}`); sessKeys.add(`ailive:${b}`); }
+    }
     let soTin = 0;
     store.tx(() => {
       soTin = store.messages.deleteConv(convId);
       if (coHoSo) store.customers.deleteChat(convId); // `customers.deleteChat` xoá theo conv_id (tên cũ)
+      for (const k of sessKeys) {
+        if (store.sessions?.delete) store.sessions.delete(k);
+        else store.sessions?.set?.(k, {}, at);
+      }
       audit({
-        at: nowIso(), turn_id: turnId, conv_id: convId, chat_id: chatId, type: 'erase',
+        at, turn_id: turnId, conv_id: convId, chat_id: chatId, type: 'erase',
         data: { by: userId, convId, messages: soTin, customers: coHoSo },
       });
     });
+    store.emitErase?.(convId, { purgeShared: true });
     return { soTin, coHoSo };
   }
 

@@ -1,5 +1,5 @@
 // services/omnichannel/server.js — Máy chủ hợp nhất Đa Mặt Trận OZ (WebChat + Zalo Bot/OA + Messenger + Nick CN + Bàn Lễ Tân /ban-le-tan).
-// Tuân thủ Điều I (chỉ core/gate.js gọi gửi), Điều VI (< 260 dòng, 0 dep ngoài), Điều IX (che SĐT & bí mật).
+// Tuân thủ Điều I (chỉ core/gate.js gọi gửi), Điều VI (< 300 dòng, 0 dep ngoài), Điều IX (che SĐT & bí mật).
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -183,7 +183,7 @@ export async function createOmnichannelApp(opts = {}) {
   const zaloWebhook = adapters.zaloBotChannel ? createWebhookHandler({
     config, channel: adapters.zaloBotChannel, engine, store,
     health: () => ops.health(), metrics: (since) => ops.metrics(since), runTask: (k, fn) => queue.run(k, fn),
-    beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, khachApi: neural.khachApi, now, log,
+    beforeEngine: observeInbound, onTurnDone: neural.onTurnDone, khachApi: neural.khachApi, identityStitch, attributionStore: neural.attributionStore, longTermMemory: neural.longTermMemory, onErase: neural.onErase, now, log,
   }) : null;
 
   const widgetJs = existsSync(WIDGET_FILE) ? readFileSync(WIDGET_FILE, 'utf8') : '';

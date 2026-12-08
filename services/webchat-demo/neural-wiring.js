@@ -78,12 +78,12 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
     fetchImpl: opts.khachFetch ?? fetch, now: () => now().getTime(), log,
   });
   const ownsAttrStore = !opts.attributionStore;
-  const attributionStore = opts.attributionStore ?? createAttributionStore({ dbPath: opts.attributionDbPath ?? ':memory:', now });
+  const attributionStore = opts.attributionStore ?? createAttributionStore({ dbPath: opts.attributionDbPath ?? ':memory:', store, now });
   const ownsLtm = !opts.longTermMemory;
   const longTermMemory = opts.longTermMemory ?? createLongTermMemory({ dbPath: opts.longTermDbPath ?? ':memory:', continuityWindowMs: Number(env.CONTINUITY_WINDOW_MS) || undefined, store, identityStitch, companyPhones, now, log });
-  const khachOutboxWebhook = createKhachOutboxWebhookHandler({
-    outboxSecret: opts.khachOutboxSecret ?? env.OZ_KHACH_OUTBOX_SECRET ?? '', store, identityStitch, attributionStore, longTermMemory, khachApi, now, log,
-  });
+  const onErase = (cid) => { triageByConv.delete(cid); khachRoomState.delete(cid); };
+  store?.onErase?.(onErase);
+  const khachOutboxWebhook = createKhachOutboxWebhookHandler({ outboxSecret: opts.khachOutboxSecret ?? env.OZ_KHACH_OUTBOX_SECRET ?? '', store, identityStitch, attributionStore, longTermMemory, khachApi, onErase, now, log });
   const erpLeadClient = createErpLeadClient({ env, opts, erpLeads, triageByConv, now, log });
   const engineRef = { current: null }, cskhRef = { current: null };
   const setCapMap = (m, k, v) => { if (m.size > 500) m.clear(); m.set(k, v); };
@@ -191,7 +191,7 @@ export function createWebchatNeuralWiring({ store, identityStitch, handoff, mcp,
   const honorificOf = (cid) => (cid ? store?.sessions?.get?.(cid, config.sessionTtlMs, now().toISOString())?.xungHoKhach || null : null);
   return {
     knowledgeHub, neuralContext, agentLoop, freightAdapter, receptionBrain, erpLeadClient, khachApi, attributionStore, longTermMemory,
-    khachOutboxWebhook, syncAttribution, onTurnDone, beforeEngine, aiLiveBridge, getNeuralStatus, honorificOf,
+    khachOutboxWebhook, syncAttribution, onTurnDone, beforeEngine, onErase, aiLiveBridge, getNeuralStatus, honorificOf,
     setEngine(e) { engineRef.current = e; },
     setCskhPack(p) { cskhRef.current = p; },
     close() { knowledgeHub.close(); if (ownsAttrStore) attributionStore.close(); if (ownsLtm) longTermMemory.close(); },

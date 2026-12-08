@@ -107,8 +107,8 @@ export function createOzStateGraph({
     const taxD = taxRow.data || taxRow, polD = polRow.data || polRow;
     const mfn = taxD.taxNkPreferential ?? taxD.mfn, fta = taxD.taxAcfta ?? taxD.formE, vat = taxD.taxVat ?? taxD.vat;
     const parts = [];
-    if (isFollowUpTax && fta != null) {
-      parts.push(`Dạ với mã tham khảo ${hs8}${itemName ? ` (${itemName})` : ''}, khi có C/O Form E (ACFTA) thuế nhập khẩu ưu đãi còn ${fta}%${vat != null ? `, VAT ${vat}%` : ''} ạ.`);
+    if (isFollowUpTax && (mfn != null || fta != null || vat != null)) {
+      parts.push(`Dạ với mã tham khảo ${hs8}${itemName ? ` (${itemName})` : ''}, thuế NK ưu đãi MFN ${mfn != null ? `${mfn}%` : 'theo biểu'}${fta != null ? `, khi có C/O Form E (ACFTA) còn ${fta}%` : ''}${vat != null ? `, VAT ${vat}%` : ''} ạ.`);
     } else {
       parts.push(`Dạ mã HS gợi ý tham khảo cho ${itemName || 'mặt hàng'} là ${hs8}:`);
       if (mfn != null || fta != null || vat != null) {

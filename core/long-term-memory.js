@@ -59,10 +59,13 @@ export function createLongTermMemory({ dbPath = ':memory:', retentionMs = LONG_T
     getByKey: db.prepare('SELECT * FROM customer_long_memory WHERE memory_key = ?'),
     byPerson: db.prepare('SELECT * FROM customer_long_memory WHERE person_id = ? ORDER BY updated_at DESC'),
     byKhach: db.prepare('SELECT * FROM customer_long_memory WHERE khach_id = ? ORDER BY updated_at DESC LIMIT 1'),
+    byKhachMaps: db.prepare('SELECT DISTINCT c.conv_id FROM conv_memory_map c JOIN customer_long_memory m ON c.memory_key = m.memory_key WHERE m.khach_id = ?'),
     repointMap: db.prepare('UPDATE conv_memory_map SET memory_key = ? WHERE memory_key = ?'),
     upsert: db.prepare(`INSERT INTO customer_long_memory (memory_key, person_id, khach_id, honorific, customer_name, company_name, facts_json, summary_text, open_state_json, open_updated_at, last_synced_id_sig, first_seen_at, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (memory_key) DO UPDATE SET person_id = COALESCE(excluded.person_id, person_id), khach_id = COALESCE(excluded.khach_id, khach_id), honorific = COALESCE(excluded.honorific, honorific), customer_name = COALESCE(excluded.customer_name, customer_name), company_name = COALESCE(excluded.company_name, company_name), facts_json = excluded.facts_json, summary_text = excluded.summary_text, open_state_json = excluded.open_state_json, open_updated_at = excluded.open_updated_at, last_synced_id_sig = COALESCE(excluded.last_synced_id_sig, last_synced_id_sig), updated_at = excluded.updated_at, expires_at = excluded.expires_at`),
     touchExpiry: db.prepare('UPDATE customer_long_memory SET expires_at = ? WHERE memory_key = ?'),
     delRow: db.prepare('DELETE FROM customer_long_memory WHERE memory_key = ?'),
+    delMapsByKey: db.prepare('DELETE FROM conv_memory_map WHERE memory_key = ?'),
+    delByKhach: db.prepare('DELETE FROM customer_long_memory WHERE khach_id = ?'),
   };
   let closed = false, txDepth = 0;
   const tx = (fn) => {
@@ -143,7 +146,7 @@ export function createLongTermMemory({ dbPath = ':memory:', retentionMs = LONG_T
     q.setMap.run(convId, targetKey, channel || null, nowIso);
     return targetKey;
   }
-  const hasNewerErase = (cid, up) => { try { const s = String(cid || ''), p = s.lastIndexOf(':'), r = p > 0 ? s.slice(0, p) : ''; return [...(store?.audit?.byChat?.(s, 20) || []), ...(r && r !== s ? store?.audit?.byChat?.(r, 20) || [] : [])].some((x) => x.type === 'erase' && x.conv_id === s && (!up || x.at > up)); } catch { return false; } };
+  const hasNewerErase = (cid, up) => { try { const s = String(cid || ''), at = store?.audit?.lastEraseAt?.(s); if (at && (!up || at > up)) return true; const p = s.lastIndexOf(':'), r = p > 0 ? s.slice(0, p) : ''; return [...(store?.audit?.byChat?.(s, 20) || []), ...(r && r !== s ? store?.audit?.byChat?.(r, 20) || [] : [])].some((x) => x.type === 'erase' && x.conv_id === s && (!up || x.at > up)); } catch { return false; } };
   function saveRecord({ convId, channel, khachId = null, extracted, sess = null, openTs = null, nowIso, syncedSig = null }) {
     return tx(() => {
       const key = resolveKey(convId, channel, khachId, nowIso), cur = q.getByKey.get(key) || { memory_key: key, first_seen_at: nowIso };
@@ -235,6 +238,11 @@ export function createLongTermMemory({ dbPath = ':memory:', retentionMs = LONG_T
     return formatRecall(row);
   }
   function recall(convId) { const id = convId ? String(convId) : '', m = id ? q.getMap.get(id) : null, r = m ? q.getByKey.get(m.memory_key) : null; if (r && hasNewerErase(id, r.updated_at)) { eraseConv(id); return null; } return formatRecall(r); }
-  function eraseConv(convId) { return convId ? tx(() => { const m = q.getMap.get(String(convId)); if (!m) return false; q.delMap.run(String(convId)); if (q.mapsByKey.all(m.memory_key).length === 0) q.delRow.run(m.memory_key); return true; }) : false; }
-  return { prepareTurn, finishTurn, recordTurnSummary, recall, eraseConv, close: () => { if (!closed) { closed = true; db.close(); } } };
+  const linkedConvs = (khachId) => (khachId ? q.byKhachMaps.all(String(khachId)).map((r) => r.conv_id) : []);
+  function eraseConv(convId, { purgeShared = false, khachId = null } = {}) {
+    if (!convId && !(purgeShared && khachId)) return false;
+    return tx(() => { const m = convId ? q.getMap.get(String(convId)) : null; if (convId) q.delMap.run(String(convId)); if (m) { if (purgeShared) q.delMapsByKey.run(m.memory_key); if (purgeShared || q.mapsByKey.all(m.memory_key).length === 0) q.delRow.run(m.memory_key); } if (purgeShared && khachId) q.delByKhach.run(String(khachId)); return Boolean(m || (purgeShared && khachId)); });
+  }
+  const offErase = store?.onErase?.((cid, o) => { if (!closed) eraseConv(cid, o); });
+  return { prepareTurn, finishTurn, recordTurnSummary, recall, eraseConv, linkedConvs, close: () => { if (!closed) { closed = true; offErase?.(); db.close(); } } };
 }
