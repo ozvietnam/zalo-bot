@@ -16,6 +16,7 @@ export function corsHeaders(allowedOrigins, reqOrigin) {
     : (reqOrigin && String(allowedOrigins || '').split(',').map((x) => x.trim()).includes(reqOrigin) ? reqOrigin : '');
   const h = { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, x-webchat-secret, x-visitor-token' };
   if (origin) h['Access-Control-Allow-Origin'] = origin;
+  if (origin && origin !== '*') h['Access-Control-Allow-Credentials'] = 'true';
   if (allowedOrigins !== '*') h.Vary = 'Origin';
   return h;
 }

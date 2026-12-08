@@ -1,5 +1,6 @@
 # Dữ liệu
 
+> Cập nhật: 2026-12-09 · nhánh: 065-tri-nho-dai-han-2-nam-va-lien-mach-phien
 > Cập nhật: 2026-11-07 · commit: 0842386
 
 Nơi bot giữ dữ liệu: SQLite là nơi duy nhất. Từ 07/11/2026 (T016) bot chạy thẳng vào lõi `core/`,
@@ -37,8 +38,15 @@ chỉ có một phiếu đang mở (`core/store/schema.js:53`). Năm chỉ mục
 
 - Phiên lưu trong bảng `sessions`, đọc và ghi qua `sessionApi` (`core/engine-ctx.js:50`). Khoá phiên là `convId` —
   `chatId` với khách lẻ, `chatId:userId` trong nhóm (`core/engine.js:102`, `core/conv.js:10`).
-  Thời hạn mặc định 2 giờ (`core/config.js:60`), được gia hạn mỗi lượt (`core/engine-ctx.js:56`).
+  Thời hạn mặc định 2 giờ (`core/config.js:60`, có thể nâng qua `SESSION_TTL_MS` — bản chạy thật đặt `24` giờ), được gia hạn mỗi lượt (`core/engine-ctx.js:56`).
 - Phiên nằm trong SQLite nên **không mất** khi khởi động lại; đây là khác biệt so với đường cũ (RAM) đã bị xoá.
+
+## Trí nhớ dài hạn >= 2 năm & khôi phục phiên (Spec 065)
+
+- Tệp `core/long-term-memory.js:45` (`240` dòng `< 300`, dùng `node:sqlite` WAL) mở DB riêng (`long-term-memory.db` / `webchat-ltm.db`) tách khỏi `sessions` ngắn hạn, với hai bảng `customer_long_memory` và `conv_memory_map`.
+- **Liên mạch phiên (`CONTINUITY_WINDOW_MS = 24 * 3600_000`, `core/long-term-memory.js:11`):** khi `sessions` hết hạn TTL hoặc trống sau khởi động lại, `prepareTurn` (`core/long-term-memory.js:162`) tự khôi phục `open_state_json` (gồm trạng thái tra HS đang hỏi dở) nếu chưa quá `24` giờ, và luôn hồi sinh `xungHoKhach`, `episodicSummary`, `last` (`tenHang` / `maHs`) nếu quá `24` giờ.
+- **Lưu trữ `>= 2` năm (`LONG_TERM_RETENTION_MS = 730 * 86_400_000`, `core/long-term-memory.js:10`):** `finishTurn` (`core/long-term-memory.js:200`) và `recordTurnSummary` (`core/long-term-memory.js:229`) chạy trên **mọi kênh** (WebChat, Zalo Bot/OA, Messenger, Personal Bridge, AI Live v1/v2), hợp nhất tri thức theo SĐT/kênh với hạn dùng tối thiểu `730` ngày, đồng bộ 2 chiều với `oz-khach-api` (`core/khach-api-adapter.js:174`, `snapshotTimeoutMs = 250` ms) và trích xuất nhu cầu sạch (`core/memory-summary.js:1`, `150` dòng).
+- **Xóa BVDLCN:** `eraseConv` (`core/long-term-memory.js:238`) và webhook `/api/webhooks/khach-outbox` (`core/khach-api-adapter.js:206`) xóa sạch trí nhớ dài hạn của khách khi có yêu cầu xóa.
 
 ## Outbox (hàng đợi tin đi)
 

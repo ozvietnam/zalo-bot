@@ -112,11 +112,11 @@ export async function createWebchatDemoApp(opts = {}) {
   const brainDecisions = new Map();
   let handoff;
   const neural = createWebchatNeuralWiring({
-    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot', toHuman: (id, by, r, o) => handoff?.toHuman?.(id, by, r, o) }, mcp, geminiKey, env, opts: { ...opts, duPhong, uuTien, attributionDbPath: opts.attributionDbPath ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-attr.db')) }, config, now, log, brainDecisions, erpLeads, demoPanel,
+    store, identityStitch, handoff: { stateOf: (id) => handoff?.stateOf(id) ?? 'bot', toHuman: (id, by, r, o) => handoff?.toHuman?.(id, by, r, o) }, mcp, geminiKey, env, opts: { ...opts, duPhong, uuTien, attributionDbPath: opts.attributionDbPath ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-attr.db')), longTermDbPath: opts.longTermDbPath ?? env.LONG_TERM_DB_PATH ?? (dbPath === ':memory:' ? ':memory:' : join(dataDir, 'webchat-ltm.db')) }, config, now, log, brainDecisions, erpLeads, demoPanel,
   });
   const adapters = buildOmnichannelAdapters({
     env, opts: { ...opts, zaloBotToken: opts.zaloBotToken ?? '' }, dataDir, webChatChannel,
-    getEngine: () => engine, debouncer, beforeEngine: neural.beforeEngine, queue, now, log,
+    getEngine: () => engine, debouncer, beforeEngine: neural.beforeEngine, onTurnDone: neural.onTurnDone, queue, now, log,
   });
 
   const gate = createGate({

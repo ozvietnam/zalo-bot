@@ -393,11 +393,12 @@ Không có gì khác phải làm: **không dependency mới** (repo không khai,
 |---|---|---|---|
 | `DEMO_PANEL` | `0` (TẮT, khóa trong `NODE_ENV=production`) | Đóng `/demo-api/*` (`404`), trả `landing.html` ở `/`, tắt `allowDemoNoAuth` và trả `profile: null` trên WebChat | `services/webchat-demo/server.js:90`, `services/omnichannel/server.js:158`, `core/webchat-gateway.js:161` |
 | `WEBCHAT_REQUIRE_TOKEN` | `1` (BẬT, đồng bộ mặc định gateway `true`) | Bắt buộc HMAC `visitorToken` qua `POST /api/webchat/session` cho `/api/webchat/messages` & `/stream` | `core/webchat-gateway.js:50`, `services/webchat-demo/server.js:92`, `services/omnichannel/server.js:152` |
-| `WEBCHAT_SECRET` | tự sinh & lưu `webchat-session.key` (`0600`) nếu trống | Khoá HMAC ký `visitorToken` WebChat bền qua khởi động lại | `core/webchat-security.js:155` |
-| `WEBCHAT_ALLOWED_ORIGINS` | `DEFAULT_WEBCHAT_ORIGINS` | Danh sách Origin được phép gọi CORS tới `/api/webchat/*` | `core/webchat-security.js:10` |
-| `METRICS_TOKEN` | `""` (chỉ loopback trực tiếp không proxy) | Bearer token bắt buộc cho `GET /metrics` khi truy cập từ ngoài | `core/config.js:86`, `core/webchat-security.js:81` |
+| `WEBCHAT_SECRET` | tự sinh & lưu `webchat-session.key` (`0600`) nếu trống | Khoá HMAC ký `visitorToken` WebChat bền qua khởi động lại | `core/webchat-security.js:158` |
+| `WEBCHAT_ALLOWED_ORIGINS` | `DEFAULT_WEBCHAT_ORIGINS` | Danh sách Origin được phép gọi CORS tới `/api/webchat/*` (bật `Allow-Credentials` theo Origin hợp lệ) | `core/webchat-security.js:10` |
+| `METRICS_TOKEN` | `""` (chỉ loopback trực tiếp không proxy) | Bearer token bắt buộc cho `GET /metrics` khi truy cập từ ngoài | `core/config.js:86`, `core/webchat-security.js:82` |
+| `LONG_TERM_DB_PATH` | `DATA_DIR/long-term-memory.db` | Kho SQLite WAL trí nhớ dài hạn `>= 2` năm (`730` ngày) dùng chung cho 6 kênh & AI Live | `core/long-term-memory.js:45`, `services/omnichannel/server.js:1` |
 | `WEBCHAT_PUBLIC_URL` | `https://letan-web.uythacnhapkhau.com` | Origin gắn widget WebChat trên trang đích HTML của `core/webhook.js` | `core/config.js:87`, `core/webhook.js:63` |
-| `PUBLIC_BASE_URL` | `""` (dự phòng host tin cậy) | Origin công khai dựng URL ảnh upload WebChat, truyền vào `createVision`, bỏ qua `x-forwarded-host` trần & ghim DNS `ssrf-guard` (`agent: false`, chặn `.sslip.io`) | `core/webchat-security.js:90`, `packs/hs/vision.js:66`, `core/ssrf-guard.js:128` |
+| `PUBLIC_BASE_URL` | `""` (dự phòng host tin cậy) | Origin công khai dựng URL ảnh upload WebChat, truyền vào `createVision`, bỏ qua `x-forwarded-host` trần & ghim DNS `ssrf-guard` (`agent: false`, chặn `.sslip.io`) | `core/webchat-security.js:91`, `packs/hs/vision.js:66`, `core/ssrf-guard.js:128` |
 | `VOICE_REPLIES` / `CAP_VOICE_DAY` | `off` / `0` (khi bật `summary`/`always` mặc định trần `50`) | Đồng bộ trần thoại giữa `config` và `createGate` | `services/webchat-demo/server.js:63-64`, `services/omnichannel/server.js:55-56` |
 
 ## Trang liên quan

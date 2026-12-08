@@ -106,17 +106,19 @@ export function extractLiveScreenCard(displayText, manHinhRaw = null, { companyP
 }
 
 /** Dựng cặp handler onReflex & onAsk cho createAiLiveBridge gắn nhớ phiên & StateGraph tùy chọn. */
-export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, mcp, cskhRef, engineRef, config, opts, env, companyPhones, now, geminiKey }) {
+export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, mcp, cskhRef, engineRef, longTermMemory = null, config, opts, env, companyPhones, now, geminiKey }) {
   const sessGet = (k) => (typeof store?.sessions?.get === 'function' ? (store.sessions.get(k, config?.sessionTtlMs || 7200_000, now().toISOString()) || {}) : {});
   const sessSet = (k, v) => { if (typeof store?.sessions?.set === 'function') store.sessions.set(k, v, now().toISOString()); };
   const graphEnabled = Boolean(opts?.chatGraphEnabled ?? (env?.OZ_CHAT_GRAPH_ENABLED === '1'));
   const chatGraph = graphEnabled ? createChatGraphAdapter({ store, mcp, companyPhones, sessionTtlMs: config?.sessionTtlMs || 7200_000, now }) : null;
 
   function resolveSessionState(phienKey, cauHoi, lichSuPhien, ctxSan) {
-    const sessKey = `ailive:${phienKey}`, sess = sessGet(sessKey);
+    const sessKey = `ailive:${phienKey}`;
+    const ltm = longTermMemory?.prepareTurn?.({ convId: sessKey, channel: 'ai-live', rawText: cauHoi, sessionTtlMs: config?.sessionTtlMs || 7200_000 }) || null;
+    const sess = ltm?.sess && Object.keys(ltm.sess).length ? ltm.sess : sessGet(sessKey);
     const msgs = Array.isArray(lichSuPhien) ? lichSuPhien.map((x) => ({ speaker: x?.speaker === 'bot' || x?.role === 'assistant' ? 'bot' : 'khach', text: String(x?.text ?? x?.content ?? ''), untrusted: true })) : [];
     const xh = resolveConversationHonorific({ rawText: cauHoi, recentMessages: msgs, sessionHonorific: sess.xungHoKhach || ctxSan.xungHoGoiY });
-    return { sessKey, sess, msgs, xh };
+    return { sessKey, sess, msgs, xh, ltmPrompt: ltm?.ltmPrompt || '' };
   }
 
   function onReflex({ turnId = '', cauHoi = '', phienKey = 'anon', lichSuPhien = [], nguCanhKhach = null, factKeyDaBiet = null } = {}) {
@@ -128,9 +130,9 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
 
   async function onAsk({ hopDong = 'ai-live-v1', kenh = 'live', cauHoi = '', phienKey = 'anon', lichSuPhien = [], nguCanhKhach = null, factKeyDaBiet = null } = {}) {
     const ctxSan = sanitizeLiveBriefing({ nguCanhKhach, factKeyDaBiet, companyPhones });
-    const { sessKey, sess, msgs, xh } = resolveSessionState(phienKey, cauHoi, lichSuPhien, ctxSan);
+    const { sessKey, sess, msgs, xh, ltmPrompt } = resolveSessionState(phienKey, cauHoi, lichSuPhien, ctxSan);
     const histCtx = msgs.slice(-6).filter((m) => m.text.trim()).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${m.text}`).join('\n');
-    const contextText = [ctxSan.contextText, histCtx].filter(Boolean).join('\n').slice(0, 3200);
+    const contextText = [ctxSan.contextText, ltmPrompt, histCtx].filter(Boolean).join('\n').slice(0, 3200);
     const ch = kenh === 'live' ? 'kenhNhom' : 'kenh11';
     const hsSession = { hasOpenQuestion: Boolean(sess.choBoSung), lastHs: sess.last?.maHs || null, xungHoKhach: xh || null, recentWitIds: sess.recentWitIds || [] };
     const dec = await receptionBrain.decide({ text: cauHoi, recentMessages: msgs, hsSession, contextText, channel: ch, companyPhones });
@@ -158,6 +160,7 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     if (lockedXh || dec.recentWitIds || Object.keys(mergedFacts).length) {
       sessSet(sessKey, { ...sess, ...(lockedXh ? { xungHoKhach: lockedXh } : {}), ...(dec.recentWitIds ? { recentWitIds: dec.recentWitIds } : {}), liveFacts: mergedFacts });
     }
+    longTermMemory?.recordTurnSummary?.({ convId: sessKey, channel: kenh === 'live' ? 'ai_live' : 'ai-live', cauHoi, replyText: out.vanBanHienThi, xungHo: lockedXh, facts: mergedFacts });
     const affectState = dec.affectState || detectAffectState(cauHoi, { chuyenNguoi: out.chuyenNguoi });
     const witLevel = computeWitLevel({ text: cauHoi, knowledgeNotes: dec.knowledgeNotes || [], affectState, chuyenNguoi: out.chuyenNguoi });
     return {
