@@ -107,6 +107,7 @@ test('T1203: khâu nối 3 mặt trận Zalo Bot ↔ WebChat ↔ Messenger khi c
     channel: 'zalo-bot',
     displayName: 'Anh Minh',
     text: `SĐT anh là ${FAKE_PHONE_1}`,
+    phoneVerified: true,
     labels: ['co-sdt'],
     interests: [{ mon: 'máy bơm ly tâm', hs: HS8 }],
   });
@@ -135,6 +136,7 @@ test('T1203: khâu nối 3 mặt trận Zalo Bot ↔ WebChat ↔ Messenger khi c
     channel: 'messenger',
     displayName: 'Minh Nguyen',
     text: `Anh nhắn thêm bên FB, số +84${FAKE_PHONE_1.slice(1)}`,
+    phoneVerified: true,
     labels: ['fanpage'],
   });
 
@@ -160,11 +162,11 @@ test('T1203: khâu nối chuyển toàn bộ person_links của hồ sơ nguồn
   const stitch = createIdentityStitch({ dbPath });
   t.after(() => stitch.close());
 
-  const target = stitch.observeTurn({ convId: 'oa:101', channel: 'zalo-oa', text: `Số chị ${FAKE_PHONE_1}` });
+  const target = stitch.observeTurn({ convId: 'oa:101', channel: 'zalo-oa', text: `Số chị ${FAKE_PHONE_1}`, phoneVerified: true });
   const srcA = stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: 'Em xem cước' });
   stitch.observeTurn({ convId: 'web:vis_a', channel: 'web-chat', text: `Nhầm, số phụ ${FAKE_PHONE_2}`, phoneVerified: true });
   // Liên kết thêm một conv khác trỏ tới cùng personId của web:vis_a rồi hợp nhất sang target
-  stitch.observeTurn({ convId: 'fb:202', channel: 'messenger', text: `Số cũ ${FAKE_PHONE_2}` });
+  stitch.observeTurn({ convId: 'fb:202', channel: 'messenger', text: `Số cũ ${FAKE_PHONE_2}`, phoneVerified: true });
   assert.equal(stitch.getProfileByConv('fb:202').personId, srcA.personId);
 
   // Khi web:vis_a xác nhận lại SĐT chính trùng với target, cả web:vis_a và fb:202 phải theo về target
@@ -217,6 +219,7 @@ test('T1203: hợp nhất nhãn loại trùng theo tên và bảo vệ nguồn s
     convId: 'zb_lbl',
     channel: 'zalo-bot',
     text: `SĐT ${FAKE_PHONE_1}`,
+    phoneVerified: true,
     labels: [{ nhan: 'khach-vip', nguon: 'auto' }, { nhan: 'da-chot', nguon: 'staff:u1' }],
   });
   stitch.observeTurn({
@@ -250,7 +253,7 @@ test('T1203: hợp nhất interests tối đa 20 mục mới nhất không trùn
   t.after(() => stitch.close());
 
   const batch1 = Array.from({ length: 14 }, (_, i) => ({ mon: `Món A${i}`, hs: `841370${String(i).padStart(2, '0')}` }));
-  stitch.observeTurn({ convId: 'zb_m1', channel: 'zalo-bot', text: `Số ${FAKE_PHONE_1}`, interests: batch1 });
+  stitch.observeTurn({ convId: 'zb_m1', channel: 'zalo-bot', text: `Số ${FAKE_PHONE_1}`, phoneVerified: true, interests: batch1 });
   stitch.updateSummary('zb_m1', `- Cần máy bơm công nghiệp\n- Tuyến Quảng Châu -> HN\n- Gọi ${FAKE_PHONE_1}`);
   clock.tick();
 
@@ -297,7 +300,7 @@ test('T1203: đọc hợp nhất sẵn từ store.customers khi truyền store v
   const stitch = createIdentityStitch({ store, now: clock.now });
   t.after(() => stitch.close());
 
-  const p1 = stitch.observeTurn({ convId: 'zb_store_1', channel: 'zalo-bot', text: 'cho em xem lại bảng giá' });
+  const p1 = stitch.observeTurn({ convId: 'zb_store_1', channel: 'zalo-bot', text: 'cho em xem lại bảng giá', phoneVerified: true });
   assert.equal(p1.displayName, 'Chị Ngọc');
   assert.equal(p1.hasPhone, true);
   assert.equal(p1.labels.some((l) => l.nhan === 'da-bao-gia' && l.nguon === 'staff:u2'), true);
@@ -362,6 +365,7 @@ test('ZALO-R2-03: WebChat chưa xác thực KHÔNG chiếm dụng hay đặt ch�
     channel: 'zalo-bot',
     displayName: 'Nạn Nhân 2',
     text: `Số thật ${FAKE_PHONE_2}`,
+    phoneVerified: true,
   });
   assert.notEqual(victim2.personId, attackerBefore.personId);
   assert.notEqual(victim2.personId, attacker2.personId);

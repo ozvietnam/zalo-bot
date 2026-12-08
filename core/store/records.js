@@ -7,6 +7,7 @@ export function auditTable(db) {
   const ins = db.prepare('INSERT INTO audit (at, turn_id, conv_id, chat_id, type, data) VALUES (?, ?, ?, ?, ?, ?)');
   const byTurn = db.prepare('SELECT * FROM audit WHERE turn_id = ? ORDER BY id');
   const byChat = db.prepare('SELECT * FROM audit WHERE chat_id = ? ORDER BY at DESC, id DESC LIMIT ?');
+  const lastErase = db.prepare("SELECT at FROM audit WHERE type = 'erase' AND conv_id = ? ORDER BY at DESC, id DESC LIMIT 1");
   const prune = db.prepare('DELETE FROM audit WHERE at < ?');
   const cntInvalidGate = db.prepare("SELECT COUNT(*) AS n FROM audit WHERE type = 'gate' AND at >= ? AND json_valid(data) = 0");
   const cntType = db.prepare('SELECT COUNT(*) AS n FROM audit WHERE type = ? AND at >= ?');
@@ -14,6 +15,7 @@ export function auditTable(db) {
     add: (r) => { ins.run(r.at, r.turn_id ?? null, r.conv_id ?? null, r.chat_id ?? null, r.type, toJson(r.data)); },
     byTurn: (turnId) => byTurn.all(turnId).map(auditOut),
     byChat: (chatId, limit = 50) => byChat.all(chatId, limit).map(auditOut),
+    lastEraseAt: (convId) => lastErase.get(convId)?.at ?? null,
     prune: (beforeIso) => { prune.run(beforeIso); },
     /**
      * Đếm các lý do chặn sớm theo từng lý do.

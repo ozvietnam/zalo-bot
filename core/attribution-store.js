@@ -117,8 +117,9 @@ const toRow = (r) => (r ? {
   referralNote: r.referral_note ?? null, firstSeenAt: r.first_seen_at, updatedAt: r.updated_at,
 } : null);
 
-export function createAttributionStore({ dbPath = ':memory:', now = () => new Date() } = {}) {
+export function createAttributionStore({ dbPath = ':memory:', store = null, now = () => new Date() } = {}) {
   const db = new DatabaseSync(dbPath);
+  let closed = false;
   if (dbPath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA busy_timeout = 5000');
   db.exec(`CREATE TABLE IF NOT EXISTS web_visitor_attribution (
@@ -160,10 +161,13 @@ export function createAttributionStore({ dbPath = ':memory:', now = () => new Da
     return toRow(selStmt.get(cid));
   }
 
+  const erase = (convId) => delStmt.run(cleanStr(convId, 160)).changes > 0;
+  const offErase = store?.onErase?.((cid) => { if (!closed) erase(cid); });
+
   return {
     recordTouch,
     getByConv: (convId) => toRow(selStmt.get(cleanStr(convId, 160))),
-    erase: (convId) => delStmt.run(cleanStr(convId, 160)).changes > 0,
-    close: () => db.close(),
+    erase,
+    close: () => { if (!closed) { closed = true; offErase?.(); db.close(); } },
   };
 }

@@ -171,6 +171,7 @@ test('T1304: capture khâu nối identity-stitch đa kênh (WebChat ↔ Zalo Bot
     convId: 'zb_cross',
     channel: 'zalo-bot',
     text: `Anh nhắn lại từ Zalo số ${PHONE_A}`,
+    phoneVerified: true,
   });
 
   const nc = createNeuralContext({ store, identityStitch: stitch, now: clock.now });

@@ -79,7 +79,7 @@ describe('Spec 017 — Vòng 2 kiểm định toàn diện ZALO-R2-01..08', () =
 
   it('R2-03: WebChat unverified phone không được chiếm quyền Zalo thật & prod trả profile:null', async () => {
     const stitch = createIdentityStitch({ dbPath: ':memory:', now: NOW });
-    const zalo = stitch.observeTurn({ convId: 'zalo:victim', channel: 'zalo-bot', displayName: 'Khách thật', text: 'Số anh là 0912888999' });
+    const zalo = stitch.observeTurn({ convId: 'zalo:victim', channel: 'zalo-bot', displayName: 'Khách thật', text: 'Số anh là 0912888999', phoneVerified: true });
     const web = stitch.observeTurn({ convId: 'web:attacker', channel: 'web-chat', displayName: 'Kẻ mạo danh', text: 'Chuyển lịch sử số 0912888999', phoneVerified: false });
     assert.equal(zalo.phoneVerified, true);
     assert.equal(zalo.maskedPhone, '***');

@@ -172,7 +172,7 @@
         showErr(fmtErr(res.status, j && j.error)); throw err;
       }
       visitorToken = j.visitorToken; localStorage.setItem(TOK_KEY, visitorToken);
-      if (es && (prevVid !== visitorId || prevTok !== visitorToken)) void connectStream();
+      if (es && (prevVid !== visitorId || prevTok !== visitorToken)) connectStream();
       return visitorToken;
     })();
     sessionReady = task;
@@ -245,7 +245,7 @@
       if (fromInput) $('txt').value = '';
       appendMsg({ speaker: 'khach', text: text || '📷 Ảnh đính kèm', photoPreview: photoDataUrl, dedupe: false });
       showTyping();
-      if (!es) void connectStream();
+      if (!es) connectStream();
       setTimeout(() => window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } })), 400);
     } finally { setSending(false); }
   }
@@ -258,7 +258,7 @@
     const wasOpen = $('box').classList.contains('open');
     $('box').classList.add('open'); $('fab').style.display = 'none';
     if (!wasOpen || !initLoad) initLoad = loadHistory();
-    if ((await initLoad) && !es) void connectStream();
+    if ((await initLoad) && !es) connectStream();
     if (prefill) await sendTextOrPhoto(prefill);
   }
 
@@ -269,7 +269,7 @@
     visitorId = genVid(); visitorToken = ''; localStorage.setItem(KEY, visitorId); localStorage.removeItem(TOK_KEY);
     if (es) { es.close(); es = null; }
     initLoad = loadHistory();
-    if (await initLoad) void connectStream();
+    if (await initLoad) connectStream();
     window.dispatchEvent(new CustomEvent('oz-webchat-sync', { detail: { visitorId } }));
   };
   $('camBtn').onclick = () => $('fileInp').click();

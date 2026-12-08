@@ -164,7 +164,7 @@ describe('Spec 065 — Trí nhớ dài hạn >= 2 năm & khôi phục phiên li�
 
     const fbId = 'fb:page1:cust99';
     const mTurn = { updateKey: 'fb-1', channel: 'messenger', chatType: 'PRIVATE', event: 'message.text.received', chatId: fbId, userId: 'cust99', text: 'Chị muốn nhập đèn led nhà xưởng 200W tuyến Bằng Tường về TP.HCM, sđt chị 0912345678', receivedAt: clock.now().toISOString() };
-    h.stitch.observeTurn({ convId: fbId, channel: 'messenger', text: mTurn.text });
+    h.stitch.observeTurn({ convId: fbId, channel: 'messenger', text: mTurn.text, phoneVerified: true });
     await h.wiring.beforeEngine(fbId, mTurn);
     await h.engine.process(mTurn);
     await h.wiring.onTurnDone({ chatId: fbId, merged: mTurn, state: 'bot' });
@@ -176,7 +176,7 @@ describe('Spec 065 — Trí nhớ dài hạn >= 2 năm & khôi phục phiên li�
     // Sau 180 ngày, khách nhắn từ Zalo dùng cùng SĐT → tự hợp nhất ký ức 2 năm
     clock.tick(180 * 86_400_000);
     const zlId = 'zl_user_99';
-    h.stitch.observeTurn({ convId: zlId, channel: 'zalo-bot', text: 'Chị gửi lại sđt 0912345678 nhé' });
+    h.stitch.observeTurn({ convId: zlId, channel: 'zalo-bot', text: 'Chị gửi lại sđt 0912345678 nhé', phoneVerified: true });
     const zlTurn = { updateKey: 'zl-2', channel: 'zalo-bot', chatType: 'PRIVATE', event: 'message.text.received', chatId: zlId, userId: 'zl_user_99', text: 'Cho chị hỏi lại hàng lần trước', receivedAt: clock.now().toISOString() };
     await h.wiring.beforeEngine(zlId, zlTurn);
     const firstTurnSess = h.store.sessions.get(zlId, 86_400_000, clock.now().toISOString());
@@ -189,7 +189,7 @@ describe('Spec 065 — Trí nhớ dài hạn >= 2 năm & khôi phục phiên li�
     // Gộp kênh thứ 3 đã có mặt hàng riêng vào personId đã có targetRow → phải giữ đủ cả 2 mặt hàng
     const oaId = 'oa_user_88';
     h.ltm.recordTurnSummary({ convId: oaId, channel: 'zalo-oa', cauHoi: 'Chị nhập khẩu quạt ly tâm 300W', replyText: 'Dạ chị' });
-    h.stitch.observeTurn({ convId: oaId, channel: 'zalo-oa', text: 'SĐT chị 0912345678' });
+    h.stitch.observeTurn({ convId: oaId, channel: 'zalo-oa', text: 'SĐT chị 0912345678', phoneVerified: true });
     await h.wiring.beforeEngine(oaId, { updateKey: 'oa-2', channel: 'zalo-oa', chatType: 'PRIVATE', event: 'message.text.received', chatId: oaId, userId: 'oa_user_88', text: 'Kiểm tra giúp chị', receivedAt: clock.now().toISOString() });
     const oaRec = h.ltm.recall(oaId);
     assert.ok(oaRec?.items?.some((x) => /đèn led/i.test(x.tenHang || '')) && oaRec?.items?.some((x) => /quạt ly tâm/i.test(x.tenHang || '')), 'Hợp nhất vào targetRow sẵn có không được làm rơi mặt hàng từ kênh phụ');

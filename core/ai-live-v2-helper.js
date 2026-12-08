@@ -80,7 +80,7 @@ export function compressLiveSpeech(displayText, { maxWords = 45, companyPhones =
   const clauses = raw.split(/(?<=[.!?])\s+/).map((c) => c.trim()).filter(Boolean);
   const mand = clauses.find((c) => MANDATORY_LEGAL_RE.test(c));
   const picked = mand ? [mand, ...clauses.filter((c) => c !== mand).slice(0, 1)] : clauses.slice(0, 2);
-  let spoken = chuanHoaCauDoc(picked.join('. ') || raw);
+  let spoken = chuanHoaCauDoc(picked.map((x) => x.replace(/\.+$/, '')).filter(Boolean).join('. ') || raw).replace(/\.{2,}/g, '.');
   let words = spoken.split(/\s+/).filter(Boolean);
   if (words.length > maxWords) {
     if (mand && !MANDATORY_LEGAL_RE.test(words.slice(0, maxWords).join(' '))) {

@@ -107,7 +107,7 @@ export function renderPhanLoaiGiongQuyen({
     const duoiTg = canNoiTg ? `, ${/^(thời gian|cấp|mất)/i.test(tgCap) ? tgCap : `thời gian cấp ${tgCap}`}` : '';
     const tranCb = Math.max(70, 140 - duoiTg.length);
     if (cb.length > tranCb) cb = `${cb.slice(0, tranCb - 2)}…`;
-    cb = `${cb}${duoiTg}`;
+    cb = `${cb}${duoiTg}`.replace(/\b(Có thể):\s+/gi, '$1 ');
     lines.push(`• Lưu ý: ${cb}${cite(ccCs, ccCs?.chuaDoiChieu ? ', chưa đối chiếu bản gốc' : '')}`);
   }
 

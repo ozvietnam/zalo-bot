@@ -40,7 +40,7 @@ export function runZaloTurn({ u, config, engine, beforeEngine = null, onTurnDone
  * @param {(key:string, fn:()=>Promise<any>)=>Promise<any>} [o.runTask]  mặc định chạy thẳng;
  *   `server.js` truyền `runTask: (key, fn) => queue.run(key, fn)` (T019 — hàng đợi tuần tự theo convId).
  */
-export function createWebhookHandler({ config, channel, channels, engine, store, health, metrics = null, now = () => new Date(), runTask = (key, fn) => fn(), debug = false, log = console, khachOutboxSecret = null, khachApi = null, beforeEngine = null, onTurnDone = null } = {}) {
+export function createWebhookHandler({ config, channel, channels, engine, store, health, metrics = null, now = () => new Date(), runTask = (key, fn) => fn(), debug = false, log = console, khachOutboxSecret = null, khachApi = null, identityStitch = null, attributionStore = null, longTermMemory = null, onErase = null, beforeEngine = null, onTurnDone = null } = {}) {
   // Lỗi không lường được ở BẤT KỲ đâu trong handler: log rồi 500. Không để lọt ra ngoài thành
   // uncaughtException — một request hỏng là đủ giết bot. Request đã trả phản hồi thì chỉ log
   // (ghi header lần hai sẽ ném tiếp).
@@ -67,7 +67,7 @@ export function createWebhookHandler({ config, channel, channels, engine, store,
   }
 
   const webchatOrigin = String(config?.webchatPublicUrl || 'https://letan-web.uythacnhapkhau.com').trim().replace(/\/+$/, '');
-  const landingHtml = (existsSync(LANDING_PATH) ? readFileSync(LANDING_PATH, 'utf8') : FALLBACK_HTML).replaceAll('{{WEBCHAT_ORIGIN}}', webchatOrigin); const khachOutbox = createKhachOutboxWebhookHandler({ outboxSecret: khachOutboxSecret ?? config?.khachOutboxSecret ?? process.env.OZ_KHACH_OUTBOX_SECRET ?? '', store, khachApi, now, log });
+  const landingHtml = (existsSync(LANDING_PATH) ? readFileSync(LANDING_PATH, 'utf8') : FALLBACK_HTML).replaceAll('{{WEBCHAT_ORIGIN}}', webchatOrigin); const khachOutbox = createKhachOutboxWebhookHandler({ outboxSecret: khachOutboxSecret ?? config?.khachOutboxSecret ?? process.env.OZ_KHACH_OUTBOX_SECRET ?? '', store, identityStitch, attributionStore, longTermMemory, khachApi, onErase, now, log });
 
   return (req, res) => {
     try {

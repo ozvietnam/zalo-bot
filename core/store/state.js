@@ -40,6 +40,7 @@ export function sessionsTable(db) {
   const get = db.prepare('SELECT data, updated_at FROM sessions WHERE key = ?');
   const set = db.prepare(`INSERT INTO sessions (key, data, updated_at) VALUES (?, ?, ?)
     ON CONFLICT (key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`);
+  const del = db.prepare('DELETE FROM sessions WHERE key = ?');
   return {
     get(key, ttlMs, now) {
       const t = Date.parse(now);
@@ -50,6 +51,7 @@ export function sessionsTable(db) {
       return fromJson(r.data, {}) ?? {};
     },
     set: (key, data, now) => { set.run(key, toJson(data), now); },
+    delete: (key) => del.run(key).changes > 0,
   };
 }
 
