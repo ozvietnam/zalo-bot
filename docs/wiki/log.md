@@ -1,6 +1,6 @@
 # Nhật ký wiki
 
-> Cập nhật: 2026-12-09 · nhánh: 065-tri-nho-dai-han-2-nam-va-lien-mach-phien
+> Cập nhật: 2026-12-09 · commit: 1262d65
 > Cập nhật: 2026-12-07 · commit: 38d3a99
 > Cập nhật: 2026-12-07 · commit: 91521ea
 > Cập nhật: 2026-12-07 · commit: 686e37e
@@ -8,7 +8,9 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 065: Trí nhớ dài hạn `>= 2` năm (`730+` ngày), Khôi phục phiên `24h` & Đồng bộ 2 chiều `oz-khach-api` (`a48d591` → nhánh `065`)
+## 2026-12-09 — Spec 065: Trí nhớ dài hạn `>= 2` năm (`730+` ngày), Khôi phục phiên `24h` & Đồng bộ 2 chiều `oz-khach-api` (`PR #381` `1262d65`)
+
+- **Nghiệm thu & đồng bộ sổ sách:** Hợp nhất `PR #381` (`1262d65`), đóng `Issue #376` (hoàn tất đủ `062`–`064`), gắn ổ đĩa bền vững `/app/data` cho cụm `omnichannel` (`WEBCHAT_SECRET` + `SESSION_TTL_MS=86400000`), nâng cả `chatbot` lẫn `letan-web` lên `1262d65`, kiểm sống `layNguCanh` `345 ms` (`0` `AbortError`) và bổ sung `zalo-bot:long-term-memory-sqlite-wal` vào `docs/tech-radar.json`.
 
 - **Lý do:** Xử lý triệt để 5 nguyên nhân gốc khiến Quyên quên hội thoại sau vài chục phút / >2h (ca thật `"ấm tử sa"` -> `"pha trà"` lúc `10:30`–`16:46`), `public/webchat/widget.js` mất `visitorToken` `403`, `memory-summary` chỉ chạy WebChat `< 12` tin bị bỏ qua & bắt rác `"hóa chính ngạch"`, `khachApi.snapshotTimeoutMs = 40 ms` gây `AbortError`, và chưa có kho lưu trí nhớ dài hạn `>= 2` năm tách khỏi `sessions`.
 - **Thay đổi chính:** tạo `core/long-term-memory.js` (`240` dòng, `SQLite WAL`, `CONTINUITY_WINDOW_MS = 24h`, `LONG_TERM_RETENTION_MS = 730` ngày, hồi sinh lạnh `oz-khach-api`, xóa BVDLCN); vá `core/receptionist-brain.js` (`258` dòng), `core/quyen-soul.js` (`139` dòng), `core/memory-summary.js` (`150` dòng), `core/khach-api-adapter.js` (`267` dòng), `core/ai-live-v2-helper.js` (`177` dòng), `core/webchat-security.js` (`172` dòng), `public/webchat/widget.js` (`286` dòng), `core/personal-bridge-gateway.js` (`167` dòng), `services/omnichannel/channels-setup.js`, `services/omnichannel/server.js`, `services/webchat-demo/neural-wiring.js` (`199` dòng), `services/webchat-demo/server.js`, thêm TDD `test/core/long-term-memory-065.test.mjs` (`6/6`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/du-lieu.md`, `docs/wiki/nao-ai.md`, `docs/wiki/an-toan.md`, `docs/wiki/trien-khai-van-hanh.md`, `docs/wiki/tien-do.md`, `docs/wiki/log.md`.
