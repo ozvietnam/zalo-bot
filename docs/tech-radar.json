@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.1.0",
   "repo": "zalo-bot",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-03",
   "mission": "Sản phẩm Tinh Hoa Xuất Khẩu Thế Giới: Khung tác nhân hội thoại doanh nghiệp đa kênh 0-dependency (Node.js >=22.13 + node:sqlite), có một cửa gửi duy nhất (gate.js), người cầm phòng (handoff) và kiểm toán che PII tuyệt đối.",
   "invariants": [
     "0 thư viện ngoài (không NestJS/LangChain); mỗi tệp lõi gọn dưới 300 dòng theo Hiến pháp dự án",
