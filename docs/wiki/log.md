@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-09 · commit: cb68eb0
 > Cập nhật: 2026-12-09 · commit: 9ce2fac
 > Cập nhật: 2026-12-09 · commit: 1262d65
 > Cập nhật: 2026-12-07 · commit: 38d3a99
@@ -9,7 +10,12 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 066: Vá 2 P1 + 2 P2 + 2 P3 theo báo cáo QA Ca 58 (`9ce2fac` → nhánh `066`)
+## 2026-12-09 — Spec 067: Vá 2 P2 + 2 P3 theo báo cáo tái kiểm QA Ca 60 (`cb68eb0` → nhánh `067`)
+
+- **Lý do:** Đóng 2 điểm `P2` + 2 `P3` nhẹ từ báo cáo QA Ca 60 (`ozvietnam/oz-kiem-dinh @ de5c722`): `ERP_VAL_RE` bỏ lọt tiền tệ viết dính số (`500RMB`/`RMB500`/`300CNY`/`200NDT`) và sót đuôi `200` ở `"¥1200"`, `core/quyen-wit.js` chưa khóa hài hước khi khách hỏi nhãn hiệu/thương hiệu SHTT (như Gucci) & câu `wit-luong-xanh` còn nhắc `"tiền cà phê đứng chờ cảng"`, `"thôi ạ"`/`"không cần nữa"` kẹt `hs_lookup` khi `hasOpenQuestion=true`, và đồng bộ dấu vết `PR #383` (`cb68eb0`) trong wiki.
+- **Thay đổi chính:** vá `core/khach-api-adapter.js:24` (`267` dòng), `core/quyen-wit.js:6,21` (`145` dòng), `core/receptionist-brain.js:238` (`258` dòng); bổ sung TDD `test/core/qa-ca60-067.test.mjs:1` (`3/3`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,log,an-toan,nao-ai}.md`.
+
+## 2026-12-09 — Spec 066: Vá 2 P1 + 2 P2 + 2 P3 theo báo cáo QA Ca 58 (`PR #383` `cb68eb0`, đã triển khai sống)
 
 - **Lý do:** Đóng trọn các lỗi bảo mật và vận hành được `oz/oz-kiem-dinh` (`ozvietnam/oz-kiem-dinh @ f9e0044`) chỉ ra ở Ca 58: xóa BVDLCN chưa triệt để qua `/xoa-du-lieu` (`LIMIT 20` trong nhóm) và `XOA_DU_LIEU_BVDLCN` (`conv_id` dùng chung `khachId`, `sessions` `graph:*`/`ailive:*`, RAM `khachRoomState`/`triageByConv`), nguy cơ chiếm SĐT và rò trí nhớ 2 năm từ `zalo-bot`/`messenger`/`zalo-oa` chưa xác thực, câu lịch sự ngắn kẹt `hs_lookup`, chuỗi chứa `RMB`/`CNY`/`NDT` lọt qua `loaiTruongCamErp` gây `HTTP 400`, `StateGraph` bỏ sót `MFN` khi hỏi tiếp thuế, cùng các lỗi nhỏ ở `packs/hs/giong-quyen.js`/`core/ai-live-v2-helper.js`/`public/webchat/widget.js` và sai lệch số dòng wiki.
 - **Thay đổi chính:** nâng `core/store.js`, `core/store/records.js` (`lastEraseAt`), `core/store/state.js` (`sessions.delete`), `core/handoff-hoso.js`, `core/attribution-store.js` (`173` dòng), `core/long-term-memory.js` (`248` dòng), `core/identity-stitch.js` (`244` dòng), `core/khach-api-adapter.js` (`267` dòng), `core/webhook.js`, `services/webchat-demo/neural-wiring.js` (`199` dòng), `services/omnichannel/server.js` (`292` dòng), `core/receptionist-brain.js` (`258` dòng), `core/oz-state-graph.js` (`194` dòng), `packs/hs/giong-quyen.js` (`144` dòng), `core/ai-live-v2-helper.js` (`177` dòng), `public/webchat/widget.js` (`286` dòng); bổ sung bộ TDD `test/core/qa-ca58-066.test.mjs` (`6/6`), đồng bộ fixture chủ sở hữu hợp lệ (`phoneVerified: true`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log}.md`.
