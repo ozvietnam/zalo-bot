@@ -1,5 +1,5 @@
 // core/ai-live-bridge.js — Đầu nối HTTP POST /api/brain/ai-live-v1 (JSON) & /api/brain/ai-live-v2 (NDJSON 2 pha, T1303 + Spec 063).
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { chuanHoaCauDoc } from './giong-noi.js';
 import { redact, findLeak } from './redact.js';
 import { cheSdt, DEFAULT_COMPANY_PHONES } from './sdt.js';
@@ -10,6 +10,7 @@ const ROUTE_V1 = '/api/brain/ai-live-v1';
 const ROUTE_V2 = '/api/brain/ai-live-v2';
 const CHANNELS = new Set(['live', 'web-1-1']);
 const SAFE_TEXT = 'Dạ thông tin đang được bảo mật, em chuyển chuyên viên OZ hỗ trợ trực tiếp anh chị nhé.';
+const taoTurnId = () => `luot-${Array.from(randomBytes(10), (x) => String.fromCharCode(97 + (x % 26))).join('')}`;
 
 function sendJson(res, code, body) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -124,7 +125,7 @@ export function createAiLiveBridge({
     if (isRateLimited(phienKey)) return sendJson(res, 429, { ok: false, error: 'rate-limited' });
     if (typeof onAsk !== 'function') return sendJson(res, 503, { ok: false, error: 'brain-unavailable' });
 
-    const turnId = typeof b.turnId === 'string' && b.turnId.trim() ? b.turnId.trim().slice(0, 80) : `t-${now().getTime()}`;
+    const turnId = typeof b.turnId === 'string' && b.turnId.trim() ? b.turnId.trim().slice(0, 80) : taoTurnId();
     const lichSuPhien = Array.isArray(b.lichSuPhien) ? b.lichSuPhien.slice(-20) : [];
     let reflexLine = null;
     if (isV2) {
@@ -145,17 +146,19 @@ export function createAiLiveBridge({
       if (res.writableEnded) return;
       res.write(`${JSON.stringify({ phase: 'progress', turnId, message: sanitizeValue(String(message || ''), companyPhones), tools: Array.isArray(toolNames) ? toolNames.map(String) : [], elapsedMs: Math.max(0, Math.round(Number(elapsedMs) || 0)) })}\n`);
     } : undefined;
-    const emitDelta = isV2 ? ({ seq = 0, text = '', speechText = '' } = {}) => {
+    const emitDelta = isV2 ? ({ seq = 0, text = '', speechText = '', displayOnly = false } = {}) => {
       if (res.writableEnded) return;
       const safeText = sanitizeValue(String(text || ''), companyPhones);
-      if (safeText) res.write(`${JSON.stringify({ phase: 'delta', turnId, seq, text: safeText, speechText: speechText ? sanitizeValue(String(speechText), companyPhones) : compressLiveSpeech(safeText, { maxWords: 45, companyPhones }) })}\n`);
+      const isDisp = Boolean(displayOnly);
+      const rawSp = isDisp ? '' : (speechText ? sanitizeValue(String(speechText), companyPhones) : compressLiveSpeech(safeText, { maxWords: 45, companyPhones }));
+      if (safeText) res.write(`${JSON.stringify({ phase: 'delta', turnId, seq, text: safeText, speechText: rawSp, displayOnly: isDisp })}\n`);
     } : undefined;
 
     let raw;
     try {
       raw = await onAsk({
         hopDong: expectedContract, turnId, kenh, cauHoi, phienKey, lichSuPhien,
-        ...(isV2 ? { nguCanhKhach: b.nguCanhKhach ?? null, factKeyDaBiet: b.factKeyDaBiet ?? null, emitProgress, emitDelta } : {}),
+        ...(isV2 ? { nguCanhKhach: b.nguCanhKhach ?? null, factKeyDaBiet: b.factKeyDaBiet ?? null, streamDeltas: b.streamDeltas === true, emitProgress, emitDelta } : {}),
       });
     } catch (e) {
       if (!isV2) throw e;

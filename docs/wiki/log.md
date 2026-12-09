@@ -11,7 +11,12 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 069: Tích hợp Kit `#63` (`ai-live-v2` `< 8s`) & Kit `#60` (Lọc rác vi mô tầng 1 + Giờ Yên IANA DST) (`3cf9a45` → nhánh `069`)
+## 2026-12-09 — Spec 070: Khớp 1-1 luồng NDJSON 4 pha `streamDeltas: true` với `ai-live` (`PR #626 @ a9be5bc`) (`3508ab5` → nhánh `070`)
+
+- **Lý do:** Kho đối tác `oz/ai-live` vừa gộp `PR #626` (`a9be5bc`) gửi `streamDeltas: true` trong request `POST /api/brain/ai-live-v2`, yêu cầu `turnId` thuần chữ cái không chứa dãy `>= 8` số và tách từng câu `delta` kèm `displayOnly` để đọc TTS nối mạch 1 giọng Quyên.
+- **Thay đổi chính:** nâng `core/ai-live-bridge.js:128,152,158` (`212` dòng) truyền `streamDeltas: b.streamDeltas === true`, sinh `turnId` `luot-[a-z]{10}` mặc định và giữ nguyên `displayOnly`/`speechText: ''`; nâng `core/ai-live-v2-helper.js:145,168` (`190` dòng) phát `emitProgress` + tách câu `createSafeSentenceStreamer` + `chuanHoaCauDoc` khi `streamDeltas: true` (giữ mặc định 2 pha khi không gửi); bổ sung `test/core/ai-live-4pha-070.test.mjs:1` (`2/2`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log,nao-ai}.md`.
+
+## 2026-12-09 — Spec 069: Tích hợp Kit `#63` (`ai-live-v2` `< 8s`) & Kit `#60` (Lọc rác vi mô tầng 1 + Giờ Yên IANA DST) (`PR #386` `3508ab5`)
 
 - **Lý do:** Nhận bàn giao 2 bộ Kit từ `oz-deep-research` (`PR #69 @ c6bc9eb` & `PR #71 @ 9329358`) giải quyết dứt điểm 3 điểm nghẽn trên đường `ai-live-v2` (cổng `chatGraph` bị `!geminiKey && !opts?.duPhong` khóa chết trên prod, trần `4` khe thiếu công cụ pháp lý và prewarm chưa đón đầu văn bản) cùng bộ lọc rác vi mô trước SQLite WAL 730 ngày & kiểm giờ yên chuẩn DST.
 - **Thay đổi chính:** tạo `core/live-lifecycle-kit.js:1` (`220` dòng) và nối vào `core/ai-live-v2-helper.js:141,148` (`181` dòng), `core/ai-live-bridge.js:144` (`209` dòng), `core/quyen-parallel-tools.js:7` (`97` dòng), `core/quyen-tool-policy.js:66` (`229` dòng), `core/long-term-memory.js:154` (`253` dòng), `core/time.js:14` (`63` dòng), `services/omnichannel/server.js:91`, `services/webchat-demo/server.js:108`; bổ sung `test/core/kit-63-60-069.test.mjs:1` (`6/6`), đồng bộ `docs/ROADMAP.md` & `docs/wiki/{an-toan,tien-do,log,nao-ai}.md`.
