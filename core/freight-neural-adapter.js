@@ -1,5 +1,6 @@
-// core/freight-neural-adapter.js — Đầu nối tra cước qua MCP / oz-freight-api kèm fallback về lookupFreightRate (T1303).
+// core/freight-neural-adapter.js — Đầu nối tra cước qua MCP / oz-freight-api kèm fallback về lookupFreightRate (T1303 + Spec 071).
 import { redact } from './redact.js';
+import { normVi } from './text.js';
 import { lookupFreightRate } from '../packs/cskh/router.js';
 import { BIEU_CUOC } from '../packs/cskh/data.js';
 
@@ -32,6 +33,7 @@ function buildEvidence(unitPrice, totalVnd, raw, localEvidence = []) {
 
 const MODE_V2 = new Map([['road', 'land'], ['land', 'land'], ['sea', 'sea'], ['rail', 'rail'], ['air', 'air'], ['consol', 'consol'], ['all', 'all']]);
 const VALID_KINDS = new Set(['kg', 'cbm', 'min', 'general']);
+const FORMAL_FREIGHT_RE = /\b(?:chinh\s+ngach|to\s+khai|gom\s+cont)\b/;
 
 function parseRoutePair(safeParams) {
   const parts = String(safeParams.route || '').split(/\s*(?:->|→|—|-)\s*/).filter(Boolean);
@@ -75,6 +77,7 @@ export function createFreightNeuralAdapter({
   apiUrl = '',
   apiToken = '',
   mcpToolNames = ['tinh_cuoc_nhanh', 'oz_rates_tinh_nhanh', 'bao_cuoc_van_chuyen', 'tinh_cuoc_duong_bo'],
+  formalMinKg = 100,
   fetchImpl = fetch,
   timeoutMs = 5000,
   log = console,
@@ -96,6 +99,8 @@ export function createFreightNeuralAdapter({
       evidence: buildEvidence(local.unitPrice, local.totalVnd, local, local.evidence),
     });
     if (kg == null && cbm == null) return localResult();
+    const isFormal = Boolean(safeParams.isFormal) || FORMAL_FREIGHT_RE.test(normVi(`${safeParams.rawText || ''} ${safeParams.itemName || ''} ${safeParams.note || ''}`));
+    const allowLiveHttp = isFormal || cbm != null || (kg != null && kg >= formalMinKg);
 
     const { from, to } = parseRoutePair(safeParams);
     const mode = MODE_V2.get(String(safeParams.mode || '').toLowerCase()) || 'land';
@@ -118,7 +123,7 @@ export function createFreightNeuralAdapter({
       }
     }
 
-    if (baseUrl && typeof fetchImpl === 'function') {
+    if (allowLiveHttp && baseUrl && typeof fetchImpl === 'function') {
       try {
         const headers = { 'Content-Type': 'application/json' };
         if (token) headers.Authorization = /^Bearer\s+/i.test(token) ? token : `Bearer ${token}`;

@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-09 · commit: de3367e
 > Cập nhật: 2026-12-09 · commit: d75f32e
 > Cập nhật: 2026-12-09 · commit: cb68eb0
 > Cập nhật: 2026-12-09 · commit: 9ce2fac
@@ -11,7 +12,12 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 070: Khớp 1-1 luồng NDJSON 4 pha `streamDeltas: true` với `ai-live` (`PR #626 @ a9be5bc`) (`3508ab5` → nhánh `070`)
+## 2026-12-09 — Spec 071: Phân ngưỡng cước Phương án B (`< 100 kg` bảng tĩnh, `>= 100 kg` / chính ngạch gọi `oz-freight-api` v2) (`de3367e` → nhánh `071`)
+
+- **Lý do:** Thực thi quyết định Đèn Đỏ của CEO Anh Thắng cho `Spec 068` (`oz/oz-infra-codex`): giữ bảng tĩnh `local-table` (`BIEU_CUOC`, `25 kg` QC→HN = `641.250 đ`) cho đơn lẻ `< 100 kg` thường, chỉ gọi sống `OZ_RATES_URL` (`POST /api/mcp/tinh-nhanh` hợp đồng `2026-12-v2` có phí hải quan `500.000 đ`) khi `>= 100 kg`, `volumeCbm > 0` hoặc khách hỏi chính ngạch / gom cont.
+- **Thay đổi chính:** nâng `core/freight-neural-adapter.js:88-126` (`150` dòng `< 160`) thêm `formalMinKg = 100` & `FORMAL_FREIGHT_RE` trên `normVi`; truyền `isFormal` và `rawText` qua `packs/cskh/router.js:105,132,137` (`218` dòng), `packs/cskh/neural-hook.js:23` (`116` dòng) và `core/oz-state-graph.js:85,95,185` (`194` dòng); bổ sung TDD `test/core/freight-option-b-071.test.mjs:1` (`6/6`), cập nhật `test/core/freight-v2-adapter-068.test.mjs:47` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{nao-ai,tien-do,log}.md`.
+
+## 2026-12-09 — Spec 070: Khớp 1-1 luồng NDJSON 4 pha `streamDeltas: true` với `ai-live` (`PR #626 @ a9be5bc`) (`3508ab5` → `PR #387` `de3367e`)
 
 - **Lý do:** Kho đối tác `oz/ai-live` vừa gộp `PR #626` (`a9be5bc`) gửi `streamDeltas: true` trong request `POST /api/brain/ai-live-v2`, yêu cầu `turnId` thuần chữ cái không chứa dãy `>= 8` số và tách từng câu `delta` kèm `displayOnly` để đọc TTS nối mạch 1 giọng Quyên.
 - **Thay đổi chính:** nâng `core/ai-live-bridge.js:128,152,158` (`212` dòng) truyền `streamDeltas: b.streamDeltas === true`, sinh `turnId` `luot-[a-z]{10}` mặc định và giữ nguyên `displayOnly`/`speechText: ''`; nâng `core/ai-live-v2-helper.js:145,168` (`190` dòng) phát `emitProgress` + tách câu `createSafeSentenceStreamer` + `chuanHoaCauDoc` khi `streamDeltas: true` (giữ mặc định 2 pha khi không gửi); bổ sung `test/core/ai-live-4pha-070.test.mjs:1` (`2/2`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{an-toan,tien-do,log,nao-ai}.md`.

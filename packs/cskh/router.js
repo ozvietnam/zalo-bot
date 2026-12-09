@@ -102,7 +102,7 @@ const RE_ESCALATE_N3 = /\b(phuc tap qua|kho qua|so bi lua|lam giup tron goi)\b/;
 const RE_TIER2_HANDOFF = /\b(khoa tai khoan|bi khoa|dong bang|khong xac thuc|alipay|tham dinh xuong|kiem tra nha may|factory audit|doc quyen mau ma)\b/;
 const RE_TIER2 = /\b(tim.*bang (?:hinh )?anh|hinh anh tren (?:1688|taobao)|tu khoa tieng trung|tieng trung la|dich tu khoa|dau trau|nguon uy tin|xuong uy tin|shop uy tin|loc xuong|tranh bi lua|phan biet.*thuong mai|thuong mai trung gian|dich tu dong|dich trang web|tien ich dat hang|cam nang|tu mua hang|tu tim nguon)\b/;
 
-const RE_TIER1_FREIGHT = /(?:\b(?:cuoc|van chuyen|gia ship|duong bo|duong bien|tieu ngach|fcl|container|ddp|mac ca|giam cuoc|gia dai ly|chiet khau)\b|(?<![\d.,])\d+(?:[.,]\d+)?\s*(?:kg|kilo|cbm|m3|khoi|tan)\b)/;
+const RE_TIER1_FREIGHT = /(?:\b(?:cuoc|van chuyen|gia ship|duong bo|duong bien|tieu ngach|fcl|container|ddp|mac ca|giam cuoc|gia dai ly|chiet khau|gom cont)\b|(?<![\d.,])\d+(?:[.,]\d+)?\s*(?:kg|kilo|cbm|m3|khoi|tan)\b)/;
 const RE_TIER1_PLATFORM = /\b(san nao|trang nao|1688|taobao|tmall|alibaba|mua si.*o dau|mua le.*o dau|hang hieu.*o dau|xem o dau|xem o san)\b/;
 const RE_WEB_GREETING = /^(?:xin chao|chao(?:\s+(?:em|anh|chi|shop|ad|oz|ban))?|hello|hi|alo|tu van(?:\s+giup.*)?|ben minh (?:co|lam) dich vu gi)(?:\s+(?:a|nhe|nha))?$/;
 
@@ -129,12 +129,12 @@ export function parseFreightParams(rawText, allowPhones = DEFAULT_COMPANY_PHONES
   const isDangerous = /\b(hoa chat|nguy hiem|pin lithium|pin nang luong|de chay|tuoi song|bao quan lanh)\b/.test(t);
   const isBargain = /\b(bot gia|giam cuoc|mac ca|gia dai ly|chiet khau)\b/.test(t);
 
-  const itemMatch = /(?:nhập|chuyển|báo\s+giá|lô|hàng|nhap|chuyen|bao\s+gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tấn|tan|m3|khối|khoi)\s+)?([^\n,;?!]{2,40}?)(?=\s+(?:từ|tu|quảng\s+châu|quang\s+chau|bằng\s+tường|bang\s+tuong|đông\s+hưng|dong\s+hung|trung\s+quốc|trung\s+quoc|về|ve|đi|di|bao\s+nhiêu|bao\s+nhieu|giá|gia|chính\s+ngạch|chinh\s+ngach)\b|$)/iu.exec(String(rawText ?? '').normalize('NFC'));
+  const itemMatch = /(?:nhập|chuyển|báo\s+giá|lô|hàng|nhap|chuyen|bao\s+gia|lo|hang)\s+(?:\d+(?:[.,]\d+)?\s*(?:kg|tấn|tan|m3|khối|khoi)\s+)?([^\n,;?!]{2,40}?)(?=\s+(?:từ|tu|quảng\s+châu|quang\s+chau|bằng\s+tường|bang\s+tuong|đông\s+hưng|dong\s+hung|trung\s+quốc|trung\s+quoc|về|ve|đi|di|bao\s+nhiêu|bao\s+nhieu|giá|gia|chính\s+ngạch|chinh\s+ngach|mở\s+tờ\s+khai|mo\s+to\s+khai|tờ\s+khai|to\s+khai|gom\s+cont)\b|$)/iu.exec(String(rawText ?? '').normalize('NFC'));
   const rawItem = itemMatch ? itemMatch[1].trim() : null;
   const itemName = rawItem ? (cheSdt(rawItem, { allowPhones }).replace(/\s*\*+$/, '').trim() || null) : null;
 
   return {
-    weightKg, volumeCbm, origin, dest, route: `${origin} - ${dest}`, mode, itemName, isFcl, isDdp, isDangerous, isBargain,
+    weightKg, volumeCbm, origin, dest, route: `${origin} - ${dest}`, mode, itemName, isFcl, isDdp, isDangerous, isBargain, isFormal: /\b(?:chinh\s+ngach|to\s+khai|gom\s+cont)\b/.test(t),
     isLargeOrSpecial: isLargeWeight || isLargeCbm || isFcl || isDdp || isDangerous || isBargain,
   };
 }
