@@ -30,35 +30,47 @@ function buildEvidence(unitPrice, totalVnd, raw, localEvidence = []) {
     .filter((x) => x !== undefined && x !== null);
 }
 
+const MODE_V2 = new Map([['road', 'land'], ['land', 'land'], ['sea', 'sea'], ['rail', 'rail'], ['air', 'air'], ['consol', 'consol'], ['all', 'all']]);
+const VALID_KINDS = new Set(['kg', 'cbm', 'min', 'general']);
+
+function parseRoutePair(safeParams) {
+  const parts = String(safeParams.route || '').split(/\s*(?:->|→|—|-)\s*/).filter(Boolean);
+  return {
+    from: safeParams.origin || parts[0] || 'Guangzhou',
+    to: safeParams.dest || parts[1] || 'Hanoi',
+  };
+}
+
 function normalizeRemote(raw, source, params, local) {
   if (!raw || typeof raw !== 'object' || raw.ok === false || raw.isError) return null;
   const d = raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) ? { ...raw, ...raw.data } : raw;
+  const kg = firstPosNum(params?.weightKg), cbm = firstPosNum(params?.volumeCbm);
+  const qty = kg ?? cbm, isCbmOnly = cbm != null && kg == null;
   let unitPrice = firstPosNum(d.unitPrice, d.unitPriceVnd, d.donGia, d.donGiaVnd, d.rate);
   let totalVnd = firstPosNum(d.totalVnd, d.total, d.tongCuoc, d.tongTien, d.thanhTien, d.totalPrice);
-  const qty = firstPosNum(params?.weightKg, params?.volumeCbm);
+  let opt = null;
 
+  if (unitPrice == null && totalVnd == null && (Array.isArray(d.options) || d.de_xuat_nhanh)) {
+    const fast = d.de_xuat_nhanh?.re_nhat || d.de_xuat_nhanh?.can_bang || null;
+    opt = (fast?.carrier && Array.isArray(d.options) ? d.options.find((o) => o?.carrier === fast.carrier) : null) || d.options?.[0] || fast;
+    unitPrice = firstPosNum(isCbmOnly ? opt?.don_gia_cbm_vnd : opt?.don_gia_kg_vnd, opt?.don_gia_kg_vnd, opt?.don_gia_cbm_vnd);
+    totalVnd = firstPosNum(opt?.total_price_vnd, fast?.total_price_vnd);
+  }
   if (totalVnd == null && unitPrice != null && qty != null) totalVnd = Math.round(unitPrice * qty);
   if (unitPrice == null && totalVnd != null) unitPrice = qty != null ? Math.round(totalVnd / qty) : (local.unitPrice ?? null);
   if (unitPrice == null && totalVnd == null) return null;
 
-  const fallbackKind = local.kind !== 'general'
-    ? local.kind
-    : (params?.volumeCbm != null && params?.weightKg == null ? 'cbm' : 'kg');
-  const kind = typeof d.kind === 'string' && d.kind ? d.kind : fallbackKind;
-  const tierLabel = d.tierLabel ?? d.bacCuoc ?? d.tier ?? local.tierLabel ?? null;
+  const fallbackKind = isCbmOnly ? 'cbm' : (local.kind === 'min' && unitPrice === totalVnd ? 'min' : 'kg');
+  const kind = VALID_KINDS.has(d.kind) ? d.kind : fallbackKind;
+  const tierLabel = d.tierLabel ?? d.bacCuoc ?? d.tier ?? (opt?.carrier ? `${opt.carrier}${opt.total_days ? ` (~${opt.total_days} ngày)` : ''}` : local.tierLabel ?? null);
 
   return {
-    ok: true,
-    source,
-    kind,
-    unitPrice,
-    totalVnd,
-    tierLabel,
+    ok: true, source, kind, unitPrice, totalVnd, tierLabel,
     evidence: buildEvidence(unitPrice, totalVnd, raw, local.evidence),
   };
 }
 
-/** Tạo đầu nối cước rút-cắm: ưu tiên MCP -> HTTP oz-freight-api -> bảng cước tĩnh local. */
+/** Tạo đầu nối cước rút-cắm: ưu tiên MCP -> HTTP oz-freight-api v1/v2 -> bảng cước tĩnh local. */
 export function createFreightNeuralAdapter({
   apiUrl = '',
   apiToken = '',
@@ -73,13 +85,25 @@ export function createFreightNeuralAdapter({
   async function quote(params = {}, ctx = {}) {
     const safeParams = params && typeof params === 'object' ? params : {};
     const local = lookupFreightRate(safeParams);
+    const kg = firstPosNum(safeParams.weightKg), cbm = firstPosNum(safeParams.volumeCbm);
+    const localResult = () => ({
+      ok: true,
+      source: 'local-table',
+      kind: local.kind,
+      unitPrice: local.unitPrice,
+      totalVnd: local.totalVnd,
+      tierLabel: local.tierLabel,
+      evidence: buildEvidence(local.unitPrice, local.totalVnd, local, local.evidence),
+    });
+    if (kg == null && cbm == null) return localResult();
+
+    const { from, to } = parseRoutePair(safeParams);
+    const mode = MODE_V2.get(String(safeParams.mode || '').toLowerCase()) || 'land';
     const payload = {
-      route: safeParams.route,
-      origin: safeParams.origin,
-      dest: safeParams.dest,
-      mode: safeParams.mode,
-      weightKg: safeParams.weightKg ?? null,
-      volumeCbm: safeParams.volumeCbm ?? null,
+      route: safeParams.route, origin: safeParams.origin, dest: safeParams.dest, from, to, mode,
+      weightKg: safeParams.weightKg ?? null, volumeCbm: safeParams.volumeCbm ?? null,
+      weight_kg: kg ?? Math.round(cbm * 333 * 10) / 10,
+      volume_cbm: cbm ?? Number((kg / 333).toFixed(3)),
       itemType: safeParams.itemName || 'hàng tổng hợp',
     };
 
@@ -114,15 +138,7 @@ export function createFreightNeuralAdapter({
       }
     }
 
-    return {
-      ok: true,
-      source: 'local-table',
-      kind: local.kind,
-      unitPrice: local.unitPrice,
-      totalVnd: local.totalVnd,
-      tierLabel: local.tierLabel,
-      evidence: buildEvidence(local.unitPrice, local.totalVnd, local, local.evidence),
-    };
+    return localResult();
   }
 
   return { quote };
