@@ -141,11 +141,21 @@ export function createAiLiveBridge({
       res.flushHeaders?.();
     }
 
+    const emitProgress = isV2 ? ({ message = '', toolNames = [], elapsedMs = 0 } = {}) => {
+      if (res.writableEnded) return;
+      res.write(`${JSON.stringify({ phase: 'progress', turnId, message: sanitizeValue(String(message || ''), companyPhones), tools: Array.isArray(toolNames) ? toolNames.map(String) : [], elapsedMs: Math.max(0, Math.round(Number(elapsedMs) || 0)) })}\n`);
+    } : undefined;
+    const emitDelta = isV2 ? ({ seq = 0, text = '', speechText = '' } = {}) => {
+      if (res.writableEnded) return;
+      const safeText = sanitizeValue(String(text || ''), companyPhones);
+      if (safeText) res.write(`${JSON.stringify({ phase: 'delta', turnId, seq, text: safeText, speechText: speechText ? sanitizeValue(String(speechText), companyPhones) : compressLiveSpeech(safeText, { maxWords: 45, companyPhones }) })}\n`);
+    } : undefined;
+
     let raw;
     try {
       raw = await onAsk({
         hopDong: expectedContract, turnId, kenh, cauHoi, phienKey, lichSuPhien,
-        ...(isV2 ? { nguCanhKhach: b.nguCanhKhach ?? null, factKeyDaBiet: b.factKeyDaBiet ?? null } : {}),
+        ...(isV2 ? { nguCanhKhach: b.nguCanhKhach ?? null, factKeyDaBiet: b.factKeyDaBiet ?? null, emitProgress, emitDelta } : {}),
       });
     } catch (e) {
       if (!isV2) throw e;

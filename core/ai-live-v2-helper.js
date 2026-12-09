@@ -9,6 +9,7 @@ import { buildReflexFrame, detectAffectState, computeWitLevel } from './quyen-wi
 import { buildQuyenSystemHeader } from './quyen-persona.js';
 import { currentTenant } from './cache-singleflight.js';
 import { createChatGraphAdapter } from './chat-graph-adapter.js';
+import { compressKeepingMandatory, selectLiveToolBudget } from './live-lifecycle-kit.js';
 
 const FORBIDDEN_LIVE_KEY_RE = /^(?:__proto__|constructor|prototype|priceCny|rmb|orderLedger|tk131|tk331|noteNoiBo|rawPhone|cccd|passport)$/i;
 const MANDATORY_LEGAL_RE = /đã hết hiệu lực|đang tạm ngưng hiệu lực/i;
@@ -85,11 +86,10 @@ export function compressLiveSpeech(displayText, { maxWords = 45, companyPhones =
   if (words.length > maxWords) {
     if (mand && !MANDATORY_LEGAL_RE.test(words.slice(0, maxWords).join(' '))) {
       const sub = mand.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
-      const mandPart = sub.find((p) => MANDATORY_LEGAL_RE.test(p)) || mand;
-      spoken = chuanHoaCauDoc(mandPart);
+      spoken = chuanHoaCauDoc(compressKeepingMandatory(sub.find((p) => MANDATORY_LEGAL_RE.test(p)) || mand, maxWords));
       words = spoken.split(/\s+/).filter(Boolean);
     }
-    if (words.length > maxWords) spoken = words.slice(0, maxWords).join(' ').replace(/[,:;.\-]+$/, '');
+    if (words.length > maxWords) spoken = compressKeepingMandatory(spoken, maxWords).replace(/[,:;.\-]+$/, '');
   }
   const safe = cheSdt(redact(spoken), { allowPhones: companyPhones }).trim();
   return !safe || findLeak(safe) ? chuanHoaCauDoc(SAFE_LIVE_TEXT) : safe;
@@ -128,7 +128,7 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     return { ...frame, xungHo: toAsciiXungHo(frame.xungHo) };
   }
 
-  async function onAsk({ hopDong = 'ai-live-v1', kenh = 'live', cauHoi = '', phienKey = 'anon', lichSuPhien = [], nguCanhKhach = null, factKeyDaBiet = null } = {}) {
+  async function onAsk({ hopDong = 'ai-live-v1', kenh = 'live', cauHoi = '', phienKey = 'anon', lichSuPhien = [], nguCanhKhach = null, factKeyDaBiet = null, emitDelta = null, emitProgress = null } = {}) {
     const ctxSan = sanitizeLiveBriefing({ nguCanhKhach, factKeyDaBiet, companyPhones });
     const { sessKey, sess, msgs, xh, ltmPrompt } = resolveSessionState(phienKey, cauHoi, lichSuPhien, ctxSan);
     const histCtx = msgs.slice(-6).filter((m) => m.text.trim()).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${m.text}`).join('\n');
@@ -137,17 +137,21 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     const hsSession = { hasOpenQuestion: Boolean(sess.choBoSung), lastHs: sess.last?.maHs || null, xungHoKhach: xh || null, recentWitIds: sess.recentWitIds || [] };
     const dec = await receptionBrain.decide({ text: cauHoi, recentMessages: msgs, hsSession, contextText, channel: ch, companyPhones });
     const lockedXh = dec.xungHoKhach || xh || null;
+    const budget = selectLiveToolBudget(cauHoi, { hopDong, intent: dec.intent, chatGraphEnabled: Boolean(chatGraph), hasImage: false });
     let out = { vanBanHienThi: dec.reply || 'Dạ em đã ghi nhận câu hỏi ạ, anh/chị nhắn rõ mặt hàng hoặc nhu cầu giúp em nhé!', loai: dec.intent || 'chat_le_tan', congCu: [], bangChungCongCu: dec.evidence || [], state: dec.intent === 'handoff_staff' ? 'human' : 'bot', chuyenNguoi: dec.intent === 'handoff_staff', chuDe: dec.intent || 'chat' };
-    if (chatGraph && (dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && hopDong === 'ai-live-v2' && !geminiKey && !opts?.duPhong) {
+    if (chatGraph && (dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && hopDong === 'ai-live-v2' && budget.useChatGraph) {
       const gRes = await chatGraph.runTurn({ threadId: phienKey, userMessage: cauHoi, channel: kenh, honorific: lockedXh, resumeValue: ctxSan.facts });
       out = { vanBanHienThi: gRes.replyText, loai: dec.intent, congCu: gRes.toolCalls.map((c) => c.name), bangChungCongCu: gRes.evidence, state: gRes.status === 'HANDOFF' ? 'human' : 'bot', chuyenNguoi: gRes.status === 'HANDOFF', chuDe: 'hs' };
     } else if ((dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && (geminiKey || opts?.duPhong)) {
+      const wantStream = Boolean(opts?.streamDeltas);
+      if (wantStream && hopDong === 'ai-live-v2' && budget.targets?.length) emitProgress?.({ message: 'Đang tra cứu Cổng OZ', toolNames: budget.targets.map((t) => t.name) });
       const res = await agentLoop.run({
         text: cauHoi, mcp, recentMessages: msgs, knowledgeNotes: dec.knowledgeNotes || [], contextText,
         personaPrompt: dec.personaPrompt || buildQuyenSystemHeader({ channel: ch, customerHonorific: lockedXh }), nowIso: now().toISOString(), companyPhones,
-        honorific: lockedXh, maxToolsPerTurn: hopDong === 'ai-live-v2' ? 4 : 6,
+        honorific: lockedXh, maxToolsPerTurn: budget.maxToolsPerTurn, speculativeFreeTools: opts?.speculativeFreeTools ?? (hopDong === 'ai-live-v2'),
         tenantId: currentTenant()?.tenantId || opts?.tenantId || env?.OZ_TENANT_ID || 'oz-vn',
       });
+      if (wantStream && hopDong === 'ai-live-v2' && res.replyText) emitDelta?.({ seq: 0, text: res.replyText });
       out = { vanBanHienThi: res.replyText, loai: dec.intent, congCu: res.toolCalls.map((c) => c.name), bangChungCongCu: res.evidence, state: 'bot', chuyenNguoi: false, chuDe: 'hs' };
     } else if (dec.intent === 'cskh_rule' && cskhRef?.current) {
       let memSess = { ...sess };

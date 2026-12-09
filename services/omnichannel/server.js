@@ -10,7 +10,7 @@ import { createHandoff } from '../../core/handoff.js';
 import { createEngine } from '../../core/engine.js';
 import { createQueue } from '../../core/queue.js';
 import { loadPacks, createRegistry } from '../../core/registry.js';
-import { createMcpClient } from '../../core/mcp.js';
+import { createMcpClient, MCP_PROTOCOL_2026 } from '../../core/mcp.js';
 import { createDebouncer } from '../../core/debounce.js';
 import { createIdentityStitch } from '../../core/identity-stitch.js';
 import { createMemorySummary } from '../../core/memory-summary.js';
@@ -88,7 +88,7 @@ export async function createOmnichannelApp(opts = {}) {
     },
   });
 
-  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : {
+  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN, protocolVersion: env.OZ_MCP_PROTOCOL || MCP_PROTOCOL_2026 }) : {
     async listTools() { return []; },
     async callTool() { return { ok: false, error: 'mcp-not-configured' }; },
   });

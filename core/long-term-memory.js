@@ -6,6 +6,7 @@ import { cheSdt, looksLikeHsCode, DEFAULT_COMPANY_PHONES } from './sdt.js';
 import { normVi } from './text.js';
 import { resolveConversationHonorific } from './quyen-soul.js';
 import { chuanKenhKhachApi } from './khach-api-adapter.js';
+import { filterMicroConversationNoise } from './live-lifecycle-kit.js';
 
 export const LONG_TERM_RETENTION_MS = 730 * 86_400_000;
 export const CONTINUITY_WINDOW_MS = 24 * 3600_000;
@@ -204,13 +205,16 @@ export function createLongTermMemory({ dbPath = ':memory:', retentionMs = LONG_T
     if (!chatId) return null;
     const nowIso = now().toISOString(), channel = merged?.channel || (chatId.startsWith('fb:') ? 'messenger' : chatId.startsWith('oa:') ? 'zalo-oa' : 'web-chat');
     const st = state || handoff?.stateOf?.(chatId) || (merged?.isEcho ? 'human' : 'bot'), sess = store?.sessions?.get?.(chatId, sessionTtlMs, nowIso) || {};
+    const isEcho = Boolean(merged?.isEcho), isHuman = isEcho || st === 'human';
+    const isNoise = filterMicroConversationNoise([{ cuocId: chatId, text: merged?.text || merged?.caption || '', hasPhoto: Boolean(merged?.photoUrl), hasAudio: Boolean(merged?.voiceUrl), isEcho, isCommentMarker: Boolean(merged?.isCommentMarker), isHumanStaff: st === 'human', nguon: isEcho ? 'human' : (isHuman ? 'khach' : 'bot') }]).kept.length === 0;
+    if (isNoise && !OPEN_KEYS.some((k) => sess[k] != null) && !isHuman) return null;
     const customer = store?.customers?.get?.(chatId) || null, recent = store?.messages?.recent?.(chatId, 20) || [];
     const corpus = [merged?.text || merged?.caption || '', ...recent.filter((m) => m.speaker === 'khach').slice(-6).map((m) => m.text)].filter(Boolean).join('\n');
-    const row = saveRecord({ convId: chatId, channel, khachId: khachRoomState?.get?.(chatId)?.nguCanh?.khachId || null, extracted: extractFacts(corpus, sess, customer), sess: OPEN_KEYS.some((k) => sess[k] != null) ? sess : null, openTs: nowIso, nowIso });
+    const row = isNoise ? null : saveRecord({ convId: chatId, channel, khachId: khachRoomState?.get?.(chatId)?.nguCanh?.khachId || null, extracted: extractFacts(corpus, sess, customer), sess: OPEN_KEYS.some((k) => sess[k] != null) ? sess : null, openTs: nowIso, nowIso });
     const summaryText = row?.summary_text || '';
     if (summaryText && identityStitch?.updateSummary) { try { identityStitch.updateSummary(chatId, summaryText); } catch (e) { log?.warn?.('[ltm] stitch:', mask(e?.message, 120)); } }
     if (!khachApi?.bat || st === 'blocked') return null;
-    const room = khachRoomState?.get?.(chatId) || {}, isEcho = Boolean(merged?.isEcho), isHuman = isEcho || st === 'human';
+    const room = khachRoomState?.get?.(chatId) || {};
     const lastBot = isHuman ? '' : ([...recent].reverse().find((m) => m.speaker === 'bot')?.text || '');
     const facts = cleanJsonObj(row?.facts_json, {}) || {};
     const r = await khachApi.capNhatLuot({
@@ -231,6 +235,7 @@ export function createLongTermMemory({ dbPath = ':memory:', retentionMs = LONG_T
   }
   function recordTurnSummary({ convId, channel = 'ai-live', cauHoi = '', replyText = '', xungHo = null, facts = null } = {}) {
     if (!convId) return null;
+    if (filterMicroConversationNoise([{ cuocId: String(convId), text: cauHoi }]).kept.length === 0 && !xungHo && !facts?.ma_hs) return null;
     const nowIso = now().toISOString(), ext = extractFacts(`${cauHoi}\n${replyText}`, xungHo ? { xungHoKhach: xungHo } : null, null);
     if (facts && typeof facts === 'object' && facts.ma_hs) ext.items.push({ maHs: facts.ma_hs, ...(facts.ten_hang ? { tenHang: facts.ten_hang } : {}) });
     const row = saveRecord({ convId: String(convId), channel, extracted: ext, nowIso });
