@@ -73,7 +73,7 @@ export async function createWebchatDemoApp(opts = {}) {
     capAllDay: opts.capAllDay ?? 5000,
     capVoiceDay,
     voiceReplies,
-    dataDir,
+    dataDir: dataDir === ':memory:' ? '/tmp' : dataDir,
     rateLimitPerMin: 30,
     dangTraSauMs: 1500,
     cauTamSauMs: 60_000,

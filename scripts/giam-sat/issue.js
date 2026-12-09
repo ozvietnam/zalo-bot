@@ -10,7 +10,7 @@ const MAX_ISSUE_MOI_NGAY = 5;
 
 const GH_API = 'https://api.github.com';
 
-async function gh(path, opts = {}) {
+export async function gh(path, opts = {}) {
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (!token) throw new Error('Thiếu GITHUB_TOKEN env');
   const r = await fetch(`${GH_API}${path}`, {
