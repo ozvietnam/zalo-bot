@@ -82,7 +82,7 @@ export function createOzStateGraph({
     return { itemName: top?.nameVi || top?.tenHang || text.slice(0, 60), resolvedHs8: hs && hs.replace(/\D/g, '').length >= 8 ? hs : null, nextAction: r.nextAction || null, evidence: [r] };
   }
 
-  async function fanOutToolsN5({ hs8, origin, itemName, facts, isFollowUpTax }) {
+  async function fanOutToolsN5({ hs8, origin, itemName, facts, isFollowUpTax, rawText = '' }) {
     const reqs = [];
     if (mcp?.callTool) {
       reqs.push(mcp.callTool('tra_thue', { maHs: hs8, xuatXu: origin }).then((r) => ({ name: 'tra_thue', args: { maHs: hs8, xuatXu: origin }, tier: 'mien_phi', ok: r?.ok !== false, result: stripUnverifiedAiBlocks(r) })).catch(() => null));
@@ -92,7 +92,7 @@ export function createOzStateGraph({
       }
     }
     if (!isFollowUpTax && freightAdapter?.quote && (facts.weightKg || facts.volumeCbm)) {
-      reqs.push(freightAdapter.quote({ weightKg: facts.weightKg, volumeCbm: facts.volumeCbm, itemName }, {}).then((r) => ({ name: 'bao_cuoc_van_chuyen', args: {}, tier: 'mien_phi', ok: true, result: stripUnverifiedAiBlocks(r) })).catch(() => null));
+      reqs.push(freightAdapter.quote({ weightKg: facts.weightKg, volumeCbm: facts.volumeCbm, itemName, rawText }, {}).then((r) => ({ name: 'bao_cuoc_van_chuyen', args: {}, tier: 'mien_phi', ok: true, result: stripUnverifiedAiBlocks(r) })).catch(() => null));
     }
     const done = (await Promise.all(reqs)).filter(Boolean);
     return { traces: done, toolCalls: done.map((x) => ({ name: x.name, args: x.args, tier: x.tier })) };
@@ -182,7 +182,7 @@ export function createOzStateGraph({
     }
 
     // N5 -> N6 -> N7: Quạt song song Promise.all, kiểm chứng 0-token & lưu Checkpoint
-    const { traces, toolCalls } = await fanOutToolsN5({ hs8: cp.resolvedHs8, origin: cp.origin, itemName: cp.itemName, facts: cp.facts, isFollowUpTax });
+    const { traces, toolCalls } = await fanOutToolsN5({ hs8: cp.resolvedHs8, origin: cp.origin, itemName: cp.itemName, facts: cp.facts, isFollowUpTax, rawText: cleanMsg });
     const { replyText, evidence } = formatCompletedN6({ text: cleanMsg, hs8: cp.resolvedHs8, itemName: cp.itemName, isFollowUpTax, traces, extraEv: [...(cls.evidence || []), ...cp.evidence], honorific: lockedXh });
     cp.pendingInterrupt = null;
     cp.evidence = evidence.slice(-8);

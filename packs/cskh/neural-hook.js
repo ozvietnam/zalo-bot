@@ -20,7 +20,7 @@ export function resolveContextItem(routeItemName, activeItem) {
 
 export async function runFreightQuote(turn, ctx, params, freightMcpTool, freightAdapter) {
   if (typeof freightAdapter?.quote === 'function') {
-    try { return await freightAdapter.quote(params, ctx); } catch (e) { ctx.log?.error?.(`[cskh] lỗi freightAdapter: ${redact(e?.message || 'err')}`); }
+    try { return await freightAdapter.quote({ ...params, rawText: params?.rawText ?? (turn?.text || turn?.caption || '') }, ctx); } catch (e) { ctx.log?.error?.(`[cskh] lỗi freightAdapter: ${redact(e?.message || 'err')}`); }
   }
   const local = lookupFreightRate(params);
   const canMcp = ctx?.tools?.has?.(freightMcpTool) && typeof ctx?.mcp?.callTool === 'function';

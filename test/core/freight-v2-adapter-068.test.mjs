@@ -44,6 +44,7 @@ test('Spec 068: gửi payload chuẩn hợp đồng v2 (from/to/mode=land/weight
     mode: 'road',
     weightKg: 25,
     volumeCbm: null,
+    isFormal: true,
   });
 
   assert.equal(seen.length, 1);
