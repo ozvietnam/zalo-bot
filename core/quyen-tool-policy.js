@@ -63,7 +63,7 @@ export function selectAgentTools(allTools, userText = '', opts = {}) {
   const allowPaid = opts.includePaid !== false;
   const allowed = (Array.isArray(allTools) ? allTools : []).filter((t) => { const tier = classifyTool(t?.name); return tier !== 'cam' && (allowPaid || tier === 'mien_phi'); });
   const maxToolsPerTurn = opts.maxToolsPerTurn ?? opts.limit ?? 6;
-  const sticky = Array.isArray(opts.stickyToolNames) ? opts.stickyToolNames : (maxToolsPerTurn >= 7 && LEGAL_TOOL_RE.test(normVi(userText)) ? LEGAL_STICKY : (maxToolsPerTurn >= 6 ? CORE_STICKY : []));
+  const sticky = Array.isArray(opts.stickyToolNames) ? opts.stickyToolNames : (maxToolsPerTurn >= 6 && LEGAL_TOOL_RE.test(normVi(userText)) ? (maxToolsPerTurn >= 7 ? LEGAL_STICKY : [...CORE_STICKY, 'tra_hieu_luc_van_ban', 'hoi_phap_luat']) : (maxToolsPerTurn >= 6 ? CORE_STICKY : []));
   return createTenantProfile({ maxToolsPerTurn }).selectRelevantTools(allowed, userText, sticky, { hasImage: opts.hasImage, activeJobResultTool: opts.activeJobResultTool });
 }
 

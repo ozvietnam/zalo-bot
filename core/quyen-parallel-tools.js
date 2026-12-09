@@ -1,33 +1,27 @@
-// core/quyen-parallel-tools.js — Thực thi song song Promise.all công cụ miễn phí & gọi đón đầu an toàn (Spec 062).
+// core/quyen-parallel-tools.js — Thực thi song song Promise.all công cụ miễn phí & gọi đón đầu an toàn (Spec 062 + 069).
 import { applyHonorific } from './quyen-soul.js';
 import { tenantKey } from './cache-singleflight.js';
+import { extractSpeculativeTargets } from './live-lifecycle-kit.js';
 
-const SPEC_HS_RE = /\b(\d{4}(?:\.\d{2}){1,2}|\d{6,8})\b/;
-const SPEC_TAX_RE = /\b(?:thue|mfn|acfta|vat|gtgt)\b/;
-const SPEC_POLICY_RE = /\b(?:thu\s+tuc|giay\s+phep|ktcl|ktcn|kiem\s+tra|chinh\s+sach)\b/;
-
-/** Gọi đón đầu tối đa tra_thue + tra_thu_tuc_nhap_khau vào cache/inflight song song vòng LLM đầu khi đã rõ mã HS hợp lệ. */
+/** Gọi đón đầu song song HS + số hiệu văn bản quy phạm vào cache/inflight trong giới hạn timeoutMs (4500ms). */
 export function prewarmSpeculativeFreeTools(opts = {}) {
-  const { enabled = false, mcp = null, declarations = [], userText = '', normText = '', forbidTraThue = false, isRejectedUserHs = null, effTenant = '', locale = 'vi-VN', dateKey = '', cache = null, inflight = null, invokeMcp = null } = opts;
-  if (!enabled || !mcp?.callTool || !cache || !inflight || !invokeMcp || forbidTraThue) return null;
-  const m = SPEC_HS_RE.exec(String(userText || ''));
-  if (!m) return null;
-  const hs = m[1].replace(/\D/g, '');
-  if ((hs.length !== 6 && hs.length !== 8) || /^20[1-3]\d(?:0[1-9]|1[0-2])/.test(hs)) return null;
-  if (typeof isRejectedUserHs === 'function' && isRejectedUserHs(hs)) return null;
-  const allowed = new Set((Array.isArray(declarations) ? declarations : []).map((d) => d?.name).filter(Boolean));
-  const targets = [];
-  if (SPEC_TAX_RE.test(normText) && allowed.has('tra_thue')) targets.push('tra_thue');
-  if (SPEC_POLICY_RE.test(normText) && allowed.has('tra_thu_tuc_nhap_khau')) targets.push('tra_thu_tuc_nhap_khau');
+  const { enabled = false, mcp = null, declarations = [], userText = '', forbidTraThue = false, isRejectedUserHs = null, effTenant = '', locale = 'vi-VN', dateKey = '', cache = null, inflight = null, invokeMcp = null, timeoutMs = 4500 } = opts;
+  if (!enabled || !mcp?.callTool || !cache || !inflight || !invokeMcp) return null;
+  const { targets } = extractSpeculativeTargets(userText, { forbidTraThue, isRejectedUserHs, allowedTools: declarations, timeoutMs });
   if (!targets.length) return null;
-  const tasks = targets.map((name) => {
-    const args = { maHs: hs }, key = tenantKey({ tenantId: effTenant, locale, dateKey, toolName: name, args });
+  const effMs = Math.max(20, Math.trunc(Number(timeoutMs) || 4500));
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(new Error('prewarm-timeout')), effMs);
+  const tasks = targets.map(({ name, args }) => {
+    const key = tenantKey({ tenantId: effTenant, locale, dateKey, toolName: name, args });
     if (cache.has(key) || inflight.has(key)) return null;
-    const p = invokeMcp(mcp, name, args).then((r) => { cache.set(key, r); return r; }).catch(() => ({ ok: false, cleaned: { ok: false, error: 'prewarm-error' } })).finally(() => { inflight.delete(key); });
+    let onAbort;
+    const raceTo = new Promise((_, rej) => { onAbort = () => rej(new Error('prewarm-timeout')); ctrl.signal.addEventListener('abort', onAbort, { once: true }); });
+    const run = Promise.resolve().then(() => invokeMcp(mcp, name, args, { signal: ctrl.signal, timeoutMs: effMs }));
+    const p = Promise.race([run, raceTo]).then((r) => { if (r && r.ok !== false && r.cleaned?.ok !== false) cache.set(key, r); return r; }).catch(() => ({ ok: false, cleaned: { ok: false, error: 'prewarm-error' } })).finally(() => { ctrl.signal.removeEventListener('abort', onAbort); inflight.delete(key); });
     inflight.set(key, p);
     return p;
   }).filter(Boolean);
-  return tasks.length ? Promise.all(tasks) : null;
+  return tasks.length ? Promise.all(tasks).finally(() => clearTimeout(timer)) : (clearTimeout(timer), null);
 }
 
 /** Chặn trước công cụ cam/tinh_diem/mã cấm, rồi chạy Promise.all mọi công cụ mien_phi còn lại giữ đúng thứ tự gốc. */

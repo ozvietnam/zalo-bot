@@ -8,8 +8,25 @@ export function vnHour(d) {
   return shifted(d).getUTCHours();
 }
 
-/** Giờ yên [start, end) theo giờ VN; mặc định 23:00 → 07:00. */
-export function isQuietHours(d, start = 23, end = 7) {
+const tzFmtCache = new Map();
+
+/** Kiểm tra Giờ Yên theo chuẩn múi giờ IANA DST-safe (`hourCycle: 'h23'`). */
+export function isWithinIanaQuietHours(d, timeZone = 'Asia/Ho_Chi_Minh', { startHour = 23, endHour = 7 } = {}) {
+  if (startHour === endHour) return false;
+  const dateObj = d instanceof Date ? d : new Date(d);
+  if (Number.isNaN(dateObj.getTime())) throw new Error(`Ngày không hợp lệ: ${String(d)}`);
+  let fmt = tzFmtCache.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' });
+    tzFmtCache.set(timeZone, fmt);
+  }
+  const h = Number(fmt.formatToParts(dateObj).find((p) => p.type === 'hour')?.value) % 24;
+  return startHour > endHour ? h >= startHour || h < endHour : h >= startHour && h < endHour;
+}
+
+/** Giờ yên [start, end) theo giờ VN (hoặc theo timeZone IANA DST-safe nếu truyền); mặc định 23:00 → 07:00. */
+export function isQuietHours(d, start = 23, end = 7, timeZone = null) {
+  if (timeZone) return isWithinIanaQuietHours(d, timeZone, { startHour: start, endHour: end });
   const h = vnHour(d);
   return start > end ? h >= start || h < end : h >= start && h < end;
 }

@@ -11,7 +11,12 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 068: Đồng bộ đầu nối `core/freight-neural-adapter.js` với hợp đồng `oz-freight-api` `2026-12-v2` (`d75f32e` → nhánh `068`)
+## 2026-12-09 — Spec 069: Tích hợp Kit `#63` (`ai-live-v2` `< 8s`) & Kit `#60` (Lọc rác vi mô tầng 1 + Giờ Yên IANA DST) (`3cf9a45` → nhánh `069`)
+
+- **Lý do:** Nhận bàn giao 2 bộ Kit từ `oz-deep-research` (`PR #69 @ c6bc9eb` & `PR #71 @ 9329358`) giải quyết dứt điểm 3 điểm nghẽn trên đường `ai-live-v2` (cổng `chatGraph` bị `!geminiKey && !opts?.duPhong` khóa chết trên prod, trần `4` khe thiếu công cụ pháp lý và prewarm chưa đón đầu văn bản) cùng bộ lọc rác vi mô trước SQLite WAL 730 ngày & kiểm giờ yên chuẩn DST.
+- **Thay đổi chính:** tạo `core/live-lifecycle-kit.js:1` (`220` dòng) và nối vào `core/ai-live-v2-helper.js:141,148` (`181` dòng), `core/ai-live-bridge.js:144` (`209` dòng), `core/quyen-parallel-tools.js:7` (`97` dòng), `core/quyen-tool-policy.js:66` (`229` dòng), `core/long-term-memory.js:154` (`253` dòng), `core/time.js:14` (`63` dòng), `services/omnichannel/server.js:91`, `services/webchat-demo/server.js:108`; bổ sung `test/core/kit-63-60-069.test.mjs:1` (`6/6`), đồng bộ `docs/ROADMAP.md` & `docs/wiki/{an-toan,tien-do,log,nao-ai}.md`.
+
+## 2026-12-09 — Spec 068: Đồng bộ đầu nối `core/freight-neural-adapter.js` với hợp đồng `oz-freight-api` `2026-12-v2` (`PR #385` `3cf9a45`)
 
 - **Lý do:** Nhận thông báo bật `MCP_TOKEN` cho `https://rate.uythacnhapkhau.com/api/mcp/*` từ `oz/oz-freight-api` và đo kiểm thực tế `POST /api/mcp/tinh-nhanh` cho thấy payload v1 (`origin`/`dest`/`mode: 'road'`/`weightKg`) bị `HTTP 400 validation_error`, đồng thời response v2 trả `options[]` + `de_xuat_nhanh.re_nhat` (`total_price_vnd`, `don_gia_kg_vnd`, `don_gia_cbm_vnd`).
 - **Thay đổi chính:** nâng `core/freight-neural-adapter.js:44,74` (`145` dòng) dịch song song payload v1 + v2 (`from`/`to`/`mode: 'land'`/`weight_kg`/`volume_cbm`), chuẩn hóa response v2 (giữ nguyên tương thích v1 và vượt `moneyCheck: true`), bổ sung TDD `test/core/freight-v2-adapter-068.test.mjs:1` (`2/2`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,log,nao-ai}.md`. Chờ CEO duyệt Đèn Đỏ trước khi bật `OZ_RATES_URL` trên cụm chạy thật vì chênh lệch biểu cước (`641.250 đ` bảng tĩnh vs `1.852.000 đ` gom cont chính ngạch cho `25 kg` QC→HN).

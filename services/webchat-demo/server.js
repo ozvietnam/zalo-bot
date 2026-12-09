@@ -10,7 +10,7 @@ import { createHandoff } from '../../core/handoff.js';
 import { createEngine } from '../../core/engine.js';
 import { createQueue } from '../../core/queue.js';
 import { loadPacks, createRegistry } from '../../core/registry.js';
-import { createMcpClient } from '../../core/mcp.js';
+import { createMcpClient, MCP_PROTOCOL_2026 } from '../../core/mcp.js';
 import { createDebouncer } from '../../core/debounce.js';
 import { createIdentityStitch } from '../../core/identity-stitch.js';
 import { createMemorySummary } from '../../core/memory-summary.js';
@@ -105,7 +105,7 @@ export async function createWebchatDemoApp(opts = {}) {
     },
   });
 
-  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN }) : createDemoMcpFallback());
+  const mcp = opts.mcp ?? (env.OZ_MCP_TOKEN ? createMcpClient({ url: env.OZ_MCP_URL || 'https://mcp.uythacnhapkhau.com/mcp', token: env.OZ_MCP_TOKEN, protocolVersion: env.OZ_MCP_PROTOCOL || MCP_PROTOCOL_2026 }) : createDemoMcpFallback());
   const geminiKey = opts.geminiKey !== undefined ? opts.geminiKey : (env.GEMINI_API_KEY || '');
   const duPhong = opts.duPhong ?? createLlm2({ baseUrl: env.LLM2_BASE_URL || '', apiKey: env.LLM2_API_KEY || '', model: env.LLM2_MODEL || '', timeoutMs: Number(env.LLM2_TIMEOUT_MS) || undefined, log });
   const uuTien = opts.uuTien ?? (/^llm2$/i.test((env.LLM_CHINH || '').trim()) && duPhong ? 'llm2' : 'gemini');
