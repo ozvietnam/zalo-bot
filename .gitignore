@@ -9,6 +9,7 @@ bot.log
 *.new
 zalo-hs-bot/
 data/
+:memory:/
 .superpowers/
 du-lieu-truot/
 

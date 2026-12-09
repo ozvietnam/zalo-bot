@@ -3,10 +3,6 @@
  * Mô phỏng nhịp thao tác người dùng với độ trễ ngẫu nhiên và trích xuất kết quả qua Clipboard.
  */
 
-function defaultSleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function dispatchDomEvent(element, type) {
   if (!element || typeof element.dispatchEvent !== 'function') return;
   let event;
@@ -24,7 +20,7 @@ export function createAiStudioDriver({
   selectors = {},
   minDelayMs = 300,
   maxDelayMs = 1500,
-  sleepFn = defaultSleep,
+  sleepFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   randomFn = Math.random,
   reloadTab = null,
   pollIntervalMs = 50

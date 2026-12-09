@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-09 · commit: 7db4130
 > Cập nhật: 2026-12-09 · commit: de3367e
 > Cập nhật: 2026-12-09 · commit: d75f32e
 > Cập nhật: 2026-12-09 · commit: cb68eb0
@@ -12,7 +13,12 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 071: Phân ngưỡng cước Phương án B (`< 100 kg` bảng tĩnh, `>= 100 kg` / chính ngạch gọi `oz-freight-api` v2) (`de3367e` → nhánh `071`)
+## 2026-12-09 — Spec 072: Tổng Vệ Sinh #4 (`docs/ROADMAP.md <= 8 KB / 80 dòng`, vá `:memory:` & `dead?=0`) (`7db4130` → nhánh `072`)
+
+- **Lý do:** Thực thi chỉ đạo Tổng Vệ Sinh #4 (bộ kiểm vệ sinh OZ: `zalo-bot` phình `docs/ROADMAP.md` `45.6 KB / 106 dòng`, tổng ghi chép nóng `62.8 KB / ~18.360 token`, `2` hàm nghi thừa trên CodeGraph và phát sinh thư mục rác `:memory:` ở gốc repo khi chạy test `createWebchatDemoApp({ dataDir: ':memory:' })`).
+- **Thay đổi chính:** lưu trữ nguyên văn bảng lịch sử `Spec 001–071` sang `docs/lich-su/roadmap-2026.md:1`, rút gọn `docs/ROADMAP.md:1` xuống `<= 80` dòng / `<= 8 KB` (tổng token nóng `< 10.000`), vá `services/webchat-demo/server.js:76` (`dataDir === ':memory:' ? '/tmp' : dataDir`, giữ nguyên `276` dòng) & `.gitignore:12`, dọn `deadCandidateCount` về `0` ở `addon/driver.js:23` và `scripts/giam-sat/issue.js:13`, khóa trần bằng TDD `test/core/repo-hygiene-072.test.mjs:1` (`3/3`) và đồng bộ `docs/wiki/{tien-do,log}.md`.
+
+## 2026-12-09 — Spec 071: Phân ngưỡng cước Phương án B (`< 100 kg` bảng tĩnh, `>= 100 kg` / chính ngạch gọi `oz-freight-api` v2) (`de3367e` → `PR #388` `7db4130`)
 
 - **Lý do:** Thực thi quyết định Đèn Đỏ của CEO Anh Thắng cho `Spec 068` (`oz/oz-infra-codex`): giữ bảng tĩnh `local-table` (`BIEU_CUOC`, `25 kg` QC→HN = `641.250 đ`) cho đơn lẻ `< 100 kg` thường, chỉ gọi sống `OZ_RATES_URL` (`POST /api/mcp/tinh-nhanh` hợp đồng `2026-12-v2` có phí hải quan `500.000 đ`) khi `>= 100 kg`, `volumeCbm > 0` hoặc khách hỏi chính ngạch / gom cont.
 - **Thay đổi chính:** nâng `core/freight-neural-adapter.js:88-126` (`150` dòng `< 160`) thêm `formalMinKg = 100` & `FORMAL_FREIGHT_RE` trên `normVi`; truyền `isFormal` và `rawText` qua `packs/cskh/router.js:105,132,137` (`218` dòng), `packs/cskh/neural-hook.js:23` (`116` dòng) và `core/oz-state-graph.js:85,95,185` (`194` dòng); bổ sung TDD `test/core/freight-option-b-071.test.mjs:1` (`6/6`), cập nhật `test/core/freight-v2-adapter-068.test.mjs:47` và đồng bộ `docs/ROADMAP.md`, `docs/wiki/{nao-ai,tien-do,log}.md`.
