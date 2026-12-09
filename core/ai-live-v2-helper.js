@@ -9,7 +9,7 @@ import { buildReflexFrame, detectAffectState, computeWitLevel } from './quyen-wi
 import { buildQuyenSystemHeader } from './quyen-persona.js';
 import { currentTenant } from './cache-singleflight.js';
 import { createChatGraphAdapter } from './chat-graph-adapter.js';
-import { compressKeepingMandatory, selectLiveToolBudget } from './live-lifecycle-kit.js';
+import { compressKeepingMandatory, createSafeSentenceStreamer, selectLiveToolBudget } from './live-lifecycle-kit.js';
 
 const FORBIDDEN_LIVE_KEY_RE = /^(?:__proto__|constructor|prototype|priceCny|rmb|orderLedger|tk131|tk331|noteNoiBo|rawPhone|cccd|passport)$/i;
 const MANDATORY_LEGAL_RE = /đã hết hiệu lực|đang tạm ngưng hiệu lực/i;
@@ -128,7 +128,7 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     return { ...frame, xungHo: toAsciiXungHo(frame.xungHo) };
   }
 
-  async function onAsk({ hopDong = 'ai-live-v1', kenh = 'live', cauHoi = '', phienKey = 'anon', lichSuPhien = [], nguCanhKhach = null, factKeyDaBiet = null, emitDelta = null, emitProgress = null } = {}) {
+  async function onAsk({ hopDong = 'ai-live-v1', turnId = '', kenh = 'live', cauHoi = '', phienKey = 'anon', lichSuPhien = [], nguCanhKhach = null, factKeyDaBiet = null, streamDeltas = false, emitDelta = null, emitProgress = null } = {}) {
     const ctxSan = sanitizeLiveBriefing({ nguCanhKhach, factKeyDaBiet, companyPhones });
     const { sessKey, sess, msgs, xh, ltmPrompt } = resolveSessionState(phienKey, cauHoi, lichSuPhien, ctxSan);
     const histCtx = msgs.slice(-6).filter((m) => m.text.trim()).map((m) => `${m.speaker === 'bot' ? 'Bot' : 'Khach'}: ${m.text}`).join('\n');
@@ -138,22 +138,24 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     const dec = await receptionBrain.decide({ text: cauHoi, recentMessages: msgs, hsSession, contextText, channel: ch, companyPhones });
     const lockedXh = dec.xungHoKhach || xh || null;
     const budget = selectLiveToolBudget(cauHoi, { hopDong, intent: dec.intent, chatGraphEnabled: Boolean(chatGraph), hasImage: false });
+    const wantStream = Boolean(streamDeltas || opts?.streamDeltas) && hopDong === 'ai-live-v2';
+    const sendProgress = (names) => { if (wantStream && emitProgress) emitProgress({ message: 'Đang tra cứu Cổng OZ', toolNames: names }); };
     let out = { vanBanHienThi: dec.reply || 'Dạ em đã ghi nhận câu hỏi ạ, anh/chị nhắn rõ mặt hàng hoặc nhu cầu giúp em nhé!', loai: dec.intent || 'chat_le_tan', congCu: [], bangChungCongCu: dec.evidence || [], state: dec.intent === 'handoff_staff' ? 'human' : 'bot', chuyenNguoi: dec.intent === 'handoff_staff', chuDe: dec.intent || 'chat' };
     if (chatGraph && (dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && hopDong === 'ai-live-v2' && budget.useChatGraph) {
+      sendProgress(['chat_graph']);
       const gRes = await chatGraph.runTurn({ threadId: phienKey, userMessage: cauHoi, channel: kenh, honorific: lockedXh, resumeValue: ctxSan.facts });
       out = { vanBanHienThi: gRes.replyText, loai: dec.intent, congCu: gRes.toolCalls.map((c) => c.name), bangChungCongCu: gRes.evidence, state: gRes.status === 'HANDOFF' ? 'human' : 'bot', chuyenNguoi: gRes.status === 'HANDOFF', chuDe: 'hs' };
     } else if ((dec.intent === 'hs_agent' || dec.intent === 'hs_lookup') && (geminiKey || opts?.duPhong)) {
-      const wantStream = Boolean(opts?.streamDeltas);
-      if (wantStream && hopDong === 'ai-live-v2' && budget.targets?.length) emitProgress?.({ message: 'Đang tra cứu Cổng OZ', toolNames: budget.targets.map((t) => t.name) });
+      sendProgress(budget.targets?.length ? budget.targets.map((t) => t.name) : budget.stickyToolNames);
       const res = await agentLoop.run({
         text: cauHoi, mcp, recentMessages: msgs, knowledgeNotes: dec.knowledgeNotes || [], contextText,
         personaPrompt: dec.personaPrompt || buildQuyenSystemHeader({ channel: ch, customerHonorific: lockedXh }), nowIso: now().toISOString(), companyPhones,
         honorific: lockedXh, maxToolsPerTurn: budget.maxToolsPerTurn, speculativeFreeTools: opts?.speculativeFreeTools ?? (hopDong === 'ai-live-v2'),
         tenantId: currentTenant()?.tenantId || opts?.tenantId || env?.OZ_TENANT_ID || 'oz-vn',
       });
-      if (wantStream && hopDong === 'ai-live-v2' && res.replyText) emitDelta?.({ seq: 0, text: res.replyText });
       out = { vanBanHienThi: res.replyText, loai: dec.intent, congCu: res.toolCalls.map((c) => c.name), bangChungCongCu: res.evidence, state: 'bot', chuyenNguoi: false, chuDe: 'hs' };
     } else if (dec.intent === 'cskh_rule' && cskhRef?.current) {
+      sendProgress(['cskh']);
       let memSess = { ...sess };
       const r = await cskhRef.current.handle({ text: cauHoi, channel: 'web-chat', chatId: sessKey, convId: sessKey, turnId: `ai-${Date.now()}` }, { mcp, tools: (await engineRef?.current?.tools?.()) ?? new Set(), companyPhones, session: { get: () => memSess, set: (p) => { memSess = { ...memSess, ...p }; } }, now, log: console });
       out = { vanBanHienThi: r?.replies?.[0]?.text || dec.reply || '', loai: 'cskh_rule', congCu: [], bangChungCongCu: r?.evidence || [], state: 'bot', chuyenNguoi: Boolean(r?.handoff), chuDe: 'cskh' };
@@ -167,14 +169,21 @@ export function createNeuralAiLiveHandlers({ store, receptionBrain, agentLoop, m
     longTermMemory?.recordTurnSummary?.({ convId: sessKey, channel: kenh === 'live' ? 'ai_live' : 'ai-live', cauHoi, replyText: out.vanBanHienThi, xungHo: lockedXh, facts: mergedFacts });
     const affectState = dec.affectState || detectAffectState(cauHoi, { chuyenNguoi: out.chuyenNguoi });
     const witLevel = computeWitLevel({ text: cauHoi, knowledgeNotes: dec.knowledgeNotes || [], affectState, chuyenNguoi: out.chuyenNguoi });
+    const shown = applyHonorific(out.vanBanHienThi, lockedXh);
+    if (wantStream && emitDelta && shown) {
+      const st = createSafeSentenceStreamer({ maxLiveWords: kenh === 'live' ? 45 : 120, holdbackChars: 24, companyPhones, turnId });
+      for (const f of [...st.push(shown), ...st.flush().frames]) {
+        emitDelta({ seq: f.seq, text: f.text, speechText: f.displayOnly ? '' : chuanHoaCauDoc(f.speechText || f.text), displayOnly: Boolean(f.displayOnly) });
+      }
+    }
     return {
       ...out,
-      vanBanHienThi: applyHonorific(out.vanBanHienThi, lockedXh),
+      vanBanHienThi: shown,
       xungHo: lockedXh,
       affectState,
       witLevel,
       factKeyMoi,
-      manHinh: extractLiveScreenCard(applyHonorific(out.vanBanHienThi, lockedXh), null, { companyPhones }),
+      manHinh: extractLiveScreenCard(shown, null, { companyPhones }),
     };
   }
   return { onReflex, onAsk };
