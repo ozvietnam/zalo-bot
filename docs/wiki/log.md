@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-09 · commit: d75f32e
 > Cập nhật: 2026-12-09 · commit: cb68eb0
 > Cập nhật: 2026-12-09 · commit: 9ce2fac
 > Cập nhật: 2026-12-09 · commit: 1262d65
@@ -10,7 +11,12 @@
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
 
-## 2026-12-09 — Spec 067: Vá 2 P2 + 2 P3 theo báo cáo tái kiểm QA Ca 60 (`cb68eb0` → nhánh `067`)
+## 2026-12-09 — Spec 068: Đồng bộ đầu nối `core/freight-neural-adapter.js` với hợp đồng `oz-freight-api` `2026-12-v2` (`d75f32e` → nhánh `068`)
+
+- **Lý do:** Nhận thông báo bật `MCP_TOKEN` cho `https://rate.uythacnhapkhau.com/api/mcp/*` từ `oz/oz-freight-api` và đo kiểm thực tế `POST /api/mcp/tinh-nhanh` cho thấy payload v1 (`origin`/`dest`/`mode: 'road'`/`weightKg`) bị `HTTP 400 validation_error`, đồng thời response v2 trả `options[]` + `de_xuat_nhanh.re_nhat` (`total_price_vnd`, `don_gia_kg_vnd`, `don_gia_cbm_vnd`).
+- **Thay đổi chính:** nâng `core/freight-neural-adapter.js:44,74` (`145` dòng) dịch song song payload v1 + v2 (`from`/`to`/`mode: 'land'`/`weight_kg`/`volume_cbm`), chuẩn hóa response v2 (giữ nguyên tương thích v1 và vượt `moneyCheck: true`), bổ sung TDD `test/core/freight-v2-adapter-068.test.mjs:1` (`2/2`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,log,nao-ai}.md`. Chờ CEO duyệt Đèn Đỏ trước khi bật `OZ_RATES_URL` trên cụm chạy thật vì chênh lệch biểu cước (`641.250 đ` bảng tĩnh vs `1.852.000 đ` gom cont chính ngạch cho `25 kg` QC→HN).
+
+## 2026-12-09 — Spec 067: Vá 2 P2 + 2 P3 theo báo cáo tái kiểm QA Ca 60 (`PR #384` `d75f32e`, QA Ca 61 ĐẠT `0/0/0/0`)
 
 - **Lý do:** Đóng 2 điểm `P2` + 2 `P3` nhẹ từ báo cáo QA Ca 60 (`ozvietnam/oz-kiem-dinh @ de5c722`): `ERP_VAL_RE` bỏ lọt tiền tệ viết dính số (`500RMB`/`RMB500`/`300CNY`/`200NDT`) và sót đuôi `200` ở `"¥1200"`, `core/quyen-wit.js` chưa khóa hài hước khi khách hỏi nhãn hiệu/thương hiệu SHTT (như Gucci) & câu `wit-luong-xanh` còn nhắc `"tiền cà phê đứng chờ cảng"`, `"thôi ạ"`/`"không cần nữa"` kẹt `hs_lookup` khi `hasOpenQuestion=true`, và đồng bộ dấu vết `PR #383` (`cb68eb0`) trong wiki.
 - **Thay đổi chính:** vá `core/khach-api-adapter.js:24` (`267` dòng), `core/quyen-wit.js:6,21` (`145` dòng), `core/receptionist-brain.js:238` (`258` dòng); bổ sung TDD `test/core/qa-ca60-067.test.mjs:1` (`3/3`) và cập nhật `docs/ROADMAP.md`, `docs/wiki/{tien-do,log,an-toan,nao-ai}.md`.
