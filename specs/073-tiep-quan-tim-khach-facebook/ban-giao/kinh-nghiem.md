@@ -23,7 +23,8 @@ Tìm bằng ô tìm kiếm Facebook, bộ lọc **Bài viết → Bài viết g�
 **Công thức:**
 1. Tìm theo câu chữ khách viết ("Mình/Em cần tìm đơn vị làm [thủ tục / kiểm tra chất lượng / thông quan]…"), không tìm theo tên dịch vụ.
 2. Câu tìm chung ("cần tìm đơn vị…") cạn nhanh: sau 2 ngày phần lớn khớp là bài đã ghi. Lượt sau phải **tìm trong từng nhóm** (`/groups/<id>/search/?q=`) bằng từ đau: "hóa đơn", "nguồn gốc", "chính ngạch", "nhập hàng".
-3. Biến thể chưa thử: "cần tìm đơn vị làm hàng", "…kiểm tra chất lượng", "…khai báo", "…thông quan"; tiếng Trung "越南 清关"; "hàng bị giữ hải quan".
+3. Đo 12/12 trưa: bảng tin nhóm xếp "bài mới" (`/groups/<id>/?sorting_setting=CHRONOLOGICAL`) của Chuyện Nhà Bán (27 bài, 10–12/12) và Shopee người bán (44 bài, 11–12/12) có **0 câu hỏi về nhập hàng, hóa đơn đầu vào**; câu hỏi chỉ xoay quanh thuế GTGT 8%/10%, thuế TikTok, đóng mã số thuế. Tìm trong nhóm thì xếp theo độ liên quan, đa số bài cũ. Kết luận: nhóm nhà bán hợp cho **đăng nội dung**, không hợp để quét hằng ngày; quét 1–2 lần/tuần là đủ.
+4. Biến thể chưa thử: "cần tìm đơn vị làm hàng", "…kiểm tra chất lượng", "…khai báo", "…thông quan"; tiếng Trung "越南 清关"; "hàng bị giữ hải quan".
 
 ## 2. Nơi có khách
 
