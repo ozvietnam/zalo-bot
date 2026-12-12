@@ -1,7 +1,7 @@
 # Spec 073 — Tiếp quản việc tìm khách ủy thác trên Facebook
 
 > Bàn giao ngày 2026-12-12 · đọc code ở commit `e4d26e1` · người bàn giao: trợ lý Claude của anh Thắng (luồng "Tìm khách tiềm năng trên Facebook cho dịch vụ OZ", 11–12/12/2026).
-> Trạng thái: **Mở, chờ văn phòng phân tích và nhận việc.** Spec này mới là bàn giao tri thức, chưa có dòng code nào.
+> Trạng thái: **Mở, chờ văn phòng nhận việc.** Anh Thắng đã chốt 12/12/2026: `zalo-bot` nhận cả phần quét Facebook. Spec này mới là bàn giao tri thức, chưa có dòng code nào.
 
 ## 1. Vì sao có spec này
 

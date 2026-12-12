@@ -1,21 +1,21 @@
 # Plan 073 — Cách repo `zalo-bot` nhận việc tìm khách Facebook
 
-> 2026-12-12 · commit đọc: `e4d26e1` · **đề xuất**, chờ văn phòng phân tích và anh Thắng chốt phạm vi.
+> 2026-12-12 · commit đọc: `e4d26e1` · **Anh Thắng đã chốt 12/12/2026 11:00: `zalo-bot` nhận cả phần quét Facebook.** Chi tiết kỹ thuật vẫn chờ văn phòng phân tích.
 
 ## 1. Chia việc theo sứ mệnh 4 repo
 
 `docs/su-menh-4-repo.md` ghi `zalo-bot` là **tư vấn, hỏi đáp qua bot**; thu thập và phân loại tri thức là việc của `content-factory`.
-Vì vậy em đề xuất chia như sau, văn phòng có thể đổi:
+Anh Thắng chọn giao cả phần quét cho `zalo-bot` (12/12/2026), dù sứ mệnh ghi thu thập thuộc `content-factory`. Chia việc như sau:
 
 | Phần việc | Thuộc | Lý do |
 |---|---|---|
 | Đón khách khi họ nhắn lại qua Fanpage, Zalo OA, web và trả lời mã HS, thuế, thủ tục | **`zalo-bot`** (đã có: `channels/messenger.js`, `channels/zalo-oa.js`, `packs/hs/`) | Đúng sứ mệnh |
 | Gắn nguồn "đến từ bài Facebook X" cho khách khi họ nhắn | **`zalo-bot`** qua `core/khach-api-adapter.js:99` (kênh `facebook` → `messenger_fanpage`, `core/khach-api-adapter.js:16`) gọi phễu M9 của `oz-khach-api` | Theo dõi tỷ lệ chuyển đổi |
 | Soạn nháp lời chào có số liệu Cổng OZ để người duyệt | **`zalo-bot`** (dùng lại não và công cụ gói `hs`) | Cùng tri thức với bot |
-| Quét bài Facebook bằng Chrome, lọc, chấm điểm | Chưa chốt: `zalo-bot` (theo lời anh Thắng) hoặc `content-factory` (theo sứ mệnh) | **Cần anh Thắng chốt** |
+| Quét bài Facebook bằng Chrome, lọc, chấm điểm | **`zalo-bot`** | Anh Thắng chốt 12/12/2026; nên ghi ngoại lệ này vào `docs/su-menh-4-repo.md` của cả bốn repo |
 | Kho khách và trạng thái phễu | `oz-khach-api` (M9, bảng `khach_co_hoi_mxh`) | Một nơi lưu, có RLS và hạn giữ 90 ngày |
 
-## 2. Thiết kế đề xuất nếu `zalo-bot` nhận phần quét
+## 2. Thiết kế đề xuất cho phần quét
 
 1. **Quét chỉ đọc bằng addon Chrome** theo khuôn Spec 008 (`addon/tab-pool.js`, `addon/driver.js`). Cần thêm quyền host `facebook.com` vào `addon/manifest.json:11`; đây là vùng nhạy cảm, phải người duyệt.
 2. **Lọc bằng luật** (bộ Q/P/S ở `ban-giao/kinh-nghiem.md` mục 4), không tốn AI.
