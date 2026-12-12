@@ -16,6 +16,7 @@
 | **008** | Cổng AI Studio (addon + queue) | Cả công ty | Chạy lô qua Chrome/AI Studio (`PR` tách repo) — **Xong T801–T811** |
 | **009** | Agent tra cứu hải quan | Khách tra cứu | `32/42` công cụ Cổng OZ + `StateGraph` 7 nút — **Xong** |
 | **014** | Lễ tân Đa Mặt Trận Hợp Nhất | 6 mặt trận & ERP | `omnichannel` + `/ban-le-tan` + `ai-live-v1/v2` — **Xong pha 0, chờ Đèn Đỏ** |
+| **073** | Tiếp quản tìm khách Facebook | Nhà bán, doanh nghiệp nhập TQ | Bàn giao tri thức 12/12 ([specs/073](../specs/073-tiep-quan-tim-khach-facebook/spec.md)) — **Mở, chờ nhận** |
 
 ## Các đợt gần nhất đã gộp `main` (`Spec 062–072`)
 

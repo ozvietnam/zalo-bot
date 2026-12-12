@@ -1,5 +1,6 @@
 # Nhật ký wiki
 
+> Cập nhật: 2026-12-12 · commit: e4d26e1
 > Cập nhật: 2026-12-09 · commit: 7db4130
 > Cập nhật: 2026-12-09 · commit: de3367e
 > Cập nhật: 2026-12-09 · commit: d75f32e
@@ -12,6 +13,11 @@
 > Cập nhật: 2026-12-07 · commit: f8ed240
 > Cập nhật: 2026-12-07 · commit: 2251c7a
 > Cập nhật: 2026-12-07 · commit: 2207ae6
+
+## 2026-12-12 — Spec 073: Bàn giao việc tìm khách ủy thác trên Facebook (`e4d26e1` → nhánh `073`)
+
+- **Lý do:** Anh Thắng giao chuyển kinh nghiệm và báo cáo của luồng tìm khách Facebook (chạy thử 11–12/12/2026) sang repo này để văn phòng tiếp quản.
+- **Thay đổi chính:** thêm `specs/073-tiep-quan-tim-khach-facebook/` (`specs/073-tiep-quan-tim-khach-facebook/spec.md`, `specs/073-tiep-quan-tim-khach-facebook/plan.md`, `specs/073-tiep-quan-tim-khach-facebook/tasks.md`, `specs/073-tiep-quan-tim-khach-facebook/ban-giao/bao-cao-chay-thu.md`, `specs/073-tiep-quan-tim-khach-facebook/ban-giao/kinh-nghiem.md`), thêm dòng 073 vào `docs/ROADMAP.md`. Chưa đổi code hay hành vi bot. Danh sách khách đã ẩn danh; bản có tên nằm ở bảng tính riêng tư của anh Thắng.
 
 ## 2026-12-09 — Spec 072: Tổng Vệ Sinh #4 (`docs/ROADMAP.md <= 8 KB / 80 dòng`, vá `:memory:` & `dead?=0`) (`7db4130` → nhánh `072`)
 
